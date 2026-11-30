@@ -265,9 +265,139 @@ const ruRU: LocaleDict = {
   "style.unknown":            "?",
 };
 
+const zhHANS: LocaleDict = {
+  // Toolbar
+  "toolbar.toggle.label":     "城镇道路标线",
+  "toolbar.toggle.tooltip":   "切换 TownRoadLane 标线工具（Ctrl+M）",
+
+  // Panel chrome
+  "panel.appTitle":           "道路标线",
+  "panel.title":              "路口 #{n}",
+  "panel.close.tooltip":      "关闭标线工具",
+  "panel.hint.selectNode":    "点击地图上的路口以编辑其标线。",
+  "panel.error.title":        "面板出错",
+  "panel.error.retry":        "重试",
+
+  // Tool status (MarkingNodeToolSystem.State)
+  "status.line.first":        "点击线条的第一个点",
+  "status.line.second":       "点击第二个点完成线条",
+  "status.area":              "区域模式——已放置点数：{n}",
+
+  // Section headers
+  "section.drawing":          "绘制",
+  "section.node":             "路口",
+
+  // Node block
+  "node.vanilla.label":       "原版标线",
+
+  // Mode switch
+  "mode.lines":               "线条",
+  "mode.area":                "区域",
+  "mode.lines.tooltip":       "在端点圆点之间绘制标线",
+  "mode.area.tooltip":        "在锚点之间填充多边形（安全岛、斜纹区）",
+
+  // Area draft (AreaSelecting)
+  "area.draft.hint.add":      "左键——添加点",
+  "area.draft.hint.undo":     "右键——移除最后一个点",
+  "area.draft.hint.close":    "再次点击第一个点闭合（至少 3 个点）",
+  "area.draft.cancel":        "取消区域",
+
+  // Next-object style pickers
+  "next.lineStyle":           "新线条样式",
+  "next.lineStyle.tooltip":   "应用于你画的下一条线的样式（按 Y 切换）",
+  "next.areaStyle":           "新区域填充",
+  "next.areaStyle.tooltip":   "应用于你闭合的下一个区域的填充（按 U 切换）。沥青需要单独的“G87 Vanilla Asphalt Pavement”mod（G87 VA），缺少的填充会回退为混凝土。用星标置顶常用样式。",
+
+  // Sections
+  "section.lines":            "线条",
+  "section.areas":            "区域",
+
+  // Area rows
+  "area.title":               "区域 #{n}",
+  "area.pieces":              "{visible}/{total}",
+  "area.meta.vertices":       "{n} 个点",
+  "area.hide.tooltip":        "隐藏区域",
+  "area.show.tooltip":        "显示区域",
+  "area.delete":              "删除区域",
+  "area.style":               "填充样式",
+
+  // Area fill styles (indexes match the C# kStyleSurfaceNames)
+  "areaStyle.0":              "混凝土",
+  "areaStyle.1":              "网格区",
+  "areaStyle.2":              "白色斜纹",
+  "areaStyle.3":              "白色斜纹（疏）",
+  "areaStyle.4":              "黄色斜纹",
+  "areaStyle.5":              "绿色自行车道",
+  "areaStyle.6":              "红色公交道",
+  "areaStyle.14":             "沥青（G87 VA）",
+  "areaStyle.15":             "草地",
+  "areaStyle.17":             "草地（深色）",
+  "areaStyle.18":             "沙地",
+  "areaStyle.19":             "铺装",
+  "areaStyle.20":             "地砖 1",
+  "areaStyle.21":             "地砖 2",
+  "areaStyle.22":             "地砖 3",
+
+  // Full node reset
+  "node.reset":               "重置所有标线",
+  "node.reset.tooltip":       "删除此路口上的所有线条和区域，恢复游戏原版标线。",
+
+  // Hotkey hints footer
+  "hotkeys.title":            "快捷键",
+  "hotkeys.toggle":           "切换工具",
+  "hotkeys.cycleLine":        "下一种线条样式",
+  "hotkeys.cycleArea":        "下一种区域填充",
+  "hotkeys.areaMode":         "区域模式",
+  "hotkeys.rmb":              "右键",
+  "hotkeys.rmb.desc":         "撤销点 / 取消",
+  "hotkeys.esc":              "Esc",
+  "hotkeys.esc.desc":         "返回上一步",
+
+  // Vanilla markings toggle
+  "vanilla.hide":             "隐藏原版标线",
+  "vanilla.show":             "显示原版标线",
+  "vanilla.tooltip":          "隐藏此路口上游戏自带的标线。画了线的路口会自动隐藏；此开关在没有画线时也有效。",
+
+  // Line row
+  "line.title":               "线条 #{n}",
+  "line.segCount":            "{visible}/{total}",
+  "line.delete":              "删除线条",
+  "line.delete.confirm":      "删除线条 #{n}？此操作无法撤销。",
+  "line.delete.cancel":       "取消",
+  "line.delete.confirm.btn":  "删除",
+  "line.curvature":           "曲率",
+  "line.curvature.tooltip":   "线条弯曲程度：0% = 直线，50% = 默认弧线，100% = 最圆",
+  "line.curvature.reset":     "恢复默认 50%",
+  "line.curvature.step":      "步长 1 · Shift：10 · Ctrl：5",
+
+  // Segment row
+  "segment.label":            "线段 {n}",
+  "segment.length":           "{m} 米",
+  "segment.hide.tooltip":     "隐藏线段",
+  "segment.show.tooltip":     "显示线段",
+
+  // Styles
+  "style.solid":              "实线",
+  "style.dashed":             "虚线",
+  "style.g87Solid":           "G87 实线",
+  "style.g87Dashed":          "G87 虚线",
+  "style.doubleSolid":        "双实线",
+  "style.dashedDense":        "短虚线",
+  "style.dashedLong":         "长虚线",
+  "style.g87Yellow":          "G87 黄线",
+  "style.g87YellowDashed":    "G87 黄色虚线",
+  "style.curb":               "路缘",
+  "style.yellowSolid":        "黄色实线",
+  "style.yellowDashed":       "黄色虚线",
+  "style.yellowDoubleSolid":  "黄色双实线",
+  "style.yellowSolidDashed":  "黄色虚实线",
+  "style.unknown":            "?",
+};
+
 export const STRINGS = {
   "en-US": enUS,
   "ru-RU": ruRU,
+  "zh-HANS": zhHANS,
 } as const;
 
 export type Locale = keyof typeof STRINGS;
