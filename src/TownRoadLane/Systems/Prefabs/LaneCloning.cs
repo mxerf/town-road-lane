@@ -59,9 +59,12 @@ namespace TownRoadLane.Systems.Prefabs
 
         /// <summary>The wanted mesh, else the fallback, else null (the clone keeps its source
         /// prefab's mesh).</summary>
-        public static RenderPrefab PickMesh(Dictionary<string, RenderPrefab> byName, string wanted, string fallback, string what)
+        public static RenderPrefab PickMesh(Dictionary<string, RenderPrefab> byName, string wanted, string fallback, string what,
+                                            ICollection<string> missing = null)
         {
             if (!string.IsNullOrEmpty(wanted) && byName.TryGetValue(wanted, out var rp) && rp != null) return rp;
+            // Recorded for LateMeshRetry: the mesh may still arrive while the game sits in the menu.
+            if (!string.IsNullOrEmpty(wanted)) missing?.Add(wanted);
             if (byName.TryGetValue(fallback, out var fb) && fb != null)
             { log.Warn($"{what} mesh '{wanted}' not found (G87 not installed?) — falling back to '{fallback}'"); return fb; }
             log.Warn($"{what} mesh '{wanted}' and fallback '{fallback}' both missing — keeping source mesh");

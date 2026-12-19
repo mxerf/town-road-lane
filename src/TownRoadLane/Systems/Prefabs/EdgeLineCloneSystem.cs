@@ -126,6 +126,10 @@ namespace TownRoadLane.Systems.Prefabs
         private EntityQuery _meshPrefabQuery;
         private bool _done;
 
+        // Meshes that were missing on the last pass; see LateMeshRetry.
+        private readonly HashSet<string> _missingMeshes = new HashSet<string>();
+        private readonly LateMeshRetry _lateMeshes = new LateMeshRetry();
+
         // Tool-style clones per (style, isNA). The PrefabBase survives UpdatePrefab but the entity
         // behind it is recreated, so entities are always resolved through GetCloneEntity.
         private readonly Dictionary<(MarkingStyle, bool), NetLanePrefab> _clonesByStyle = new();
@@ -153,26 +157,48 @@ namespace TownRoadLane.Systems.Prefabs
         // There is deliberately no way to re-run this mid-session. UpdatePrefab in a live world,
         // in any phase, leaves existing sublanes with stale PrefabRefs, and the next secondary lane
         // rebuild (any road edit, even a bulldozer hover) crashes natively in a Burst job. The
-        // system runs once per save load, before lanes are spawned.
+        // system runs once per save load, before lanes are spawned. The one exception is the
+        // late-mesh retry (LateMeshRetry): main menu only, before any load, and only for the
+        // tool-style clones, which host nothing. A hosted clone is never re-initialized:
+        // NetInitializeSystem adds m_LeftLanes entries to the host buffers without deduplicating.
 
         protected override void OnUpdate()
         {
-            if (_done) return;
-            _done = true;
-            Enabled = false;
-            // Runs even when EdgeLineEnabled is off: saved games reference the clones by name (the
-            // tool's sublanes are spawned from them) and MarkingSegmentEmissionSystem needs the
-            // Solid clone every tick. Without them a save loads with "Unknown prefab ID" errors
-            // and the emission ECB crashes natively. The setting only controls hosting on city
-            // lanes, which ApplyOrUpdate handles.
-            try { ApplyOrUpdate(); }
+            if (!_done)
+            {
+                _done = true;
+                // Runs even when EdgeLineEnabled is off: saved games reference the clones by name (the
+                // tool's sublanes are spawned from them) and MarkingSegmentEmissionSystem needs the
+                // Solid clone every tick. Without them a save loads with "Unknown prefab ID" errors
+                // and the emission ECB crashes natively. The setting only controls hosting on city
+                // lanes, which ApplyOrUpdate handles.
+                RunPass(toolStylesOnly: false);
+                return;
+            }
+            // Only reached while meshes are missing and no save has loaded (LateMeshRetry).
+            if (_lateMeshes.ShouldRetry(_prefabSystem, _meshPrefabQuery, _missingMeshes))
+            {
+                log.Info($"EdgeLineCloneSystem: late meshes appeared ({string.Join(", ", _missingMeshes)} were missing), refreshing the tool-style clones");
+                RunPass(toolStylesOnly: true);
+            }
+            else if (_lateMeshes.Closed) Enabled = false;
+        }
+
+        private void RunPass(bool toolStylesOnly)
+        {
+            _missingMeshes.Clear();
+            try { ApplyOrUpdate(toolStylesOnly); }
             catch (Exception e) { log.Error(e, "EdgeLineCloneSystem failed"); }
+            if (_missingMeshes.Count == 0) Enabled = false;
         }
 
         /// <summary>
-        /// Creates or refreshes every clone in <see cref="kStyleRecipes"/>. Idempotent.
+        /// Creates or refreshes every clone in <see cref="kStyleRecipes"/>. Idempotent. With
+        /// <paramref name="toolStylesOnly"/> only the clones that host nothing are touched (the
+        /// late-mesh retry, see LateMeshRetry). Missing tool-style meshes are recorded in
+        /// <see cref="_missingMeshes"/>.
         /// </summary>
-        public void ApplyOrUpdate()
+        public void ApplyOrUpdate(bool toolStylesOnly = false)
         {
             // The mesh setting applies only to the hosted auto edge clones; tool styles always use
             // their recipe mesh.
@@ -201,7 +227,7 @@ namespace TownRoadLane.Systems.Prefabs
             // Instead the CanFlipSides bit is cleared in the already-built host buffer entries. The
             // managed flag is cleared too, so a prefab that is not initialized yet ends up the same.
             SecondaryLaneInfo[] highwayYellowInfos = Array.Empty<SecondaryLaneInfo>();
-            if (yellowLeftOn
+            if (yellowLeftOn && !toolStylesOnly
                 && laneByName.TryGetValue("NA Highway Edge Line", out var naVanillaEdge) && naVanillaEdge != null
                 && naVanillaEdge.TryGet<SecondaryLane>(out var naVanillaSec) && naVanillaSec.m_LeftLanes != null)
             {
@@ -236,8 +262,11 @@ namespace TownRoadLane.Systems.Prefabs
             int touched = 0;
             foreach (var recipe in kStyleRecipes)
             {
+                bool hosted = recipe.hostOnCityLanes || recipe.hostYellowLeft;
+                if (toolStylesOnly && hosted) continue;
                 string wantedMesh = recipe.hostOnCityLanes ? edgeMeshName : recipe.fallbackMesh;
-                RenderPrefab mesh = LaneCloning.PickMesh(meshByName, wantedMesh, recipe.fallbackMesh, recipe.cloneName);
+                RenderPrefab mesh = LaneCloning.PickMesh(meshByName, wantedMesh, recipe.fallbackMesh, recipe.cloneName,
+                                                         hosted ? null : _missingMeshes);
 
                 if (!LaneCloning.TryGetOrDuplicate(_prefabSystem, laneByName, recipe.sourcePrefabName, recipe.cloneName, out var cloneBase, out var sec))
                     continue;
