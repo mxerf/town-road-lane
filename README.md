@@ -1,106 +1,110 @@
-# Town Road Lane - Reforged
+# Town Road Lane — Road Markings
 
 **English** | [Русский](README.ru.md)
 
-> **This mod is not my original work.** Town Road Lane was created by **mxerf**, and all credit for the mod and its design goes to them. I am only maintaining an updated fork: Reforged started from v2.5.0, brings the mod to Cities: Skylines II 1.7.0f and adds features on top.
->
-> **Original mod by mxerf: https://github.com/mxerf/town-road-lane**
->
-> Licensed GPL-3.0, like the original. Please report problems with Reforged here, not to mxerf.
+[![PDX Mods subscribers](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.paradox-interactive.com%2Fmods%3FmodId%3D150863%26os%3Dwindows&query=%24.modDetail.subscriptions&label=PDX%20Mods&suffix=%20subscribers&color=2d6cdf&cacheSeconds=3600)](https://mods.paradoxplaza.com/mods/150863/Windows)
+[![Likes](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.paradox-interactive.com%2Fmods%3FmodId%3D150863%26os%3Dwindows&query=%24.modDetail.ratingsTotal&label=likes&color=e05d6f&cacheSeconds=3600)](https://mods.paradoxplaza.com/mods/150863/Windows)
+[![Mod version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.paradox-interactive.com%2Fmods%3FmodId%3D150863%26os%3Dwindows&query=%24.modDetail.userModVersion&label=version&color=3fb950&cacheSeconds=3600)](https://mods.paradoxplaza.com/mods/150863/Windows)
+[![Game version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.paradox-interactive.com%2Fmods%3FmodId%3D150863%26os%3Dwindows&query=%24.modDetail.requiredVersion&label=Cities%3A%20Skylines%20II&color=8a63d2&cacheSeconds=3600)](https://mods.paradoxplaza.com/mods/150863/Windows)
 
-A road-marking mod for **Cities: Skylines II**: a marking editor for intersections and roundabouts, plus automatic edge and parking lane markings for ordinary town roads.
+A road-marking mod for **Cities: Skylines II**: a manual marking editor for intersections plus automatic edge/parking lane markings for ordinary town roads.
 
-![Roundabout with custom markings](src/TownRoadLane/Properties/Screenshots/Reforged_new_features.jpg)
-
-## What's new in Reforged
-
-- **Everything you know and love about the original TRL!**
-- **Made for game version 1.7+.**
-- **Roundabout support.** Anchor dots sit on the ring's lane lines, lines follow the ring, entries and exits bend the way the game's own lanes do, and area edges follow the ring.
-- **Chevron and crosshatch fills**, drawn as real bars and clipped to the area you outline.
-- **Pattern controls** on every patterned fill: thickness, spacing, angle, rotation and paint opacity.
-- **Undo and redo** with `Ctrl+Z` and `Ctrl+Y`, 50 steps per junction.
-- **Straight lines made easy.** A line straight across the lanes starts straight, and 0% curvature is a true straight line.
-- **New panel**: purple theme, Lines and Areas side tabs, mouse-wheel value changes, and a reset button that asks first.
-- **No other mods required.** The G87 asset packs the original used are no longer needed or used.
-
-![Reforged next to vanilla](src/TownRoadLane/Properties/Screenshots/Reforged_roundabout_compare.jpg)
-
-![The new panel](src/TownRoadLane/Properties/Screenshots/Reforged_new_ui.jpg)
-
-![Area pattern controls](src/TownRoadLane/Properties/Screenshots/Reforged_area_controls.jpg)
-
-## Switching from the original Town Road Lane
-
-- **Disable or unsubscribe from the original first.** Both mods use the same internal name, so they cannot run together.
-- **Your markings should carry over.** Reforged keeps the original's internal name and reads its save data, so cities saved with the original load with their lines and fills. Back up your save before switching.
-- **The switch is one-way.** A city saved with Reforged may lose area fills if you go back to the original.
-- **Lines drawn with a G87 style stay in place** and are drawn with the game's standard line of the same colour.
+![Intersection markings with curved area fills](src/TownRoadLane/Properties/Screenshots/Screenshot_04.jpg)
 
 ## Features
 
 ### Marking editor
-Click any intersection or roundabout and draw your own markings:
+Click any intersection and draw your own markings:
 
-- **Lines** between anchor dots: solid, dashed (short / normal / long), double solid, and a yellow set (solid / dashed / double / solid + dashed), with adjustable curvature and per-segment visibility.
-- **Anchor dots where you need them**: on every lane boundary, on the carriageway edge (including past parking lanes), and in a second "setback" row 8 m before the junction.
-- **Area fills** over any polygon you outline: junction box, white or yellow hatching, crosshatch, white or yellow chevrons, green bike lane, red bus lane, concrete, grass, sand, pavement, tiles, asphalt patch.
+- **Lines** between anchor dots — solid, dashed (short / normal / long), double solid, a vanilla yellow set (solid / dashed / double / solid + dashed), G87 white or yellow styles, and a curb line, with adjustable curvature and per-segment visibility.
+- **Anchor dots everywhere you need them** — on every lane boundary, on the carriageway edge (including past parking lanes), and in a second "setback" row 8 m before the junction, so you can draw the solid no-lane-change stretch in front of the stop line.
+- **Area fills** over any polygon you outline — junction box (yellow box), white/yellow hatching, green bike lane, red bus lane, concrete, grass, sand, pavement, tiles, asphalt patch.
 - **Hide vanilla markings** per intersection to start from a clean slate.
-- **Pin favourite styles**: star any entry in a style dropdown to keep it at the top of every list.
-- In-game panel in English and Russian. Hotkeys: `Ctrl+M` toggle tool, `Y` cycle line style, `A` area mode, `U` cycle area fill, `Ctrl+Z` undo, `Ctrl+Y` redo.
+- **Pin favourite styles** — star any entry in a style dropdown to keep it at the top of every list.
+- In-game panel (English + Russian) and hotkeys: `Ctrl+M` toggle tool, `Y` cycle line style, `A` area mode, `U` cycle area fill.
+
+![Area mode: outlining a traffic island between anchor dots](src/TownRoadLane/Properties/Screenshots/TRL_a3fa8fbf.jpg)
+
+![Zebra crossing and custom junction markings](src/TownRoadLane/Properties/Screenshots/TRL_9f56d721.jpg)
+
+![Autumn interchange with chevron islands and lane guidance](src/TownRoadLane/Properties/Screenshots/TRL_9c1107eb.jpg)
+
+![Junction with hatched safety islands](src/TownRoadLane/Properties/Screenshots/TRL_2ecbc8fe.jpg)
 
 ### Automatic markings
-Ordinary city roads with 3 m lanes get proper edge lane markings, the same way highways do, so parking, sidewalks and stops react correctly. Parking lane markings are included. In North American-theme cities, one-way and divided roads (highways included) also get the US-style yellow line along the left, median-side edge. This is optional and on by default; European themes are unaffected.
+Ordinary city roads with 3 m lanes get proper edge lane markings — the same way highways do — so parking, sidewalks and stops react correctly. Parking lane markings included. In North American-theme cities, one-way and divided roads (highways included) also get the US-style yellow line along the left, median-side edge — optional, on by default; European themes are unaffected.
+
+![Forest road with edge markings](src/TownRoadLane/Properties/Screenshots/TRL_7f19dcc1.jpg)
+
+![City overview](src/TownRoadLane/Properties/Screenshots/TRL_4996f529.jpg)
 
 ## Known limitations
 
-- **The mod is purely visual.** Markings never affect how vehicles drive. To change real lane behaviour use [Traffic](https://github.com/krzychu124/Traffic): set up lane connections there first, then draw your markings to match.
-- **Everything snaps to anchor dots, by design.** The dots sit on real road geometry, which is why markings land exactly on the lanes in a few clicks. There is no freehand placement.
-- **Road wear draws over fills.** Tyre wear and dirt on the road surface show on top of area fills.
-- **Opacity applies to patterned fills only**, not to lines or to solid fills such as concrete and grass. It moves in 20% steps.
-- **Nearly-tangent line contacts** (well under about 8°) are treated as a graze, so no anchor dot appears there.
-- **Stretched junction connections** (highway ramps and merges where the junction boundary is not square to the road) can misplace the anchor dots. Normalising the junction with the Node Controller mod fixes it.
-- **Area fill edges** curve along a line only when that line was drawn with this mod.
-- **Move It:** after moving or reshaping a road, lines adapt to the new geometry, but area fills may not. Delete and redraw them.
+- **The mod is purely visual.** Markings never affect how vehicles actually drive. To change real lane behavior use [Traffic](https://github.com/krzychu124/Traffic) — set up lane connections and directions there first, then draw your markings to match. The two mods don't sync automatically.
+- **Everything snaps to anchor dots — by design.** The dots sit on real road geometry (lane boundaries, carriageway edges, kerb corners, line crossings, plus the setback row 8 m before the junction), which is why markings land exactly on the lanes in a few clicks. There is no freehand placement: for fully freehand markings place the G87 packs' decals and net-lanes by hand — this mod is the fast-and-precise layer for junctions on top of them.
+- **Nearly-tangent line contacts** (well under ~8°) are treated as a graze rather than a crossing — no anchor dot appears at such touch points (by design; prevents jittery duplicate anchors).
+- **Stretched junction connections** — highway ramps/merges and other junctions where the road/junction boundary is not perpendicular to the road — can misplace the anchor dots relative to the painted lines: the paint ends square to each lane, while the dots sit on the skewed boundary. Fix: normalize the junction with the **Node Controller** mod so the connection cross-lines run perpendicular to the road (strongly recommended). The setback dot row 8 m before the junction also stays usable.
+- **Area fill edges** curve along a line only when that line was drawn with this mod. The game's own markings are not traced — along them the fill edge stays a straight segment between its points.
+- **Move It:** after moving or reshaping a road, line markings adapt to the new geometry, but area fills may not — delete and redraw them.
 
 ## How it works
 
-- **The mod replaces the game's lane-marking generator.** The vanilla `SecondaryLaneSystem`, which paints lane lines and parking markings along roads, is switched off, and a copy of it runs in its place with the mod's additions. Traffic is unaffected: vehicles drive on the game's primary lanes, which the mod does not touch.
-- **Compatibility.** A mod that patches or replaces the same vanilla system conflicts with this one.
-- **Patterned fills are geometry, not textures.** Each bar of a stripe, crosshatch or chevron fill is its own small painted surface, clipped to the outline, which is what makes thickness, spacing, angle and rotation adjustable.
-- **Log.** `Logs/TownRoadLane.Mod.log`; attach it to bug reports. For a step-by-step log, add `"VerboseLogging": true` to `TownRoadLane.coc` and restart the game.
-- **Development.** AI tools (Claude) were used to develop this fork. Each release is built from this repository and tested in game.
+- **The mod replaces the game's lane-marking generator.** The vanilla `SecondaryLaneSystem` — the system that paints lane lines and parking markings along roads — is switched off, and a copy of it runs in its place with the mod's additions: automatic edge lines, the US yellow left edge line and per-junction hiding of vanilla markings. Traffic is unaffected: vehicles drive on the game's primary lanes, which the mod does not touch.
+- **Compatibility.** Because of that replacement, a mod that patches or replaces the same vanilla system conflicts with this one. Mods that add markings as their own decals or net-lanes, such as the G87 packs, are not affected.
+- **Game updates.** After every game update the copy is compared with the new vanilla system before the next release. Update 1.6.2 required no changes.
+- **Log.** A few dozen lines per session in `Logs/TownRoadLane.Mod.log` — attach it to bug reports. For a step-by-step log of what the tool and panel do, add `"VerboseLogging": true` to `TownRoadLane.coc` (next to the `Logs` folder) and restart the game.
+- **Development.** AI tools (Claude) are among the tools used to develop the mod. Every release is built from this repository and tested in-game on a real save before it is published; the full source is here — issues and code review are welcome.
+
+## Subscriber growth
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mxerf/town-road-lane/stats/chart-dark.svg">
+  <img alt="PDX Mods subscribers over time" src="https://raw.githubusercontent.com/mxerf/town-road-lane/stats/chart-light.svg" width="720">
+</picture>
+
+Snapshotted every 6 hours from the public PDX Mods API into the [`stats`](https://github.com/mxerf/town-road-lane/tree/stats) branch.
+
+## Dependencies
+
+Line styles, area fills and the curb texture come from the G87 packs (installed automatically as PDX Mods dependencies):
+
+- [G87] Road Markings (id 97828)
+- [G87] Road Markings: Stripes and Chevrons (id 98624)
+- [G87] Vanilla Curb (id 99062)
+
+Optional: the **Asphalt patch** area fill uses the separate "G87 Vanilla Asphalt Pavement" mod — without it that fill falls back to concrete.
 
 ## Building
 
-Requires the official CS2 modding toolchain (`CSII_TOOLPATH`, set up by the game's mod project wizard) and Node.js for the UI bundle.
+Requires the official CS2 modding toolchain (`CSII_TOOLPATH` set up by the game's mod project wizard) and Node.js for the UI bundle.
 
 ```powershell
 cd src/TownRoadLaneUI
-npm install
-cd ../..
-dotnet build src/TownRoadLane/TownRoadLane.csproj -c Release
+npm install          # once
+cd ..
+dotnet build src/TownRoadLane/TownRoadLane.csproj
 ```
 
-The build compiles the C# systems, bundles the React UI with webpack, and deploys everything to the local `Mods/TownRoadLane` folder. Close the game first: the build cannot replace files the game has open. Machine-specific paths go in `LocalPaths.props`; see `LocalPaths.props.example`.
+The build compiles the C# systems, bundles the React UI via webpack, and deploys everything to the local `Mods/TownRoadLane` folder.
 
 ## Project layout
 
-- `src/TownRoadLane/`: the C# mod.
-  - `Components/`: saved marking data (lines, segments, areas, per-node overrides).
-  - `Geometry/`: curve building, roundabout rings, fill patterns, polygon splitting.
-  - `Systems/Topology/`: how lines split at crossings and how area outlines are resolved.
-  - `Systems/Emission/`: turns marking data into game lanes and area fills, including the replacement lane generator.
-  - `Systems/Prefabs/`: marking and surface prefabs, including the mod's own paint and concrete textures.
-  - `Systems/Tool/`, `Systems/UI/`: the in-game tool, its overlay, undo history and the panel bindings.
-- `src/TownRoadLaneUI/`: the React (cohtml) UI: tool panel, toolbar button, localization.
+- `src/TownRoadLane/` — C# mod:
+  - `Components/` — saved marking data (lines, segments, areas, per-node overrides);
+  - `Geometry/` — curve building, intersections, polygon splitting;
+  - `Systems/Topology/` — how lines split at crossings and area outlines, rebuilt when lines or areas change;
+  - `Systems/Emission/` — turns marking data into game lanes and area fills, incl. the replacement lane generator;
+  - `Systems/Prefabs/` — marking and surface prefabs cloned from vanilla and G87 packs;
+  - `Systems/Tool/`, `Systems/UI/` — the in-game tool, its overlay and the panel bindings;
+  - `Diagnostics/` — developer-only dumps, Debug builds only.
+- `src/TownRoadLaneUI/` — React (cohtml) UI: tool panel, toolbar button, localization.
 
 ## Credits
 
-- **mxerf**: author of the original [Town Road Lane](https://github.com/mxerf/town-road-lane), on which this fork is built.
-- **TrafficToolEssentials** (ZessonsDE): the UI build pipeline and several cohtml UI patterns are modelled on it, as in the original.
-- **G87**: the original mod built its styles on G87's asset packs. Reforged no longer uses them.
+- **G87** — the marking prefab packs this mod builds its styles on.
+- **TrafficToolEssentials** (ZessonsDE) — the UI build pipeline and several cohtml UI patterns are modelled on it.
+- Author: **mxerf**
 
 ## License
 
-[GPL-3.0](LICENSE), the same as the original. Changes made in this fork are listed in the commit history.
+[GPL-3.0](LICENSE)

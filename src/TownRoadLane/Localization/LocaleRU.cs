@@ -12,7 +12,7 @@ namespace TownRoadLane.Localization
         {
             return new Dictionary<string, string>
             {
-                { _setting.GetSettingsLocaleID(), "Town Road Lane - Reforged" },
+                { _setting.GetSettingsLocaleID(), "Town Road Lane" },
                 { _setting.GetOptionTabLocaleID(TownRoadLaneSetting.kSection), "Основное" },
 
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kEdgeGroup), "Краевая линия у бордюра" },
