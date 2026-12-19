@@ -256,6 +256,8 @@ namespace TownRoadLane.Systems.Emission
         {
             base.OnGameLoaded(serializationContext);
             _loadedAt = UnityEngine.Time.realtimeSinceStartup;
+            _solidFallbackWarned = false;
+            _blockedTicks = 0;
             _orphanSweepPending = true;
             _orphanSweepPatience = kOrphanSweepMaxWaitTicks;
             _passPending = true;
@@ -276,7 +278,10 @@ namespace TownRoadLane.Systems.Emission
             }
             TryResolveAllStyles();
             Entity solidEntity = _stylePrefabEntities[kStyleSolidConcrete];
-            if (solidEntity == Entity.Null && _solidFallback != Entity.Null
+            // Only in a loaded city: in the main menu there is nothing to fill, and the late clones
+            // register only once the menu is up.
+            if (solidEntity == Entity.Null && _solidFallback != Entity.Null && _loadedAt > 0f
+                && (Game.SceneFlow.GameManager.instance?.gameMode & GameMode.GameOrEditor) != 0
                 && UnityEngine.Time.realtimeSinceStartup - _loadedAt >= kSolidFallbackAfterSeconds)
             {
                 solidEntity = _solidFallback;
