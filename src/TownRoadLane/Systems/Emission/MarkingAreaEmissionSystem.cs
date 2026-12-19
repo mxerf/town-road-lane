@@ -57,12 +57,12 @@ namespace TownRoadLane.Systems.Emission
         private static readonly string[] kStyleSurfaceNames = new[]
         {
             PatternSurfaces.kPavement,                                                                           // 0 Solid: own pavement concrete
-            PatternSurfaces.kPaintYellowTop,                                                                     // 1 Junction Box: crossed yellow bars, over markings
-            PatternSurfaces.kPaintWhite,                                                                         // 2 White Stripes dense
-            PatternSurfaces.kPaintWhite,                                                                         // 3 White Stripes sparse
-            PatternSurfaces.kPaintYellow,                                                                        // 4 Yellow Stripes dense
-            PatternSurfaces.kBikeGreen,                                                                          // 5 Green bike
-            PatternSurfaces.kBusRed,                                                                             // 6 Red bus
+            "G87 UK Road Markings Misc G87 UK Junction Box Surface",                                             // 1 Junction Box (over markings)
+            "G87 Road Markings SC Misc G87 Stripes 1to1 30cm Surface",                                           // 2 White Stripes dense
+            "G87 Road Markings SC Misc G87 Stripes 2to1 60cm Surface",                                           // 3 White Stripes sparse
+            "G87 Road Markings SC Misc G87 Stripes 1to1 30cm Yellow Surface",                                    // 4 Yellow Stripes dense
+            "G87 UK Road Markings Misc G87 CS2 Green Bike Lane UM Surface",                                      // 5 Green bike
+            "G87 UK Road Markings Misc G87 CS2 Red Bus Lane UM Surface",                                         // 6 Red bus
             "",                                                                                                  // 7 (reserved: Grass)
             "",                                                                                                  // 8 (reserved: Grass, dark)
             "",                                                                                                  // 9 (reserved: Sand)
@@ -70,7 +70,7 @@ namespace TownRoadLane.Systems.Emission
             "",                                                                                                  // 11 (reserved: Tiles 1)
             "",                                                                                                  // 12 (reserved: Tiles 2)
             "",                                                                                                  // 13 (reserved: Tiles 3)
-            PatternSurfaces.kAsphalt,                                                                            // 14 Asphalt patch (layer=Terrain,Roads)
+            "G87 Vanilla Asphalt Pavement G87 VA Surface URM Surface",                                           // 14 Asphalt patch (layer=Terrain,Roads)
             // Registered at runtime by VanillaSurfaceLateClone.
             VanillaSurfaceLateClone.kCloneGrass,                                                                 // 15 Grass
             "",                                                                                                  // 16 (reserved: Grass variant B)
@@ -82,11 +82,20 @@ namespace TownRoadLane.Systems.Emission
             VanillaSurfaceLateClone.kCloneTiles3,                                                                // 22 Tiles 3
             PatternSurfaces.kPaintWhite,                                                                         // 23 Chevrons, white
             PatternSurfaces.kPaintYellow,                                                                        // 24 Chevrons, yellow
+            // Geometry versions of the G87 hatchings (slots 1-4), with adjustable pattern.
+            PatternSurfaces.kPaintYellowTop,                                                                     // 25 Junction Box, adjustable: crossed yellow bars, over markings
+            PatternSurfaces.kPaintWhite,                                                                         // 26 White Stripes dense, adjustable
+            PatternSurfaces.kPaintWhite,                                                                         // 27 White Stripes sparse, adjustable
+            PatternSurfaces.kPaintYellow,                                                                        // 28 Yellow Stripes dense, adjustable
         };
         public static readonly int kStyleCount = kStyleSurfaceNames.Length;
         public const int kStyleSolidConcrete = 0;
         public const int kStyleChevronWhite = 23;
         public const int kStyleChevronYellow = 24;
+        public const int kStyleJunctionBoxPattern = 25;
+        public const int kStyleWhiteStripesPattern = 26;
+        public const int kStyleWhiteStripesSparsePattern = 27;
+        public const int kStyleYellowStripesPattern = 28;
 
         /// <summary>The style's built-in pattern: for patterned styles the slot's surface is only
         /// the paint colour, and the fill is drawn as separate bars (FillPatternGeometry).
@@ -95,10 +104,10 @@ namespace TownRoadLane.Systems.Emission
         {
             switch (styleId)
             {
-                case 1: return new FillPatternSpec { kind = FillPatternKind.Cross, thickness = 0.15f, spacing = 0.85f, angle = 45f };
-                case 2: return new FillPatternSpec { kind = FillPatternKind.Stripes, thickness = 0.3f, spacing = 0.3f, angle = 45f };
-                case 3: return new FillPatternSpec { kind = FillPatternKind.Stripes, thickness = 0.6f, spacing = 1.2f, angle = 45f };
-                case 4: return new FillPatternSpec { kind = FillPatternKind.Stripes, thickness = 0.3f, spacing = 0.3f, angle = 45f };
+                case kStyleJunctionBoxPattern: return new FillPatternSpec { kind = FillPatternKind.Cross, thickness = 0.15f, spacing = 0.85f, angle = 45f };
+                case kStyleWhiteStripesPattern: return new FillPatternSpec { kind = FillPatternKind.Stripes, thickness = 0.3f, spacing = 0.3f, angle = 45f };
+                case kStyleWhiteStripesSparsePattern: return new FillPatternSpec { kind = FillPatternKind.Stripes, thickness = 0.6f, spacing = 1.2f, angle = 45f };
+                case kStyleYellowStripesPattern: return new FillPatternSpec { kind = FillPatternKind.Stripes, thickness = 0.3f, spacing = 0.3f, angle = 45f };
                 case kStyleChevronWhite:
                 case kStyleChevronYellow: return new FillPatternSpec { kind = FillPatternKind.Chevrons, thickness = 0.5f, spacing = 1.0f, angle = 45f };
                 default: return default;

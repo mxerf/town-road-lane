@@ -160,7 +160,7 @@ const styleLabel = (t: ReturnType<typeof useT>, style: number): string =>
 // saved with each area, so they only get appended and their order means nothing for
 // display. 7-13 and 16 are unused slots and stay hidden; 15 and 17+ are the vanilla surfaces
 // built by VanillaSurfaceLateClone.
-const AREA_STYLE_VALUES = [0, 14, 1, 2, 3, 4, 23, 24, 5, 6, 15, 17, 18, 19, 20, 21, 22] as const;
+const AREA_STYLE_VALUES = [0, 14, 1, 2, 3, 4, 25, 26, 27, 28, 23, 24, 5, 6, 15, 17, 18, 19, 20, 21, 22] as const;
 const AREA_STYLE_ID_SET: ReadonlySet<number> = new Set(AREA_STYLE_VALUES);
 
 const areaStyleLabel = (t: ReturnType<typeof useT>, styleId: number): string => {
