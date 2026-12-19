@@ -14,30 +14,27 @@ namespace TownRoadLane.Geometry
             return dx * dx + dz * dz;
         }
 
+        // Multiply in double before subtracting. Far from the map origin the two
+        // products can round to the same float even for a visible strip of paint.
+        private static double ShoelaceTerm(float3 a, float3 b)
+            => (double)a.x * b.z - (double)b.x * a.z;
+
         /// <summary>Shoelace area of the ring. Positive = counter-clockwise.</summary>
         public static float SignedAreaXZ(List<float3> ring)
         {
-            float sum = 0f;
+            double sum = 0;
             for (int i = 0; i < ring.Count; i++)
-            {
-                float3 a = ring[i];
-                float3 b = ring[(i + 1) % ring.Count];
-                sum += a.x * b.z - b.x * a.z;
-            }
-            return sum * 0.5f;
+                sum += ShoelaceTerm(ring[i], ring[(i + 1) % ring.Count]);
+            return (float)(sum * 0.5);
         }
 
         /// <inheritdoc cref="SignedAreaXZ(List{float3})"/>
         public static float SignedAreaXZ(NativeArray<float3> ring)
         {
-            float sum = 0f;
+            double sum = 0;
             for (int i = 0; i < ring.Length; i++)
-            {
-                float3 a = ring[i];
-                float3 b = ring[(i + 1) % ring.Length];
-                sum += a.x * b.z - b.x * a.z;
-            }
-            return sum * 0.5f;
+                sum += ShoelaceTerm(ring[i], ring[(i + 1) % ring.Length]);
+            return (float)(sum * 0.5);
         }
 
         /// <summary>Average of the ring's vertices. Used to match a recomputed fill piece to the
