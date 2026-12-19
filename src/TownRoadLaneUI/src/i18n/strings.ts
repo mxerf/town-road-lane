@@ -157,6 +157,12 @@ const enUS = {
   "style.yellowDoubleSolid":  "Yellow double solid",
   "style.yellowSolidDashed":  "Yellow solid + dashed",
   "style.unknown":            "?",
+
+  // Release note dialog (WhatsNewDialog). Body: blank line = paragraph, "- " / "  - " =
+  // list item and nested item, **x** = bold.
+  "whatsNew.title":           "What's new in Town Road Lane 2.6.0",
+  "whatsNew.ok":              "Got it",
+  "whatsNew.body":            "Hi! The mod has been updated to version 2.6.0 with full support for patch 1.7.0f1. I wanted to apologize for the long gap between updates: I can't always find free time for it. But the community hasn't been idle, so here is the main list of changes:\n\n- **Azzadeltta.** Huge thanks for picking up work on the mod. Brought over from his fork:\n  - area fills are drawn above road wear again;\n  - roundabouts: anchor dots on the ring's lanes, lines follow the ring;\n  - adjustable pattern fills (junction box, hatching, chevrons): thickness, spacing, angle, rotation and opacity;\n  - undo and redo: Ctrl+Z / Ctrl+Y;\n  - a reworked panel with Lines and Area tabs.\n\nWithout his contribution, this update would have taken a lot longer.\n\n**CrNet0** added the Brazilian Portuguese translation and also improved logging.\n**Beicxxxx** added the Simplified Chinese translation.\n\nI managed to quickly bring all of this together, restore G87 support and polish a few core features.\n\nThanks to everyone who sent pull requests and reported bugs. Enjoy!",
 } as const;
 
 type LocaleDict = { readonly [K in keyof typeof enUS]: string };
@@ -313,6 +319,12 @@ const ruRU: LocaleDict = {
   "style.yellowDoubleSolid":  "Двойная жёлтая",
   "style.yellowSolidDashed":  "Жёлтая сплошная + пунктир",
   "style.unknown":            "?",
+
+  // Release note dialog (WhatsNewDialog). Body: blank line = paragraph, "- " / "  - " =
+  // list item and nested item, **x** = bold.
+  "whatsNew.title":           "Что нового в Town Road Lane 2.6.0",
+  "whatsNew.ok":              "Понятно",
+  "whatsNew.body":            "Привет! Мод обновился до версии 2.6.0 с полной поддержкой патча 1.7.0f1. Хотел извиниться за долгое отсутствие обновлений, не всегда получается найти на это свободное время. Но сообщество не бездействовало, вот основной список изменений:\n\n- **Azzadeltta.** Огромное спасибо за то, что подхватил работу по моду. Из его форка перенесены:\n  - заливки снова рисуются поверх износа дороги;\n  - кольцевые развязки: якоря на полосах кольца, линии идут по кругу;\n  - настраиваемые узорные заливки (вафля, штриховка, шевроны): толщина, шаг, угол, поворот и прозрачность;\n  - отмена и повтор: Ctrl+Z / Ctrl+Y;\n  - обновлённая панель с вкладками «Линии» и «Область».\n\nБез его вклада нового обновления не было бы ещё долго.\n\n**CrNet0** добавил перевод на бразильский португальский, а ещё улучшил логирование.\n**Beicxxxx** добавил перевод на упрощённый китайский.\n\nУ меня получилось быстро собрать всё это вместе, вернуть поддержку G87 и доработать несколько основных функций.\n\nСпасибо всем, кто присылал PR и писал о багах. Приятной игры!",
 };
 
 const ptBR: LocaleDict = {
@@ -467,6 +479,12 @@ const ptBR: LocaleDict = {
   "style.yellowDoubleSolid":  "Amarela contínua dupla",
   "style.yellowSolidDashed":  "Amarela contínua + tracejada",
   "style.unknown":            "?",
+
+  // Release note dialog (WhatsNewDialog). Body: blank line = paragraph, "- " / "  - " =
+  // list item and nested item, **x** = bold.
+  "whatsNew.title":           "Novidades do Town Road Lane 2.6.0",
+  "whatsNew.ok":              "Entendi",
+  "whatsNew.body":            "Olá! O mod foi atualizado para a versão 2.6.0, com suporte completo ao patch 1.7.0f1. Queria pedir desculpas pela longa falta de atualizações: nem sempre consigo encontrar tempo livre para isso. Mas a comunidade não ficou parada, e aqui está a lista principal de mudanças:\n\n- **Azzadeltta.** Muito obrigado por assumir o trabalho no mod. Trazido do fork dele:\n  - os preenchimentos de área voltam a ser desenhados acima do desgaste da via;\n  - rotatórias: pontos de ancoragem nas faixas da rotatória, linhas acompanham o anel;\n  - preenchimentos com padrão ajustável (caixa de cruzamento, hachuras, chevrons): espessura, espaçamento, ângulo, rotação e opacidade;\n  - desfazer e refazer: Ctrl+Z / Ctrl+Y;\n  - painel reformulado com as abas Linhas e Área.\n\nSem a contribuição dele, esta atualização teria demorado muito mais.\n\n**CrNet0** adicionou a tradução para português brasileiro e também melhorou os logs.\n**Beicxxxx** adicionou a tradução para chinês simplificado.\n\nConsegui juntar tudo isso rapidamente, trazer de volta o suporte ao G87 e aprimorar algumas funções principais.\n\nObrigado a todos que enviaram pull requests e relataram bugs. Bom jogo!",
 };
 
 const zhHANS: LocaleDict = {
@@ -621,6 +639,12 @@ const zhHANS: LocaleDict = {
   "style.yellowDoubleSolid":  "黄色双实线",
   "style.yellowSolidDashed":  "黄色虚实线",
   "style.unknown":            "?",
+
+  // Release note dialog (WhatsNewDialog). Body: blank line = paragraph, "- " / "  - " =
+  // list item and nested item, **x** = bold.
+  "whatsNew.title":           "Town Road Lane 2.6.0 更新内容",
+  "whatsNew.ok":              "知道了",
+  "whatsNew.body":            "你好！模组已更新到 2.6.0 版本，完整支持 1.7.0f1 补丁。想为这么久没有更新说声抱歉：我并不总能抽出空闲时间。不过社区一直没闲着，以下是主要更新内容：\n\n- **Azzadeltta。** 非常感谢他接手了模组的开发工作。从他的分支移植了：\n  - 区域填充重新绘制在道路磨损之上；\n  - 环岛：环岛车道上的锚点，标线沿环岛绘制；\n  - 可调图案填充（网状线、斜纹、人字纹）：粗细、间距、角度、旋转和不透明度；\n  - 撤销和重做：Ctrl+Z / Ctrl+Y；\n  - 全新面板，带“线条”和“区域”标签页。\n\n没有他的贡献，这次更新还要等很久。\n\n**CrNet0** 添加了巴西葡萄牙语翻译，还改进了日志。\n**Beicxxxx** 添加了简体中文翻译。\n\n我很快把这些整合到一起，恢复了 G87 支持，并完善了几项主要功能。\n\n感谢所有提交 pull request 和报告 bug 的朋友。祝游戏愉快！",
 };
 
 export const STRINGS = {

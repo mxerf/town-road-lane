@@ -89,10 +89,6 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)),
                     "While the marking tool is active, reapplies the change taken back by the last undo on the selected junction. Making a new change clears the redo steps. Default Ctrl+Y." },
 
-                // Release note, shown once per version (WhatsNewSystem).
-                { Systems.UI.WhatsNewSystem.kTitleId, "Town Road Lane 2.6.0" },
-                { Systems.UI.WhatsNewSystem.kBodyId, "Hi! The mod has been updated to version 2.6.0 with full support for patch 1.7.0f1. I wanted to apologize for the long gap between updates: I can't always find free time for it. But the community hasn't been idle, so here is the main list of changes:\n\n- Azzadeltta. Huge thanks for picking up work on the mod. Brought over from his fork:\n  - area fills are drawn above road wear again;\n  - roundabouts: anchor dots on the ring's lanes, lines follow the ring;\n  - adjustable pattern fills (junction box, hatching, chevrons): thickness, spacing, angle, rotation and opacity;\n  - undo and redo: Ctrl+Z / Ctrl+Y;\n  - a reworked panel with Lines and Area tabs.\n\nWithout his contribution, this update would have taken a lot longer.\n\nCrNet0 added the Brazilian Portuguese translation and also improved logging.\nBeicxxxx added the Simplified Chinese translation.\n\nI managed to quickly bring all of this together, restore G87 support and polish a few core features.\n\nOne request: after starting the game, wait a few seconds in the main menu for the G87 packs to finish loading, otherwise their lines stay plain until the next restart.\n\nThanks to everyone who sent pull requests and reported bugs. Enjoy!" },
-
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "White solid" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "White solid (thick)" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteDashed), "White dashed" },

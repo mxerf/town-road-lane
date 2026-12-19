@@ -1,29 +1,24 @@
 using System;
-using Colossal.Logging;
 using Colossal.Serialization.Entities;
 using Game;
-using Game.SceneFlow;
-using Game.UI;
-using Game.UI.Localization;
 using UnityEngine.Scripting;
 
 namespace TownRoadLane.Systems.UI
 {
     /// <summary>
-    /// Shows the release note once per <see cref="kNoteVersion"/>, in the game's own message
-    /// dialog, when a city finishes loading. Closing it stores the version in
-    /// <see cref="TownRoadLaneSetting.WhatsNewSeenVersion"/>. The text lives in the locales under
-    /// <see cref="kTitleId"/> and <see cref="kBodyId"/>, so it follows the game language.
+    /// Shows the release note once per <see cref="kNoteVersion"/> when a city finishes loading.
+    /// The note is our own React dialog (WhatsNewDialog.tsx) rather than the game's
+    /// MessageDialog: that one centres its text, has no height limit, and shares one callback
+    /// slot with every other mod's dialog. The text lives in the UI string table. Closing the
+    /// dialog stores the version in <see cref="TownRoadLaneSetting.WhatsNewSeenVersion"/>.
     /// </summary>
-    public partial class WhatsNewSystem : GameSystemBase
+    public partial class WhatsNewSystem : ExtendedUISystemBase
     {
-        private static readonly ILog log = Mod.log;
-
-        // Bump together with the note text in the locales. A release without a note keeps the old
-        // value, and players who closed that note are not asked again.
+        // Bump together with the note text in strings.ts. A release without a note keeps the
+        // old value, and players who closed that note are not asked again.
         public const string kNoteVersion = "2.6.0";
-        public const string kTitleId = "TownRoadLane.WhatsNew.Title";
-        public const string kBodyId = "TownRoadLane.WhatsNew.Body";
+
+        private ValueBindingHelper<bool> _visible;
 
         [Preserve]
         public WhatsNewSystem() { }
@@ -31,32 +26,34 @@ namespace TownRoadLane.Systems.UI
         protected override void OnCreate()
         {
             base.OnCreate();
-            // Nothing to do per frame; the work happens in OnGameLoadingComplete.
-            Enabled = false;
+            _visible = CreateBinding("WhatsNewVisible", false);
+            CreateTrigger("WhatsNewClose", OnClose);
         }
-
-        protected override void OnUpdate() { }
 
         protected override void OnGameLoadingComplete(Purpose purpose, GameMode mode)
         {
             base.OnGameLoadingComplete(purpose, mode);
-            if (mode != GameMode.Game) return;
             var settings = Mod.Settings;
-            if (settings == null || settings.WhatsNewSeenVersion == kNoteVersion) return;
+            _visible.Value = mode == GameMode.Game && settings != null && settings.WhatsNewSeenVersion != kNoteVersion;
+        }
 
+        private void OnClose()
+        {
+            _visible.Value = false;
+            var settings = Mod.Settings;
+            if (settings == null) return;
+            string previous = settings.WhatsNewSeenVersion;
             try
             {
-                var dialog = new MessageDialog(LocalizedString.Id(kTitleId), LocalizedString.Id(kBodyId), LocalizedString.Id("Common.OK"));
-                GameManager.instance.userInterface.appBindings.ShowMessageDialog(dialog, _ =>
-                {
-                    settings.WhatsNewSeenVersion = kNoteVersion;
-                    settings.Apply();
-                });
+                settings.WhatsNewSeenVersion = kNoteVersion;
+                settings.Apply();
             }
             catch (Exception e)
             {
-                // Not worth breaking a load over; the note simply shows next time.
-                log.Warn($"what's new dialog failed: {e.GetType().Name}: {e.Message}");
+                // The save was not scheduled; keep the in-memory flag in step with the file so
+                // the note shows again next load.
+                settings.WhatsNewSeenVersion = previous;
+                Mod.log.Warn($"what's new: could not save the closed state: {e.GetType().Name}: {e.Message}");
             }
         }
     }
