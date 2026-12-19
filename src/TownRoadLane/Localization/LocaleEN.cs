@@ -79,7 +79,7 @@ namespace TownRoadLane.Localization
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.CycleAreaStyleBinding)), "Cycle area style (hotkey)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.CycleAreaStyleBinding)),
-                    "While the marking tool is active, cycles the fill style for the NEXT area you close (Solid → Junction Box → White Stripes → Yellow Stripes → Green Bike → Red Bus → back). Default U. G87 styles fall back to Solid when G87 isn't installed." },
+                    "While the marking tool is active, cycles through fill styles for the next area you close. Default U. If a required G87 pack is missing, its fills use concrete." },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.UndoMarkingBinding)), "Undo marking edit (hotkey)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.UndoMarkingBinding)),

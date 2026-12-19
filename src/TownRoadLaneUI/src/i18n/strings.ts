@@ -121,7 +121,7 @@ const enUS = {
   // Vanilla markings toggle
   "vanilla.hide":             "Hide vanilla markings",
   "vanilla.show":             "Show vanilla markings",
-  "vanilla.tooltip":          "Suppress the game's own markings on this intersection. Nodes with drawn lines hide them automatically; this switch works without any lines.",
+  "vanilla.tooltip":          "Drawing a line automatically hides the game's markings at ordinary junctions. Use this switch to hide them on roundabouts or before drawing any lines.",
 
   // Line row
   "line.title":               "Line #{n}",
@@ -277,7 +277,7 @@ const ruRU: LocaleDict = {
   // Vanilla markings toggle
   "vanilla.hide":             "Скрыть ванильную разметку",
   "vanilla.show":             "Показать ванильную разметку",
-  "vanilla.tooltip":          "Убирает штатную разметку игры на этом перекрёстке. Узлы с нарисованными линиями скрывают её автоматически; этот переключатель работает и без линий.",
+  "vanilla.tooltip":          "На обычном перекрёстке первая нарисованная линия скрывает штатную разметку. На кольце или до добавления линий её можно скрыть этим переключателем.",
 
   // Line row
   "line.title":               "Линия #{n}",
