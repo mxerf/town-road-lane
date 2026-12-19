@@ -128,7 +128,6 @@ namespace TownRoadLane.Systems.Prefabs
 
         // Meshes that were missing on the last pass; see LateMeshRetry.
         private readonly HashSet<string> _missingMeshes = new HashSet<string>();
-        private readonly LateMeshRetry _lateMeshes = new LateMeshRetry();
 
         // Tool-style clones per (style, isNA). The PrefabBase survives UpdatePrefab but the entity
         // behind it is recreated, so entities are always resolved through GetCloneEntity.
@@ -172,24 +171,17 @@ namespace TownRoadLane.Systems.Prefabs
                 // Solid clone every tick. Without them a save loads with "Unknown prefab ID" errors
                 // and the emission ECB crashes natively. The setting only controls hosting on city
                 // lanes, which ApplyOrUpdate handles.
-                RunPass(toolStylesOnly: false);
-                return;
+                Enabled = false;
+                _missingMeshes.Clear();
+                try { ApplyOrUpdate(); }
+                catch (Exception e) { log.Error(e, "EdgeLineCloneSystem failed"); }
+                if (_missingMeshes.Count > 0)
+                    LateMeshRetry.Start(_prefabSystem, _meshPrefabQuery, _missingMeshes, () =>
+                    {
+                        _missingMeshes.Clear();
+                        ApplyOrUpdate(toolStylesOnly: true);
+                    }, nameof(EdgeLineCloneSystem));
             }
-            // Only reached while meshes are missing and no save has loaded (LateMeshRetry).
-            if (_lateMeshes.ShouldRetry(_prefabSystem, _meshPrefabQuery, _missingMeshes))
-            {
-                log.Info($"EdgeLineCloneSystem: late meshes appeared ({string.Join(", ", _missingMeshes)} were missing), refreshing the tool-style clones");
-                RunPass(toolStylesOnly: true);
-            }
-            else if (_lateMeshes.Closed) Enabled = false;
-        }
-
-        private void RunPass(bool toolStylesOnly)
-        {
-            _missingMeshes.Clear();
-            try { ApplyOrUpdate(toolStylesOnly); }
-            catch (Exception e) { log.Error(e, "EdgeLineCloneSystem failed"); }
-            if (_missingMeshes.Count == 0) Enabled = false;
         }
 
         /// <summary>
