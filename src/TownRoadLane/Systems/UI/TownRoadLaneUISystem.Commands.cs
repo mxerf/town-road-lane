@@ -282,24 +282,38 @@ namespace TownRoadLane.Systems.UI
             log.Debug($"UI: set area#{areaIndex} style → {styleId} on node#{node.Index}");
         }
 
-        /// <summary>Bar thickness and gap in centimetres, angle in degrees; 0 puts a value back
-        /// to the style's default. Emission redraws the bars when the buffer changes.</summary>
-        private void OnSetAreaPattern(int areaIndex, int thicknessCm, int spacingCm, int angleDeg)
+        // The style can change between the last panel update and a field losing focus.
+        private bool TryGetPatternArea(string command, int areaIndex, out Entity node, out DynamicBuffer<MarkingArea> areas)
+            => TryGetSelectedBuffer(command, out node, out areas)
+               && IsInRange(areas, areaIndex)
+               && MarkingAreaEmissionSystem.DefaultPattern(areas[areaIndex].styleId).kind != FillPatternKind.None;
+
+        // The panel shows effective values. Copying the untouched ones back would pin the
+        // current style's defaults when the user switches to a different pattern.
+        private void OnSetAreaPattern(int areaIndex, string field, int value)
         {
-            if (!TryGetSelectedBuffer<MarkingArea>("SetAreaPattern", out var node, out var areas)
-                || !IsInRange(areas, areaIndex)) return;
+            if (!TryGetPatternArea("SetAreaPattern", areaIndex, out var node, out var areas)) return;
 
             var area = areas[areaIndex];
-            float thickness = thicknessCm <= 0 ? 0f : math.clamp(thicknessCm, 5, 300) / 100f;
-            float spacing = spacingCm <= 0 ? 0f : math.clamp(spacingCm, 5, 500) / 100f;
-            float angle = angleDeg <= 0 ? 0f : math.clamp(angleDeg, 1, 90);
-            // The three steppers share this command. The undo key names the one that moved, so
-            // repeated presses of one stepper are a single step and another stepper starts a new one.
-            int field = thickness != area.thickness ? 0 : spacing != area.spacing ? 1 : 2;
-            MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetAreaPattern, areaIndex * 4 + field);
-            area.thickness = thickness;
-            area.spacing = spacing;
-            area.angle = angle;
+            MarkingEditKind edit;
+            switch (field)
+            {
+                case nameof(AreaVM.thicknessCm):
+                    area.thickness = value <= 0 ? 0f : math.clamp(value, 5, 300) / 100f;
+                    edit = MarkingEditKind.SetAreaThickness;
+                    break;
+                case nameof(AreaVM.spacingCm):
+                    area.spacing = value <= 0 ? 0f : math.clamp(value, 5, 500) / 100f;
+                    edit = MarkingEditKind.SetAreaSpacing;
+                    break;
+                case nameof(AreaVM.angleDeg):
+                    area.angle = value <= 0 ? 0f : math.clamp(value, 1, 90);
+                    edit = MarkingEditKind.SetAreaAngle;
+                    break;
+                default:
+                    return;
+            }
+            MarkingHistory.Record(EntityManager, node, edit, areaIndex);
             areas[areaIndex] = area;
             log.Debug($"UI: set area#{areaIndex} pattern → {area.thickness} m / {area.spacing} m / {area.angle}° on node#{node.Index}");
         }
@@ -307,8 +321,7 @@ namespace TownRoadLane.Systems.UI
         /// <summary>Paint opacity in percent, in steps of 20; 0 or 100 means fully opaque.</summary>
         private void OnSetAreaOpacity(int areaIndex, int percent)
         {
-            if (!TryGetSelectedBuffer<MarkingArea>("SetAreaOpacity", out var node, out var areas)
-                || !IsInRange(areas, areaIndex)) return;
+            if (!TryGetPatternArea("SetAreaOpacity", areaIndex, out var node, out var areas)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetAreaOpacity, areaIndex);
             var area = areas[areaIndex];
@@ -317,19 +330,26 @@ namespace TownRoadLane.Systems.UI
             log.Debug($"UI: set area#{areaIndex} opacity → {percent}% on node#{node.Index}");
         }
 
-        /// <summary>Turns a chevron fill's pointing direction, 0..359 degrees; 0 is automatic.</summary>
+        /// <summary>Rotates the pattern by 0..359 degrees from its automatic direction.</summary>
         private void OnSetAreaRotation(int areaIndex, int degrees)
         {
-            if (!TryGetSelectedBuffer<MarkingArea>("SetAreaRotation", out var node, out var areas)
-                || !IsInRange(areas, areaIndex)) return;
+            if (!TryGetPatternArea("SetAreaRotation", areaIndex, out var node, out var areas)) return;
 
-            // Same edit kind as opacity so quick repeated steps merge; the offset keeps the two
-            // fields from merging with each other.
-            MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetAreaOpacity, areaIndex + 100000);
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetAreaRotation, areaIndex);
             var area = areas[areaIndex];
             area.rotation = ((degrees % 360) + 360) % 360;
             areas[areaIndex] = area;
             log.Debug($"UI: set area#{areaIndex} rotation → {area.rotation}° on node#{node.Index}");
+        }
+
+        private void OnResetAreaPattern(int areaIndex)
+        {
+            if (!TryGetPatternArea("ResetAreaPattern", areaIndex, out var node, out var areas)) return;
+
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.ResetAreaPattern);
+            var area = areas[areaIndex];
+            area.thickness = area.spacing = area.angle = area.opacity = area.rotation = 0f;
+            areas[areaIndex] = area;
         }
 
         /// <summary>Pieces keep their own visibility flags, so hiding and showing an area again

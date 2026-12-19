@@ -39,7 +39,7 @@ export interface AreaVM {
   spacingCm: number;
   angleDeg: number;
   opacityPct: number;     // 20..100 in steps of 20
-  rotationDeg: number;    // chevrons only: 0..359, 0 = automatic direction
+  rotationDeg: number;    // 0..359, 0 = automatic direction
   patternCustom: boolean; // any value differs from the style default
   pieceCount: number;
   visiblePieces: number;
@@ -174,9 +174,12 @@ export const cmdToggleAreaMode = () => {
   trigger(BINDING_GROUP, "ToggleAreaMode");
 };
 
-// 0 puts a value back to the style's default.
-export const cmdSetAreaPattern = (areaIndex: number, thicknessCm: number, spacingCm: number, angleDeg: number) => {
-  trigger(BINDING_GROUP, "SetAreaPattern", areaIndex, thicknessCm, spacingCm, angleDeg);
+export const cmdSetAreaPattern = (areaIndex: number, field: "thicknessCm" | "spacingCm" | "angleDeg", value: number) => {
+  trigger(BINDING_GROUP, "SetAreaPattern", areaIndex, field, value);
+};
+
+export const cmdResetAreaPattern = (areaIndex: number) => {
+  trigger(BINDING_GROUP, "ResetAreaPattern", areaIndex);
 };
 
 export const cmdSetAreaOpacity = (areaIndex: number, percent: number) => {

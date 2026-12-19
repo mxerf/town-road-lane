@@ -23,8 +23,12 @@ namespace TownRoadLane.Systems.Tool
         DeleteLine,
         ToggleVanillaMarkings,
         SetAreaStyle,
-        SetAreaPattern,
+        SetAreaThickness,
+        SetAreaSpacing,
+        SetAreaAngle,
         SetAreaOpacity,
+        SetAreaRotation,
+        ResetAreaPattern,
         ToggleAreaVisible,
         DeleteArea,
         ResetNode,
@@ -96,9 +100,8 @@ namespace TownRoadLane.Systems.Tool
         private static long s_PendingTicks;
 
         /// <summary>Call at the start of a user action, before it writes anything.
-        /// <paramref name="itemKey"/> names the edited item (line or area index, plus the field
-        /// where one command carries several); repeated numeric edits of the same item within
-        /// <see cref="kMergeWindowSeconds"/> join the step already recorded.</summary>
+        /// <paramref name="itemKey"/> names the edited line or area. Repeated edits of the same
+        /// numeric field within <see cref="kMergeWindowSeconds"/> join the previous step.</summary>
         public static void Record(EntityManager em, Entity node, MarkingEditKind kind, int itemKey = -1)
         {
             Settle(em);
@@ -264,8 +267,11 @@ namespace TownRoadLane.Systems.Tool
         /// choices, and each should be undone on its own.</summary>
         private static bool IsNumericStep(MarkingEditKind kind)
             => kind == MarkingEditKind.SetLineCurvature
-               || kind == MarkingEditKind.SetAreaPattern
-               || kind == MarkingEditKind.SetAreaOpacity;
+               || kind == MarkingEditKind.SetAreaThickness
+               || kind == MarkingEditKind.SetAreaSpacing
+               || kind == MarkingEditKind.SetAreaAngle
+               || kind == MarkingEditKind.SetAreaOpacity
+               || kind == MarkingEditKind.SetAreaRotation;
 
         private static Snapshot Capture(EntityManager em, Entity node)
         {

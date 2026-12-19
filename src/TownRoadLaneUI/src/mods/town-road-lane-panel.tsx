@@ -20,6 +20,7 @@ import {
   cmdToggleAreaMode,
   cmdSetAreaStyle,
   cmdSetAreaPattern,
+  cmdResetAreaPattern,
   cmdSetAreaOpacity,
   cmdSetAreaRotation,
   cmdToggleAreaVisible,
@@ -1065,7 +1066,8 @@ const PatternInputs = ({ area }: { area: AreaVM }) => {
   const [armed, setArmed] = useState<string | null>(null);
   if (!area.patternKind) return null;
 
-  const send = (key: string, value: number) => {
+  const send = (key: (typeof PATTERN_FIELDS)[number]["key"], value: number) => {
+    if (value === area[key]) return;
     if (key === "rotationDeg") {
       cmdSetAreaRotation(area.areaIndex, ((value % 360) + 360) % 360);
       return;
@@ -1075,8 +1077,7 @@ const PatternInputs = ({ area }: { area: AreaVM }) => {
       cmdSetAreaOpacity(area.areaIndex, Math.round(value / 20) * 20);
       return;
     }
-    const next = { thicknessCm: area.thicknessCm, spacingCm: area.spacingCm, angleDeg: area.angleDeg, [key]: value };
-    cmdSetAreaPattern(area.areaIndex, next.thicknessCm, next.spacingCm, next.angleDeg);
+    cmdSetAreaPattern(area.areaIndex, key, value);
   };
 
   return (
@@ -1131,14 +1132,7 @@ const PatternInputs = ({ area }: { area: AreaVM }) => {
         );
       })}
       {area.patternCustom && (
-        <Btn
-          $full
-          onClick={() => {
-            cmdSetAreaPattern(area.areaIndex, 0, 0, 0);
-            cmdSetAreaOpacity(area.areaIndex, 0);
-            cmdSetAreaRotation(area.areaIndex, 0);
-          }}
-        >
+        <Btn $full onClick={() => cmdResetAreaPattern(area.areaIndex)}>
           <Cycle size={12} />
           <span>{t("area.pattern.reset")}</span>
         </Btn>

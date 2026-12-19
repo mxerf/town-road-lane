@@ -94,9 +94,10 @@ namespace TownRoadLane.Systems.UI
             CreateTrigger<int>("TogglePinAreaStyle", OnTogglePinAreaStyle);
             CreateTrigger("ToggleAreaMode", OnToggleAreaMode);
             CreateTrigger<int, int>("SetAreaStyle", OnSetAreaStyle);
-            CreateTrigger<int, int, int, int>("SetAreaPattern", OnSetAreaPattern);
+            CreateTrigger<int, string, int>("SetAreaPattern", OnSetAreaPattern);
             CreateTrigger<int, int>("SetAreaOpacity", OnSetAreaOpacity);
             CreateTrigger<int, int>("SetAreaRotation", OnSetAreaRotation);
+            CreateTrigger<int>("ResetAreaPattern", OnResetAreaPattern);
             CreateTrigger<int>("ToggleAreaVisible", OnToggleAreaVisible);
             CreateTrigger<int>("DeleteArea", OnDeleteArea);
             CreateTrigger("ResetNode", OnResetNode);
