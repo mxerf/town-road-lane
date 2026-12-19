@@ -38,6 +38,7 @@ export interface AreaVM {
   thicknessCm: number;
   spacingCm: number;
   angleDeg: number;
+  maxAngleDeg: number;
   opacityPct: number;     // 20..100 in steps of 20
   rotationDeg: number;    // 0..359, 0 = automatic direction
   patternCustom: boolean; // any value differs from the style default

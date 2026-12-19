@@ -49,13 +49,16 @@ namespace TownRoadLane.Geometry
         private const float kArmOverlapM = 0.03f;
         private const float kMinBarAreaM2 = 0.005f;
 
+        // At 90° both chevron arms run parallel to the centre line and the V disappears.
+        public static int MaxAngleDeg(FillPatternKind kind) => kind == FillPatternKind.Chevrons ? 80 : 90;
+
         public static void Build(FillPatternSpec spec, List<float3> outline, List<List<float3>> bars)
         {
             if (spec.kind == FillPatternKind.None || outline == null || outline.Count < 3) return;
             float thickness = math.max(spec.thickness, kMinThickness);
             float period = thickness + math.max(spec.spacing, kMinSpacing);
             float2 origin = PolygonUtils.CentroidXZ(outline).xz;
-            float angle = math.radians(spec.angle);
+            float angle = math.radians(math.clamp(spec.angle, 0f, MaxAngleDeg(spec.kind)));
 
             switch (spec.kind)
             {
@@ -70,7 +73,7 @@ namespace TownRoadLane.Geometry
                         break;
                     }
                 case FillPatternKind.Chevrons:
-                    AddChevrons(outline, origin, Rotate(TipDirection(outline, origin), math.radians(spec.rotation)), math.clamp(angle, 0f, math.radians(80f)), thickness, period, bars);
+                    AddChevrons(outline, origin, Rotate(TipDirection(outline, origin), math.radians(spec.rotation)), angle, thickness, period, bars);
                     break;
             }
         }

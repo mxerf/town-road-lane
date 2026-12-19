@@ -1052,7 +1052,7 @@ const DeleteLineButton = ({
 const PATTERN_FIELDS = [
   { key: "thicknessCm", label: "area.pattern.thickness", tip: "area.pattern.thickness.tooltip", unit: "cm", min: 5, max: 300, step: 5 },
   { key: "spacingCm", label: "area.pattern.spacing", tip: "area.pattern.spacing.tooltip", unit: "cm", min: 5, max: 500, step: 5 },
-  { key: "angleDeg", label: "area.pattern.angle", tip: "area.pattern.angle.tooltip", unit: "°", min: 1, max: 90, step: 5 },
+  { key: "angleDeg", label: "area.pattern.angle", tip: "area.pattern.angle.tooltip", unit: "°", min: 1, step: 5 },
   { key: "opacityPct", label: "area.pattern.opacity", tip: "area.pattern.opacity.tooltip", unit: "%", min: 20, max: 100, step: 20 },
   // Wraps round instead of stopping at the ends.
   { key: "rotationDeg", label: "area.pattern.rotation", tip: "area.pattern.rotation.tooltip", unit: "°", min: 0, max: 359, step: 15 },
@@ -1083,10 +1083,9 @@ const PatternInputs = ({ area }: { area: AreaVM }) => {
   return (
     <>
       {PATTERN_FIELDS.map((f) => {
-
-
         const current = area[f.key];
-        const clamp = (v: number) => (f.key === "rotationDeg" ? v : Math.max(f.min, Math.min(f.max, v)));
+        const max = f.key === "angleDeg" ? area.maxAngleDeg : f.max;
+        const clamp = (v: number) => (f.key === "rotationDeg" ? v : Math.max(f.min, Math.min(max, v)));
         const commit = () => {
           if (!draft || draft.key !== f.key) return;
           const v = parseInt(draft.text, 10);

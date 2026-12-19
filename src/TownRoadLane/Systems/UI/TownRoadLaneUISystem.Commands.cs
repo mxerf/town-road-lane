@@ -283,16 +283,20 @@ namespace TownRoadLane.Systems.UI
         }
 
         // The style can change between the last panel update and a field losing focus.
-        private bool TryGetPatternArea(string command, int areaIndex, out Entity node, out DynamicBuffer<MarkingArea> areas)
-            => TryGetSelectedBuffer(command, out node, out areas)
-               && IsInRange(areas, areaIndex)
-               && MarkingAreaEmissionSystem.DefaultPattern(areas[areaIndex].styleId).kind != FillPatternKind.None;
+        private bool TryGetPatternArea(string command, int areaIndex, out Entity node,
+                                       out DynamicBuffer<MarkingArea> areas, out FillPatternKind kind)
+        {
+            kind = FillPatternKind.None;
+            if (!TryGetSelectedBuffer(command, out node, out areas) || !IsInRange(areas, areaIndex)) return false;
+            kind = MarkingAreaEmissionSystem.DefaultPattern(areas[areaIndex].styleId).kind;
+            return kind != FillPatternKind.None;
+        }
 
         // The panel shows effective values. Copying the untouched ones back would pin the
         // current style's defaults when the user switches to a different pattern.
         private void OnSetAreaPattern(int areaIndex, string field, int value)
         {
-            if (!TryGetPatternArea("SetAreaPattern", areaIndex, out var node, out var areas)) return;
+            if (!TryGetPatternArea("SetAreaPattern", areaIndex, out var node, out var areas, out var kind)) return;
 
             var area = areas[areaIndex];
             MarkingEditKind edit;
@@ -307,7 +311,7 @@ namespace TownRoadLane.Systems.UI
                     edit = MarkingEditKind.SetAreaSpacing;
                     break;
                 case nameof(AreaVM.angleDeg):
-                    area.angle = value <= 0 ? 0f : math.clamp(value, 1, 90);
+                    area.angle = value <= 0 ? 0f : math.clamp(value, 1, FillPatternGeometry.MaxAngleDeg(kind));
                     edit = MarkingEditKind.SetAreaAngle;
                     break;
                 default:
@@ -321,7 +325,7 @@ namespace TownRoadLane.Systems.UI
         /// <summary>Paint opacity in percent, in steps of 20; 0 or 100 means fully opaque.</summary>
         private void OnSetAreaOpacity(int areaIndex, int percent)
         {
-            if (!TryGetPatternArea("SetAreaOpacity", areaIndex, out var node, out var areas)) return;
+            if (!TryGetPatternArea("SetAreaOpacity", areaIndex, out var node, out var areas, out _)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetAreaOpacity, areaIndex);
             var area = areas[areaIndex];
@@ -333,7 +337,7 @@ namespace TownRoadLane.Systems.UI
         /// <summary>Rotates the pattern by 0..359 degrees from its automatic direction.</summary>
         private void OnSetAreaRotation(int areaIndex, int degrees)
         {
-            if (!TryGetPatternArea("SetAreaRotation", areaIndex, out var node, out var areas)) return;
+            if (!TryGetPatternArea("SetAreaRotation", areaIndex, out var node, out var areas, out _)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetAreaRotation, areaIndex);
             var area = areas[areaIndex];
@@ -344,7 +348,7 @@ namespace TownRoadLane.Systems.UI
 
         private void OnResetAreaPattern(int areaIndex)
         {
-            if (!TryGetPatternArea("ResetAreaPattern", areaIndex, out var node, out var areas)) return;
+            if (!TryGetPatternArea("ResetAreaPattern", areaIndex, out var node, out var areas, out _)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.ResetAreaPattern);
             var area = areas[areaIndex];

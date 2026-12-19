@@ -65,6 +65,7 @@ namespace TownRoadLane.Systems.UI
         public int thicknessCm;
         public int spacingCm;
         public int angleDeg;
+        public int maxAngleDeg;
         public int opacityPct;
         public int rotationDeg;
         public bool patternCustom;

@@ -326,12 +326,15 @@ namespace TownRoadLane.Systems.UI
                         }
                     }
                     var pattern = MarkingAreaEmissionSystem.PatternFor(area);
+                    int maxAngleDeg = FillPatternGeometry.MaxAngleDeg(pattern.kind);
                     vm.areas[a] = new AreaVM
                     {
                         patternKind = (int)pattern.kind,
                         thicknessCm = (int)math.round(pattern.thickness * 100f),
                         spacingCm = (int)math.round(pattern.spacing * 100f),
-                        angleDeg = (int)math.round(pattern.angle),
+                        // Old saves and a switch from stripes can leave a larger override.
+                        angleDeg = math.min((int)math.round(pattern.angle), maxAngleDeg),
+                        maxAngleDeg = maxAngleDeg,
                         opacityPct = area.opacity > 0f ? (int)math.round(area.opacity * 100f) : 100,
                         rotationDeg = (int)math.round(area.rotation),
                         patternCustom = area.thickness > 0f || area.spacing > 0f || area.angle > 0f || area.opacity > 0f || area.rotation != 0f,

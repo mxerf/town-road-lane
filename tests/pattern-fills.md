@@ -27,3 +27,11 @@ are floats. Its area must pass the 0.005 m² bar filter in either direction.
 4. Undo the reset again. Switch to G87 stripes (2). The controls should disappear.
    Replay each pattern command against this area in the UI debugger.
    Undo once. Expect the original style with all five overrides intact.
+
+## Angle limits
+
+1. Set stripes (26) to 90°. Switch to chevrons (23). The field and the
+   rendered V should both use 80°. Switch back to 26 and expect 90°.
+2. On yellow chevrons (24), type 90 and press Enter. Expect 80°.
+   Press + or scroll up on the armed angle field. It should stay at 80°.
+3. On an adjustable junction box (25), verify that 90° is still accepted.
