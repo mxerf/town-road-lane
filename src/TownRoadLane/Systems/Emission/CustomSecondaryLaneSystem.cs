@@ -392,7 +392,8 @@ public partial class CustomSecondaryLaneSystem : GameSystemBase
 				// TRL: except on a roundabout. That one node owns the whole ring, so one user line
 				// would wipe every ring divider and edge line. A roundabout keeps its vanilla
 				// markings next to the user's lines; MarkingOverride.HideAll still blanks it.
-				if (isNode && m_MarkingLines.TryGetBuffer(owner, out var __userLines) && __userLines.Length > 0)
+				if (isNode && m_MarkingLines.TryGetBuffer(owner, out var __userLines) && __userLines.Length > 0
+					&& !m_RoundaboutData.HasComponent(owner))
 					skipGeneration = true;
 				if (skipGeneration) { goto skipMarkingGeneration; }
 				EdgeGeometry edgeGeometry = default(EdgeGeometry);
