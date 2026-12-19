@@ -35,3 +35,21 @@ are floats. Its area must pass the 0.005 m² bar filter in either direction.
 2. On yellow chevrons (24), type 90 and press Enter. Expect 80°.
    Press + or scroll up on the armed angle field. It should stay at 80°.
 3. On an adjustable junction box (25), verify that 90° is still accepted.
+
+## Dense patterns on a single piece
+
+Call `FillPatternGeometry.Build` with a fresh bar list and one square in XZ.
+Start at (−10, −10), follow the positive X edge first, and use Y = 0.
+Set thickness and spacing to 5 cm each and rotation to 0°.
+
+1. For a 20 × 20 m junction box (25) at 90°, expect 79 bars in each
+   direction, spaced about 25.38 cm apart from start to start. Previously
+   the first direction used all 160 bars and the second was missing.
+2. For chevrons (23 or 24) at 45° on the same square, expect 79 arms
+   on each side. Check that the arms meet along the diagonal from the
+   centre to the first corner. Each arm counts as one bar.
+3. For white stripes (26) at 90°, expect 159 bars across the whole square.
+   The paint should remain 5 cm wide in all three cases.
+4. Shrink the square to 8 × 8 m about its centre. The junction box at 90°
+   should fit exactly 80 bars per direction with the original 10 cm period.
+   Check that the panel still shows the requested 5 cm gap.

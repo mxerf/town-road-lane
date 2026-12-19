@@ -60,59 +60,88 @@ namespace TownRoadLane.Geometry
             float2 origin = PolygonUtils.CentroidXZ(outline).xz;
             float angle = math.radians(math.clamp(spec.angle, 0f, MaxAngleDeg(spec.kind)));
 
+            StripeSet first, second = default;
             switch (spec.kind)
             {
                 case FillPatternKind.Stripes:
-                    AddStripes(outline, origin, Rotate(LongestEdgeDirection(outline), angle + math.radians(spec.rotation)), thickness, period, bars);
-                    break;
                 case FillPatternKind.Cross:
                     {
                         float2 along = Rotate(LongestEdgeDirection(outline), angle + math.radians(spec.rotation));
-                        AddStripes(outline, origin, along, thickness, period, bars);
-                        AddStripes(outline, origin, new float2(-along.y, along.x), thickness, period, bars);
+                        first = new StripeSet(outline, origin, new float2(-along.y, along.x), thickness);
+                        if (spec.kind == FillPatternKind.Cross)
+                            second = new StripeSet(outline, origin, -along, thickness);
                         break;
                     }
                 case FillPatternKind.Chevrons:
-                    AddChevrons(outline, origin, Rotate(TipDirection(outline, origin), math.radians(spec.rotation)), angle, thickness, period, bars);
-                    break;
+                    {
+                        float2 axis = Rotate(TipDirection(outline, origin), math.radians(spec.rotation));
+                        float2 side = new float2(-axis.y, axis.x);
+                        // Mirror the normals about the centre line. Both arms share the same
+                        // origin and period so their tips meet even when the gap grows.
+                        math.sincos(angle, out float sin, out float cos);
+                        var left = ClipAbove(outline, origin, -side, -kArmOverlapM);
+                        var right = ClipAbove(outline, origin, side, -kArmOverlapM);
+                        first = new StripeSet(left, origin, axis * cos - side * sin, thickness);
+                        second = new StripeSet(right, origin, axis * cos + side * sin, thickness);
+                        break;
+                    }
+                default:
+                    return;
             }
+
+            // At most span / period + 1 starts fit in each interval. Reserve the extra
+            // slot per set before drawing either one, so both cover the whole piece.
+            if (first.Count(period) + second.Count(period) > kMaxBars)
+            {
+                int setCount = spec.kind == FillPatternKind.Stripes ? 1 : 2;
+                period = (first.StartSpan + second.StartSpan) / (kMaxBars - setCount);
+            }
+
+            first.AddBars(period, bars);
+            second.AddBars(period, bars);
         }
 
-        /// <summary>Bars running along <paramref name="along"/>, repeating across it.</summary>
-        private static void AddStripes(List<float3> outline, float2 origin, float2 along, float thickness, float period, List<List<float3>> bars)
+        // One direction of a grid, one side of a chevron, or the entire striped fill.
+        private readonly struct StripeSet
         {
-            float2 across = new float2(-along.y, along.x);
-            Range(outline, origin, across, out float min, out float max);
-            for (int k = (int)math.floor(min / period); k * period <= max && bars.Count < kMaxBars; k++)
-            {
-                float lo = k * period;
-                var bar = ClipAbove(outline, origin, across, lo);
-                bar = ClipAbove(bar, origin, -across, -(lo + thickness));
-                AddIfVisible(bar, bars);
-            }
-        }
+            private readonly List<float3> _outline;
+            private readonly float2 _origin;
+            private readonly float2 _normal;
+            private readonly float _thickness;
+            private readonly float _minStart;
+            private readonly float _maxStart;
 
-        /// <summary>
-        /// V bars pointing along <paramref name="axis"/>. Each V is two arms, one on each side
-        /// of the centre line through <paramref name="origin"/>; an arm is a slanted strip, so it
-        /// is clipped like a stripe plus one more cut along the centre line.
-        /// </summary>
-        private static void AddChevrons(List<float3> outline, float2 origin, float2 axis, float sweep, float thickness, float period, List<List<float3>> bars)
-        {
-            float2 side = new float2(-axis.y, axis.x);
-            for (int s = -1; s <= 1; s += 2)
+            public StripeSet(List<float3> outline, float2 origin, float2 normal, float thickness)
             {
-                // Unit normal of this side's arms. Moving out from the centre line the arm falls
-                // back from the apex, which is what puts the apex in front.
-                float2 normal = axis * math.cos(sweep) + side * (s * math.sin(sweep));
-                var half = ClipAbove(outline, origin, side * s, -kArmOverlapM);
-                if (half.Count < 3) continue;
-                Range(half, origin, normal, out float min, out float max);
-                for (int k = (int)math.floor(min / period); k * period <= max && bars.Count < kMaxBars; k++)
+                if (outline.Count < 3)
+                {
+                    this = default;
+                    return;
+                }
+                _outline = outline;
+                _origin = origin;
+                _normal = normal;
+                _thickness = thickness;
+                Range(outline, origin, normal, out float min, out float max);
+                // A stripe starting at k * period overlaps the outline exactly when
+                // min - thickness < k * period < max. Touching an edge paints no area.
+                _minStart = min - thickness;
+                _maxStart = max;
+            }
+
+            public float StartSpan => _maxStart - _minStart;
+            private int First(float period) => (int)math.floor(_minStart / period) + 1;
+            private int End(float period) => (int)math.ceil(_maxStart / period);
+            public int Count(float period) => math.max(0, End(period) - First(period));
+
+            public void AddBars(float period, List<List<float3>> bars)
+            {
+                int end = End(period);
+                for (int k = First(period); k < end && bars.Count < kMaxBars; k++)
                 {
                     float lo = k * period;
-                    var bar = ClipAbove(half, origin, normal, lo);
-                    bar = ClipAbove(bar, origin, -normal, -(lo + thickness));
+                    var bar = ClipAbove(_outline, _origin, _normal, lo);
+                    bar = ClipAbove(bar, _origin, -_normal, -(lo + _thickness));
                     AddIfVisible(bar, bars);
                 }
             }
