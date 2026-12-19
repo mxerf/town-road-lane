@@ -36,7 +36,7 @@ Ordinary city roads with 3 m lanes get proper edge lane markings — the same wa
 
 ## How it works
 - The mod replaces the game's lane-marking generator (SecondaryLaneSystem) with a copy that adds its features; vehicles and traffic lanes are untouched. Mods that patch or replace the same system conflict with it; mods that add markings as their own decals or net-lanes (such as the G87 packs) do not.
-- After every game update the copy is compared with the new vanilla system before the next release (1.6.2 required no changes).
+- After every game update the copy is compared with the new vanilla system before the next release (1.7.0 required no changes).
 - AI tools (Claude) are among the tools used to develop the mod; every release is tested in-game before publishing. Full source on GitHub.
 
 ## Requirements
@@ -76,7 +76,7 @@ Roundabouts, adjustable pattern fills, undo/redo, the reworked panel and the gam
 
 ## Как устроен мод
 - Мод заменяет игровой генератор разметки полос (SecondaryLaneSystem) копией со своими дополнениями; машины и полосы движения он не трогает. Моды, которые патчат или заменяют ту же систему, с ним конфликтуют; моды, добавляющие разметку своими декалями или net-lane (например, паки G87), — нет.
-- После каждого обновления игры копия сверяется с новой ванильной системой до выхода следующей версии (1.6.2 правок не потребовал).
+- После каждого обновления игры копия сверяется с новой ванильной системой до выхода следующей версии (1.7.0 правок не потребовал).
 - При разработке мода в том числе используются ИИ-инструменты (Claude); каждая версия перед публикацией проверяется в игре. Исходный код — на GitHub.
 
 ## Зависимости
