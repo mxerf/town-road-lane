@@ -27,16 +27,14 @@ Ordinary city roads with 3 m lanes get proper edge lane markings — the same wa
 
 ## Known limitations
 - **The mod is purely visual.** Markings never affect how vehicles actually drive. To change real lane behavior use the Traffic mod (by krzychu124) — set up lane connections and directions there first, then draw your markings to match. The two mods don't sync automatically.
-- **Everything snaps to anchor dots — by design.** The dots sit on real road geometry (lane boundaries, carriageway edges, kerb corners, line crossings, plus the setback row 8 m before the junction), which is why markings land exactly on the lanes in a few clicks. There is no freehand placement: for fully freehand markings place the G87 packs' decals and net-lanes by hand — this mod is the fast-and-precise layer for junctions on top of them.
-- Nearly-tangent line contacts (well under ~8°) are treated as a graze rather than a crossing — no anchor dot appears at such touch points (by design; prevents jittery duplicate anchors).
-- Stretched junction connections (highway ramps/merges and other junctions where the road/junction boundary is not perpendicular to the road) can misplace the anchor dots relative to the painted lines. Fix: normalize the junction with the Node Controller mod so the connection cross-lines run perpendicular to the road — strongly recommended. The setback dot row 8 m before the junction also stays usable.
+- **Everything snaps to anchor dots — by design.** The dots sit on real road geometry, so markings land exactly on the lanes in a few clicks. For fully freehand markings place the G87 packs' decals and net-lanes by hand.
+- Stretched junction connections (highway ramps/merges and other junctions where the road/junction boundary is not perpendicular to the road) can misplace the anchor dots relative to the painted lines. Fix: normalize the junction with the Node Controller mod so the connection cross-lines run perpendicular to the road.
 - Area fill edges curve along a line only when that line was drawn with this mod. The game's own markings are not traced — along them the fill edge stays a straight segment between its points.
 - After moving or reshaping a road with Move It, line markings adapt to the new geometry, but area fills may not — delete and redraw them.
 - The G87 packs load a few seconds after the game starts. Wait in the main menu until they have loaded before opening a city; a city opened earlier (or with "Continue" from the launcher) shows the G87 line styles as the game's standard lines until the next game start.
 
 ## How it works
 - The mod replaces the game's lane-marking generator (SecondaryLaneSystem) with a copy that adds its features; vehicles and traffic lanes are untouched. Mods that patch or replace the same system conflict with it; mods that add markings as their own decals or net-lanes (such as the G87 packs) do not.
-- After every game update the copy is compared with the new vanilla system before the next release (1.7.0f1 required no changes).
 - AI tools (Claude) are among the tools used to develop the mod; every release is tested in-game before publishing. Full source on GitHub.
 
 ## Requirements
@@ -71,16 +69,14 @@ Contributors:
 
 ## Известные ограничения
 - **Мод чисто визуальный.** Разметка не влияет на реальное движение машин. Управлять полосами нужно модом Traffic (от krzychu124): сначала настройте там направления и соединения полос, затем нарисуйте разметку под них. Автоматической синхронизации между модами нет.
-- **Всё цепляется к точкам-якорям — намеренно.** Точки стоят на реальной геометрии дороги (границы полос, край проезжей части, углы бордюров, пересечения линий, плюс ряд за 8 м до перекрёстка) — поэтому разметка ложится точно по полосам за несколько кликов. Свободного размещения нет: для полностью ручного рисования ставьте декали и нет-лейны паков G87 вручную — этот мод поверх них как слой «быстро и точно» для перекрёстков.
-- Почти касательные контакты линий (заметно меньше ~8°) считаются скольжением, а не пересечением — точка-якорь в таком месте не появляется (намеренно: защита от дрожащих дублей-якорей).
-- Вытянутые соединения (съезды и слияния шоссе и другие узлы, где граница «дорога/перекрёсток» не перпендикулярна дороге) могут смещать точки-якоря относительно краски. Лечение: нормализуйте перекрёсток модом Node Controller, чтобы поперечные линии соединений стали перпендикулярны дороге, — настоятельно рекомендуется. Второй ряд точек за 8 м до перекрёстка тоже остаётся пригодным.
+- **Всё цепляется к точкам-якорям — намеренно.** Точки стоят на реальной геометрии дороги, поэтому разметка ложится точно по полосам за несколько кликов. Для полностью ручного рисования ставьте декали и нет-лейны паков G87 вручную.
+- Вытянутые соединения (съезды и слияния шоссе и другие узлы, где граница «дорога/перекрёсток» не перпендикулярна дороге) могут смещать точки-якоря относительно краски. Лечение: нормализуйте перекрёсток модом Node Controller, чтобы поперечные линии соединений стали перпендикулярны дороге.
 - Рёбра заливок изгибаются вдоль линии, только если линия нарисована этим модом. Ванильную разметку заливка не огибает — вдоль неё ребро остаётся прямым отрезком между точками.
 - После перемещения или изменения дороги через Move It линии подстраиваются под новую геометрию, а заливки областей — не всегда: удалите их и нарисуйте заново.
 - Паки G87 загружаются через несколько секунд после запуска игры. Подождите в главном меню, пока они загрузятся, и только потом открывайте город; в городе, открытом раньше (или через «Продолжить» в лаунчере), стили линий G87 до следующего запуска игры рисуются стандартными линиями.
 
 ## Как устроен мод
 - Мод заменяет игровой генератор разметки полос (SecondaryLaneSystem) копией со своими дополнениями; машины и полосы движения он не трогает. Моды, которые патчат или заменяют ту же систему, с ним конфликтуют; моды, добавляющие разметку своими декалями или net-lane (например, паки G87), — нет.
-- После каждого обновления игры копия сверяется с новой ванильной системой до выхода следующей версии (1.7.0f1 правок не потребовал).
 - При разработке мода в том числе используются ИИ-инструменты (Claude); каждая версия перед публикацией проверяется в игре. Исходный код — на GitHub.
 
 ## Зависимости
