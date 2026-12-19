@@ -205,9 +205,9 @@ export const SideTab = styled.button<{ $active?: boolean; $tone?: "danger" | "co
   height: 48rem;
   padding: 0;
   // Opaque on purpose: the tabs sit over the map, where a translucent fill is hard to see.
-  background-color: ${(p) => (p.$tone === "danger" ? "rgb(74, 22, 26)" : p.$tone === "confirm" ? "rgb(196, 48, 40)" : p.$active ? "rgb(104, 66, 190)" : "rgb(58, 42, 92)")};
-  color: ${(p) => (p.$tone === "danger" ? "#ff6a55" : p.$tone === "confirm" || p.$active ? "#ffffff" : "rgba(246, 240, 255, 0.8)")};
-  border: 1rem solid ${(p) => (p.$tone === "danger" ? "rgba(233, 95, 74, 0.45)" : p.$tone === "confirm" ? "#ff9a8a" : p.$active ? T.colorAccent : "rgba(160, 118, 236, 0.35)")};
+  background-color: ${(p) => (p.$tone === "danger" ? "rgb(74, 22, 26)" : p.$tone === "confirm" ? "rgb(196, 48, 40)" : p.$active ? "rgb(40, 74, 128)" : "rgb(30, 38, 52)")};
+  color: ${(p) => (p.$tone === "danger" ? "#ff6a55" : p.$tone === "confirm" || p.$active ? "#ffffff" : "rgba(240, 251, 255, 0.8)")};
+  border: 1rem solid ${(p) => (p.$tone === "danger" ? "rgba(233, 95, 74, 0.45)" : p.$tone === "confirm" ? "#ff9a8a" : p.$active ? T.colorAccentSoft : "rgba(158, 226, 252, 0.25)")};
   border-right-width: 0;
   ${(p) => (p.$tone ? "margin-top: 8rem;" : "")}
   border-radius: ${T.radiusMd} 0 0 ${T.radiusMd};
@@ -246,14 +246,6 @@ export const SideTabAsk = styled.span`
   pointer-events: none;
 `;
 
-// "REFORGED" after the panel title, in the icon's yellow.
-export const TitleTag = styled.span`
-  margin-left: 6rem;
-  color: #fac625;
-  font-size: ${T.fontSizeXs};
-  font-weight: ${T.fontWeightBold};
-  letter-spacing: 1.5rem;
-`;
 
 // Count bubble centred on a side tab's left edge, half over the tab and half over the map,
 // hence the solid fill. display: flex because cohtml can't parse inline-block.
@@ -269,8 +261,8 @@ export const SideTabCount = styled.span<{ $active?: boolean }>`
   height: 20rem;
   padding: 0 5rem;
   border-radius: 10rem;
-  border: 1rem solid ${(p) => (p.$active ? T.colorAccent : "rgba(255, 255, 255, 0.18)")};
-  background-color: ${(p) => (p.$active ? T.colorAccent : "rgb(58, 48, 74)")};
+  border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : "rgba(255, 255, 255, 0.18)")};
+  background-color: ${(p) => (p.$active ? T.colorAccent : "rgb(40, 48, 60)")};
   color: ${(p) => (p.$active ? T.colorTextOnAccent : T.colorTextPrimary)};
   font-size: ${T.fontSizeXs};
   font-weight: ${T.fontWeightBold};
@@ -637,8 +629,8 @@ export const PopoverMarker = styled.span<{ $hidden?: boolean }>`
   width: 12rem;
   height: 12rem;
   border-radius: 6rem;
-  background-color: ${(p) => (p.$hidden ? T.colorDanger : "rgba(246, 240, 255, 0.92)")};
-  border: 1rem solid rgba(14, 8, 22, 0.85);
+  background-color: ${(p) => (p.$hidden ? T.colorDanger : "rgba(240, 251, 255, 0.92)")};
+  border: 1rem solid rgba(10, 14, 20, 0.85);
 `;
 
 // Padding lives on PopoverRoot, not the buttons, so the buttons sit close together.
@@ -665,7 +657,7 @@ export const PopoverBtn = styled.button<{ $active?: boolean }>`
   &:hover {
     background: ${T.colorRowBgHover};
     border-color: ${T.colorBorderMid};
-    color: ${T.colorAccentHover};
+    color: ${T.colorAccent};
   }
 `;
 

@@ -66,7 +66,6 @@ import {
   SideTab,
   SideTabCount,
   SideTabAsk,
-  TitleTag,
   DraftBox,
   DraftHint,
   FieldRow,
@@ -431,7 +430,6 @@ const PanelHeader = ({ canUndo, canRedo }: { canUndo: boolean; canRedo: boolean 
     <PanelHeaderRow>
       <PanelTitle>
         <span>{t("panel.appTitle")}</span>
-        <TitleTag>REFORGED</TitleTag>
       </PanelTitle>
       <Tooltip content={t("panel.undo.tooltip")}>
         <CloseBtn $disabled={!canUndo} onClick={() => { if (canUndo) cmdUndo(); }}>
