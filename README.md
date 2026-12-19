@@ -19,6 +19,9 @@ Click any intersection and draw your own markings:
 - **Lines** between anchor dots — solid, dashed (short / normal / long), double solid, a vanilla yellow set (solid / dashed / double / solid + dashed), G87 white or yellow styles, and a curb line, with adjustable curvature and per-segment visibility.
 - **Anchor dots everywhere you need them** — on every lane boundary, on the carriageway edge (including past parking lanes), and in a second "setback" row 8 m before the junction, so you can draw the solid no-lane-change stretch in front of the stop line.
 - **Area fills** over any polygon you outline — junction box (yellow box), white/yellow hatching, green bike lane, red bus lane, concrete, grass, sand, pavement, tiles, asphalt patch.
+- **Roundabouts** — anchor dots on the ring's lane boundaries; lines follow the ring, entries and exits bend like the game's own lanes, area edges follow the ring.
+- **Adjustable pattern fills** — junction box, hatching and chevrons built as real bars, with per-area thickness, spacing, angle, rotation and paint opacity.
+- **Undo and redo** — `Ctrl+Z` / `Ctrl+Y`, up to 50 steps per junction.
 - **Hide vanilla markings** per intersection to start from a clean slate.
 - **Pin favourite styles** — star any entry in a style dropdown to keep it at the top of every list.
 - In-game panel (English, Russian, Brazilian Portuguese and Simplified Chinese) and hotkeys: `Ctrl+M` toggle tool, `Y` cycle line style, `A` area mode, `U` cycle area fill.
@@ -101,6 +104,8 @@ The build compiles the C# systems, bundles the React UI via webpack, and deploys
 
 ## Credits
 
+- **Azzadeltta** — roundabouts, adjustable pattern fills, undo/redo, the reworked panel and the game 1.7 fixes, from the Town Road Lane - Reforged fork.
+- **CrNet0** — Brazilian Portuguese translation; **Beicxxxx** — Simplified Chinese translation.
 - **G87** — the marking prefab packs this mod builds its styles on.
 - **TrafficToolEssentials** (ZessonsDE) — the UI build pipeline and several cohtml UI patterns are modelled on it.
 - Author: **mxerf**
