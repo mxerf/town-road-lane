@@ -26,6 +26,7 @@ namespace TownRoadLane.Systems.Prefabs
         private static readonly ILog log = Mod.log;
 
         // Prefab names are saved with the fill areas that use them, so they must never change.
+        public const string kCloneConcrete = "TRL Concrete Surface";
         public const string kCloneGrass = "TRL Grass Surface";
         public const string kCloneGrassDark = "TRL Grass Dark Surface";
         public const string kCloneSand = "TRL Sand Surface";
@@ -36,6 +37,9 @@ namespace TownRoadLane.Systems.Prefabs
 
         private static readonly (string source, string clone)[] kSurfaceClones =
         {
+            // Vanilla concrete is on the Terrain layer only, so on a road it is hidden under the
+            // asphalt; the clone adds the Roads layer like every other entry here.
+            ("Concrete Surface 01", kCloneConcrete),
             ("Grass Surface 01",    kCloneGrass),
             ("Grass Surface 02",    kCloneGrassDark),
             ("Sand Surface 01",     kCloneSand),
@@ -112,9 +116,13 @@ namespace TownRoadLane.Systems.Prefabs
                 prefabSystem.AddPrefab(clone);
                 log.Info($"[late-clone] registered '{cloneName}' ← '{sourceName}' (vanilla material copy, prio={ra.m_RendererPriority}, layer={ra.m_DecalLayerMask})");
             }
+
+            // The mod's own patterned fills (hatching, junction box, chevrons...) register at the
+            // same moment, for the same reason.
+            PatternSurfaces.Create(prefabSystem, _world);
         }
 
-        private static bool TryGetSource(PrefabSystem prefabSystem, string sourceName, out SurfacePrefab src, out RenderedArea srcRa)
+        internal static bool TryGetSource(PrefabSystem prefabSystem, string sourceName, out SurfacePrefab src, out RenderedArea srcRa)
         {
             src = null;
             srcRa = null;
@@ -138,7 +146,7 @@ namespace TownRoadLane.Systems.Prefabs
         /// Only fields declared on these types are copied, so the PrefabBase/ComponentBase
         /// internals (component list, prefab back-references) are never shared with the
         /// vanilla original.</summary>
-        private static SurfacePrefab MakeClone(SurfacePrefab src, RenderedArea srcRa, string name)
+        internal static SurfacePrefab MakeClone(SurfacePrefab src, RenderedArea srcRa, string name)
         {
             var clone = ScriptableObject.CreateInstance<SurfacePrefab>();
             clone.name = name;

@@ -1,3 +1,4 @@
+using TownRoadLane.Systems.Emission;
 using System;
 using System.Collections.Generic;
 using Colossal.Logging;
@@ -49,6 +50,8 @@ namespace TownRoadLane.Systems.UI
         private ulong _lastPointsHash;
         private MarkingNodeToolSystem _tool;
         private ToolSystem _toolSystem;
+        // Last seen MarkingNodeToolSystem.HistoryTick (see RebuildBindings).
+        private int _lastHistoryTick;
 
         // Line row hovered in the panel (-1 = none); MarkingOverlaySystem highlights that line.
         private int _uiHoveredLineIndex = -1;
@@ -91,9 +94,14 @@ namespace TownRoadLane.Systems.UI
             CreateTrigger<int>("TogglePinAreaStyle", OnTogglePinAreaStyle);
             CreateTrigger("ToggleAreaMode", OnToggleAreaMode);
             CreateTrigger<int, int>("SetAreaStyle", OnSetAreaStyle);
+            CreateTrigger<int, int, int, int>("SetAreaPattern", OnSetAreaPattern);
+            CreateTrigger<int, int>("SetAreaOpacity", OnSetAreaOpacity);
+            CreateTrigger<int, int>("SetAreaRotation", OnSetAreaRotation);
             CreateTrigger<int>("ToggleAreaVisible", OnToggleAreaVisible);
             CreateTrigger<int>("DeleteArea", OnDeleteArea);
             CreateTrigger("ResetNode", OnResetNode);
+            CreateTrigger("Undo", OnUndo);
+            CreateTrigger("Redo", OnRedo);
             CreateTrigger<int>("SetHoveredLine", OnSetHoveredLine);
             CreateTrigger<int, int>("SetHoveredSegment", OnSetHoveredSegment);
             CreateTrigger<int>("SetHoveredArea", OnSetHoveredArea);
@@ -132,6 +140,13 @@ namespace TownRoadLane.Systems.UI
             bool isActive = _toolSystem.activeTool == _tool;
             Entity node = isActive ? _tool.SelectedNode : Entity.Null;
 
+            // An undo or redo (hotkey or button) can add and remove rows like a delete does.
+            if (_tool.HistoryTick != _lastHistoryTick)
+            {
+                _lastHistoryTick = _tool.HistoryTick;
+                ClearUIHover();
+            }
+
             ulong hash = HashPanelState(isActive, node);
             if (hash != _lastStateHash)
             {
@@ -156,6 +171,8 @@ namespace TownRoadLane.Systems.UI
             h.Add(_tool.LastClickedTick);
             h.Add(_tool.HoveredLineInGame);
             h.Add(_tool.HoveredAreaInGame);
+            h.Add(isActive && _tool.CanUndo);
+            h.Add(isActive && _tool.CanRedo);
 
             if (node != Entity.Null && EntityManager.HasBuffer<MarkingLine>(node))
             {
@@ -191,6 +208,11 @@ namespace TownRoadLane.Systems.UI
                     h.Add(areas[a].styleId);
                     h.Add(areas[a].visible);
                     h.Add(areas[a].vertexCount);
+                    h.Add(areas[a].thickness);
+                    h.Add(areas[a].spacing);
+                    h.Add(areas[a].angle);
+                    h.Add(areas[a].opacity);
+                    h.Add(areas[a].rotation);
                 }
                 if (EntityManager.HasBuffer<MarkingAreaPiece>(node))
                 {
@@ -224,6 +246,8 @@ namespace TownRoadLane.Systems.UI
                 lastClickedTick = _tool.LastClickedTick,
                 hoveredLineInGame = _tool.HoveredLineInGame,
                 hoveredAreaInGame = _tool.HoveredAreaInGame,
+                canUndo = isActive && _tool.CanUndo,
+                canRedo = isActive && _tool.CanRedo,
             };
 
             if (node != Entity.Null && EntityManager.HasBuffer<MarkingLine>(node))
@@ -300,8 +324,16 @@ namespace TownRoadLane.Systems.UI
                             if (pieces[p].visible) visiblePieces++;
                         }
                     }
+                    var pattern = MarkingAreaEmissionSystem.PatternFor(area);
                     vm.areas[a] = new AreaVM
                     {
+                        patternKind = (int)pattern.kind,
+                        thicknessCm = (int)math.round(pattern.thickness * 100f),
+                        spacingCm = (int)math.round(pattern.spacing * 100f),
+                        angleDeg = (int)math.round(pattern.angle),
+                        opacityPct = area.opacity > 0f ? (int)math.round(area.opacity * 100f) : 100,
+                        rotationDeg = (int)math.round(area.rotation),
+                        patternCustom = area.thickness > 0f || area.spacing > 0f || area.angle > 0f || area.opacity > 0f || area.rotation != 0f,
                         areaIndex = a,
                         styleId = area.styleId,
                         visible = area.visible,

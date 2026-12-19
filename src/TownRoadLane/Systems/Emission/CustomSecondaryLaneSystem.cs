@@ -26,12 +26,16 @@ using UnityEngine.Scripting;
 // lookups are wired up next to the vanilla ones in __AssignHandles and OnUpdate):
 //   - Edges and nodes with MarkingOverride{HideAll=true}, and nodes with a non-empty MarkingLine
 //     buffer, skip lane generation. Old-lane removal still runs, so their vanilla markings disappear.
+//     Roundabout nodes (Game.Net.Roundabout) are exempt from the MarkingLine rule: the node owns the
+//     whole ring, so they keep their vanilla markings next to the user's lines.
 //
 // The mod's own line sublanes also land in the node's SubLane buffer (SecondaryLaneReferencesSystem
 // adds them), so when a node with user lines is updated, RemoveUnusedOldLanes deletes them along
 // with the vanilla ones and MarkingSegmentEmissionSystem recreates them on the next frame. That is
 // how a line picks up a new style or a changed road: the emission diff does not compare geometry.
 // It also clears the untagged copies a save restores (the game saves the lanes, not our tag).
+//   - MathF.PI is written math.PI (same float constant): the toolchain build compiles against
+//     net48 reference assemblies, which have no System.MathF.
 //   - Namespace Game.Net renamed to TownRoadLane.Systems.Emission, class renamed, [CompilerGenerated] dropped.
 //   - No Unity.Entities.Internal (mods cannot use the InternalCompilerInterface helpers): OnUpdate
 //     calls __TypeHandle.__AssignHandles and reads the fields directly, which is equivalent.
@@ -303,6 +307,10 @@ public partial class CustomSecondaryLaneSystem : GameSystemBase
 		[ReadOnly]
 		public BufferLookup<MarkingLine> m_MarkingLines;
 
+		// TRL: roundabout nodes (the game's own tag, kept on the node by NetComponentsSystem).
+		[ReadOnly]
+		public ComponentLookup<Roundabout> m_RoundaboutData;
+
 		[ReadOnly]
 		public Entity m_DefaultTheme;
 
@@ -381,6 +389,9 @@ public partial class CustomSecondaryLaneSystem : GameSystemBase
 				bool skipGeneration = m_MarkingOverrideData.TryGetComponent(owner, out var __markingOverride) && __markingOverride.HideAll;
 				// TRL: a node with user-drawn lines gets no vanilla markings at all; its lines are
 				// spawned by MarkingSegmentEmissionSystem.
+				// TRL: except on a roundabout. That one node owns the whole ring, so one user line
+				// would wipe every ring divider and edge line. A roundabout keeps its vanilla
+				// markings next to the user's lines; MarkingOverride.HideAll still blanks it.
 				if (isNode && m_MarkingLines.TryGetBuffer(owner, out var __userLines) && __userLines.Length > 0)
 					skipGeneration = true;
 				if (skipGeneration) { goto skipMarkingGeneration; }
@@ -532,7 +543,7 @@ public partial class CustomSecondaryLaneSystem : GameSystemBase
 								}
 								float num = 1f / (float)math.max(1, slotCount);
 								int2 int5 = math.select(new int2(0, slotCount), new int2(1, slotCount - 1), skipStartEnd);
-								float newLength = ((!(math.abs(slotAngle) <= 0.25f)) ? (netLaneData.m_Width * 0.5f / math.cos(MathF.PI / 2f - math.abs(slotAngle))) : (netLaneData.m_Width * 0.5f));
+								float newLength = ((!(math.abs(slotAngle) <= 0.25f)) ? (netLaneData.m_Width * 0.5f / math.cos(math.PI / 2f - math.abs(slotAngle))) : (netLaneData.m_Width * 0.5f));
 								for (int m = int5.x; m <= int5.y; m++)
 								{
 									if (m == 0)
@@ -900,7 +911,7 @@ public partial class CustomSecondaryLaneSystem : GameSystemBase
 				float4 float5 = 0f;
 				float5.y = (float)slotCount * parkingSlotInterval;
 				float5.x = 0f - float5.y;
-				float5.zw = math.select(0f, sideOffset * math.tan(MathF.PI / 2f - slotAngle), slotAngle > 0.25f);
+				float5.zw = math.select(0f, sideOffset * math.tan(math.PI / 2f - slotAngle), slotAngle > 0.25f);
 				float5 /= curve.m_Length;
 				DynamicBuffer<LaneOverlap> dynamicBuffer = m_LaneOverlaps[lane];
 				float x;
@@ -1364,7 +1375,7 @@ public partial class CustomSecondaryLaneSystem : GameSystemBase
 				float2 y = math.normalizesafe(MathUtils.StartTangent(curveData.m_Bezier).xz);
 				float2 y2 = math.normalizesafe(MathUtils.EndTangent(curveData.m_Bezier).xz);
 				float2 x = new float2(math.dot(startTangent, y), math.dot(endTangent, y2));
-				x = math.tan(MathF.PI / 2f - math.acos(math.saturate(math.abs(x))));
+				x = math.tan(math.PI / 2f - math.acos(math.saturate(math.abs(x))));
 				float5 += x * secondaryLaneData.m_LengthOffset.y * 0.5f;
 			}
 			if (math.any(float5 < 0f))
@@ -1873,6 +1884,9 @@ public partial class CustomSecondaryLaneSystem : GameSystemBase
 		[ReadOnly]
 		public BufferLookup<MarkingLine> __TownRoadLane_MarkingLine_RO_BufferLookup;
 
+		[ReadOnly]
+		public ComponentLookup<Roundabout> __Game_Net_Roundabout_RO_ComponentLookup;
+
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public void __AssignHandles(ref SystemState state)
 		{
@@ -1914,6 +1928,7 @@ public partial class CustomSecondaryLaneSystem : GameSystemBase
 			__Game_Prefabs_ObjectRequirementElement_RO_BufferLookup = state.GetBufferLookup<ObjectRequirementElement>(isReadOnly: true);
 			__TownRoadLane_MarkingOverride_RO_ComponentLookup = state.GetComponentLookup<MarkingOverride>(isReadOnly: true);
 			__TownRoadLane_MarkingLine_RO_BufferLookup = state.GetBufferLookup<MarkingLine>(isReadOnly: true);
+			__Game_Net_Roundabout_RO_ComponentLookup = state.GetComponentLookup<Roundabout>(isReadOnly: true);
 		}
 	}
 
@@ -2006,6 +2021,7 @@ public partial class CustomSecondaryLaneSystem : GameSystemBase
 			m_LaneRequirements = __TypeHandle.__Game_Prefabs_ObjectRequirementElement_RO_BufferLookup,
 			m_MarkingOverrideData = __TypeHandle.__TownRoadLane_MarkingOverride_RO_ComponentLookup,
 			m_MarkingLines = __TypeHandle.__TownRoadLane_MarkingLine_RO_BufferLookup,
+			m_RoundaboutData = __TypeHandle.__Game_Net_Roundabout_RO_ComponentLookup,
 			m_DefaultTheme = m_CityConfigurationSystem.defaultTheme,
 			m_LeftHandTraffic = m_CityConfigurationSystem.leftHandTraffic,
 			m_AppliedTypes = m_AppliedTypes,

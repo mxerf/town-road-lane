@@ -14,6 +14,8 @@ const enUS = {
   "panel.appTitle":           "Road Markings",
   "panel.title":              "Node #{n}",
   "panel.close.tooltip":      "Close the marking tool",
+  "panel.undo.tooltip":       "Undo (Ctrl+Z)",
+  "panel.redo.tooltip":       "Redo (Ctrl+Y)",
   "panel.hint.selectNode":    "Click an intersection on the map to edit its markings.",
   "panel.error.title":        "Panel error",
   "panel.error.retry":        "Retry",
@@ -41,16 +43,19 @@ const enUS = {
   "area.draft.hint.undo":     "RMB — remove the last point",
   "area.draft.hint.close":    "Click the first point again to close (needs 3+)",
   "area.draft.cancel":        "Cancel area",
+  "area.draft.start":         "Draw a new area",
 
   // Next-object style pickers
   "next.lineStyle":           "New line style",
   "next.lineStyle.tooltip":   "Style applied to the NEXT line you draw (hotkey Y cycles it)",
-  "next.areaStyle":           "New area fill",
-  "next.areaStyle.tooltip":   "Fill applied to the NEXT area you close (hotkey U cycles it). Asphalt needs the separate 'G87 Vanilla Asphalt Pavement' mod (G87 VA); missing fills fall back to concrete. Pin favourites with the star to keep them on top.",
+  "next.areaStyle":           "New fill style",
+  "next.areaStyle.tooltip":   "Fill applied to the NEXT area you close (hotkey U cycles it). Chevrons point at the far tip of the area. Pin favourites with the star to keep them on top.",
 
   // Sections
   "section.lines":            "Lines",
   "section.areas":            "Areas",
+  "list.lines.empty":         "No lines on this junction yet. Click two endpoint dots to draw one.",
+  "list.areas.empty":         "No areas on this junction yet.",
 
   // Area rows
   "area.title":               "Area #{n}",
@@ -60,6 +65,17 @@ const enUS = {
   "area.show.tooltip":        "Show area",
   "area.delete":              "Delete area",
   "area.style":               "Fill style",
+  "area.pattern.thickness":   "Thickness",
+  "area.pattern.thickness.tooltip": "Width of each painted bar. Step 5 · Shift: 20 · Ctrl: 1",
+  "area.pattern.spacing":     "Spacing",
+  "area.pattern.spacing.tooltip": "Gap between two bars. Step 5 · Shift: 20 · Ctrl: 1",
+  "area.pattern.angle":       "Angle",
+  "area.pattern.angle.tooltip": "Stripes: angle to the longest edge. Chevrons: how sharp the V is.",
+  "area.pattern.opacity":     "Opacity",
+  "area.pattern.opacity.tooltip": "How solid the paint is, in steps of 20%. Lower looks worn.",
+  "area.pattern.rotation":    "Rotation",
+  "area.pattern.rotation.tooltip": "Turns the whole pattern: the way chevrons point, or the direction of stripes. 0 = automatic. Step 15 · Shift: 60 · Ctrl: 1",
+  "area.pattern.reset":       "Reset pattern to default",
 
   // Area fill styles (indexes match the C# kStyleSurfaceNames)
   "areaStyle.0":              "Concrete",
@@ -69,7 +85,7 @@ const enUS = {
   "areaStyle.4":              "Yellow stripes",
   "areaStyle.5":              "Green bike lane",
   "areaStyle.6":              "Red bus lane",
-  "areaStyle.14":             "Asphalt (G87 VA)",
+  "areaStyle.14":             "Asphalt patch",
   "areaStyle.15":             "Grass",
   "areaStyle.17":             "Grass, dark",
   "areaStyle.18":             "Sand",
@@ -77,9 +93,14 @@ const enUS = {
   "areaStyle.20":             "Tiles 1",
   "areaStyle.21":             "Tiles 2",
   "areaStyle.22":             "Tiles 3",
+  "areaStyle.23":             "White chevrons",
+  "areaStyle.24":             "Yellow chevrons",
 
   // Full node reset
   "node.reset":               "Reset all markings",
+  "node.reset.short":         "Reset",
+  "node.reset.confirm":       "Confirm",
+  "node.reset.ask":           "Reset all markings here?",
   "node.reset.tooltip":       "Delete every line and area on this node and bring back the game's own markings.",
 
   // Hotkey hints footer
@@ -119,13 +140,13 @@ const enUS = {
   // Styles
   "style.solid":              "Solid",
   "style.dashed":             "Dashed",
-  "style.g87Solid":           "G87 Solid",
-  "style.g87Dashed":          "G87 Dashed",
+  "style.g87Solid":           "Solid (legacy)",
+  "style.g87Dashed":          "Dashed (legacy)",
   "style.doubleSolid":        "Double Solid",
   "style.dashedDense":        "Dashed, short",
   "style.dashedLong":         "Dashed, long",
-  "style.g87Yellow":          "G87 Yellow",
-  "style.g87YellowDashed":    "G87 Yellow Dashed",
+  "style.g87Yellow":          "Yellow (legacy)",
+  "style.g87YellowDashed":    "Yellow dashed (legacy)",
   "style.curb":               "Curb",
   "style.yellowSolid":        "Yellow solid",
   "style.yellowDashed":       "Yellow dashed",
@@ -145,6 +166,8 @@ const ruRU: LocaleDict = {
   "panel.appTitle":           "Дорожная разметка",
   "panel.title":              "Узел #{n}",
   "panel.close.tooltip":      "Закрыть инструмент разметки",
+  "panel.undo.tooltip":       "Отменить (Ctrl+Z)",
+  "panel.redo.tooltip":       "Повторить (Ctrl+Y)",
   "panel.hint.selectNode":    "Кликните по перекрёстку на карте, чтобы редактировать его разметку.",
   "panel.error.title":        "Ошибка панели",
   "panel.error.retry":        "Повторить",
@@ -172,16 +195,19 @@ const ruRU: LocaleDict = {
   "area.draft.hint.undo":     "ПКМ — убрать последнюю точку",
   "area.draft.hint.close":    "Клик по первой точке — замкнуть (нужно 3+)",
   "area.draft.cancel":        "Отменить область",
+  "area.draft.start":         "Нарисовать новую область",
 
   // Next-object style pickers
   "next.lineStyle":           "Стиль новой линии",
   "next.lineStyle.tooltip":   "Стиль СЛЕДУЮЩЕЙ линии, которую вы проведёте (хоткей Y листает по кругу)",
-  "next.areaStyle":           "Заливка новой области",
-  "next.areaStyle.tooltip":   "Заливка СЛЕДУЮЩЕЙ замкнутой области (хоткей U листает по кругу). Асфальту нужен отдельный мод «G87 Vanilla Asphalt Pavement» (G87 VA); недоступные стили откатываются к бетону. Звёздочка закрепляет любимые стили наверху.",
+  "next.areaStyle":           "Стиль новой заливки",
+  "next.areaStyle.tooltip":   "Заливка СЛЕДУЮЩЕЙ замкнутой области (хоткей U листает по кругу). Шевроны направлены к самому острому концу области. Звёздочка закрепляет любимые стили наверху.",
 
   // Sections
   "section.lines":            "Линии",
   "section.areas":            "Области",
+  "list.lines.empty":         "На этом перекрёстке пока нет линий. Кликните по двум точкам, чтобы провести линию.",
+  "list.areas.empty":         "На этом перекрёстке пока нет областей.",
 
   // Area rows
   "area.title":               "Область #{n}",
@@ -191,6 +217,17 @@ const ruRU: LocaleDict = {
   "area.show.tooltip":        "Показать область",
   "area.delete":              "Удалить область",
   "area.style":               "Стиль заливки",
+  "area.pattern.thickness":   "Толщина",
+  "area.pattern.thickness.tooltip": "Ширина каждой полосы. Шаг 5 · Shift: 20 · Ctrl: 1",
+  "area.pattern.spacing":     "Интервал",
+  "area.pattern.spacing.tooltip": "Промежуток между полосами. Шаг 5 · Shift: 20 · Ctrl: 1",
+  "area.pattern.angle":       "Угол",
+  "area.pattern.angle.tooltip": "Полосы: угол к самой длинной стороне. Шевроны: острота угла.",
+  "area.pattern.opacity":     "Непрозрачность",
+  "area.pattern.opacity.tooltip": "Плотность краски, шаг 20%. Меньше — более стёртая.",
+  "area.pattern.rotation":    "Поворот",
+  "area.pattern.rotation.tooltip": "Поворачивает весь узор: направление шевронов или полос. 0 — автоматически. Шаг 15 · Shift: 60 · Ctrl: 1",
+  "area.pattern.reset":       "Сбросить узор",
 
   // Area fill styles (indexes match the C# kStyleSurfaceNames)
   "areaStyle.0":              "Бетон",
@@ -200,7 +237,7 @@ const ruRU: LocaleDict = {
   "areaStyle.4":              "Жёлтая штриховка",
   "areaStyle.5":              "Зелёная велополоса",
   "areaStyle.6":              "Красная автобусная полоса",
-  "areaStyle.14":             "Асфальт (G87 VA)",
+  "areaStyle.14":             "Асфальтовая заплатка",
   "areaStyle.15":             "Трава",
   "areaStyle.17":             "Трава тёмная",
   "areaStyle.18":             "Песок",
@@ -208,9 +245,14 @@ const ruRU: LocaleDict = {
   "areaStyle.20":             "Плитка 1",
   "areaStyle.21":             "Плитка 2",
   "areaStyle.22":             "Плитка 3",
+  "areaStyle.23":             "Белые шевроны",
+  "areaStyle.24":             "Жёлтые шевроны",
 
   // Full node reset
   "node.reset":               "Сбросить всю разметку",
+  "node.reset.short":         "Сброс",
+  "node.reset.confirm":       "Да",
+  "node.reset.ask":           "Сбросить всю разметку здесь?",
   "node.reset.tooltip":       "Удаляет все линии и области на этом узле и возвращает штатную разметку игры.",
 
   // Hotkey hints footer
@@ -250,13 +292,13 @@ const ruRU: LocaleDict = {
   // Styles
   "style.solid":              "Сплошная",
   "style.dashed":             "Пунктир",
-  "style.g87Solid":           "G87 Сплошная",
-  "style.g87Dashed":          "G87 Пунктир",
+  "style.g87Solid":           "Сплошная (устар.)",
+  "style.g87Dashed":          "Пунктир (устар.)",
   "style.doubleSolid":        "Двойная сплошная",
   "style.dashedDense":        "Пунктир, короткий",
   "style.dashedLong":         "Пунктир, длинный",
-  "style.g87Yellow":          "G87 Жёлтая",
-  "style.g87YellowDashed":    "G87 Жёлтый пунктир",
+  "style.g87Yellow":          "Жёлтая (устар.)",
+  "style.g87YellowDashed":    "Жёлтый пунктир (устар.)",
   "style.curb":               "Бордюр",
   "style.yellowSolid":        "Жёлтая сплошная",
   "style.yellowDashed":       "Жёлтый пунктир",

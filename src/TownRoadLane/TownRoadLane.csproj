@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<Configurations>Debug;Release</Configurations>
@@ -8,12 +8,22 @@
 	</PropertyGroup>
 
 	<!--Imports must be after PropertyGroup block-->
-	<!-- Windows: the game's modding toolchain (references, Burst post-processing, deploy).
-	     Elsewhere: LocalRefs.props compiles against a local copy of the game assemblies
-	     (_managed/) for type checking only, without Burst or deploy. -->
-	<Import Project="$([System.Environment]::GetEnvironmentVariable('CSII_TOOLPATH', 'EnvironmentVariableTarget.User'))\Mod.props" Condition="'$(OS)' == 'Windows_NT'" />
-	<Import Project="$([System.Environment]::GetEnvironmentVariable('CSII_TOOLPATH', 'EnvironmentVariableTarget.User'))\Mod.targets" Condition="'$(OS)' == 'Windows_NT'" />
-	<Import Project="LocalRefs.props" Condition="'$(OS)' != 'Windows_NT'" />
+	<!-- Machine paths (GamePath). Not in source control; see LocalPaths.props.example. -->
+	<Import Project="LocalPaths.props" Condition="Exists('LocalPaths.props')" />
+
+	<!-- Full build: Windows with the game's modding toolchain installed (references, Burst
+	     post-processing, deploy). CSII_TOOLPATH is set by the in-game toolchain installer.
+	     Otherwise: LocalRefs.props compiles against the game assemblies for type checking only,
+	     without Burst or deploy, either straight from GamePath (LocalPaths.props) or from a
+	     local copy in _managed/. -->
+	<PropertyGroup>
+		<CsiiToolPath>$([System.Environment]::GetEnvironmentVariable('CSII_TOOLPATH', 'EnvironmentVariableTarget.User'))</CsiiToolPath>
+		<UseCsiiToolchain>false</UseCsiiToolchain>
+		<UseCsiiToolchain Condition="'$(OS)' == 'Windows_NT' And '$(CsiiToolPath)' != '' And Exists('$(CsiiToolPath)\Mod.props')">true</UseCsiiToolchain>
+	</PropertyGroup>
+	<Import Project="$(CsiiToolPath)\Mod.props" Condition="'$(UseCsiiToolchain)' == 'true'" />
+	<Import Project="$(CsiiToolPath)\Mod.targets" Condition="'$(UseCsiiToolchain)' == 'true'" />
+	<Import Project="LocalRefs.props" Condition="'$(UseCsiiToolchain)' != 'true'" />
 
 	<!-- Overrides LangVersion 9.0 from Mod.props: the decompiled vanilla code uses C# 10
 	     file-scoped namespaces and C# 12 primary constructors on structs. The runtime is still
@@ -88,8 +98,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<None Include="$(ModPropsFile)" Link="Properties\Mod.props" />
-		<None Include="$(ModTargetsFile)" Link="Properties\Mod.targets" />
+		<None Include="$(ModPropsFile)" Link="Properties\Mod.props" Condition="'$(ModPropsFile)' != ''" />
+		<None Include="$(ModTargetsFile)" Link="Properties\Mod.targets" Condition="'$(ModTargetsFile)' != ''" />
 	</ItemGroup>
 
 	<!-- Developer-only prefab surveys and dumps: compiled in Debug, never shipped.
@@ -112,7 +122,7 @@
 	<!-- Builds the UI bundle and copies it into $(OutDir) before Mod.targets' AfterBuild deploy
 	     step, which mirrors OutDir into the mod folder. Skipped until `npm install` has been run
 	     in the UI project. Modelled on the BuildFrontend target of TrafficToolEssentials. -->
-	<Target Name="BuildFrontend" BeforeTargets="AfterBuild" Condition="'$(OS)' == 'Windows_NT' And Exists('..\TownRoadLaneUI\node_modules')">
+	<Target Name="BuildFrontend" BeforeTargets="AfterBuild" Condition="'$(UseCsiiToolchain)' == 'true' And Exists('..\TownRoadLaneUI\node_modules')">
 		<Message Text="[BuildFrontend] Running webpack in ..\TownRoadLaneUI\" Importance="high" />
 		<Exec Command="npm run build" WorkingDirectory="..\TownRoadLaneUI\" ContinueOnError="false" />
 		<Copy SourceFiles="..\TownRoadLaneUI\dist\TownRoadLane.mjs" DestinationFolder="$(OutDir)" />
@@ -128,7 +138,7 @@
 		<Copy SourceFiles="..\TownRoadLaneUI\mod.json" DestinationFolder="$(OutDir)" />
 		<Message Text="[BuildFrontend] Copied UI bundle + manifest into $(OutDir)" Importance="high" />
 	</Target>
-	<Target Name="BuildFrontendMissingWarn" BeforeTargets="AfterBuild" Condition="'$(OS)' == 'Windows_NT' And !Exists('..\TownRoadLaneUI\node_modules')">
+	<Target Name="BuildFrontendMissingWarn" BeforeTargets="AfterBuild" Condition="'$(UseCsiiToolchain)' == 'true' And !Exists('..\TownRoadLaneUI\node_modules')">
 		<Message Text="[BuildFrontend] Skipping — ..\TownRoadLaneUI\node_modules not found. Run `npm install` inside src\TownRoadLaneUI\ to enable the UI bundle build." Importance="high" />
 	</Target>
 

@@ -20,8 +20,17 @@ namespace TownRoadLane.Components
         public bool visible;
         public int firstVertex;
         public int vertexCount;
+        // Pattern overrides for striped, crossed and chevron styles (metres, metres, degrees).
+        // Zero means "use the style's default", which is also what version 1 saves load as.
+        public float thickness;
+        public float spacing;
+        public float angle;
+        // Paint opacity of a patterned style, 0..1. Zero means not set (fully opaque).
+        public float opacity;
+        // Chevrons: turns the direction they point, in degrees. Zero is the automatic direction.
+        public float rotation;
 
-        private const int kVersion = 1;
+        private const int kVersion = 4;
 
         public void Serialize<TWriter>(TWriter writer) where TWriter : IWriter
         {
@@ -30,15 +39,36 @@ namespace TownRoadLane.Components
             writer.Write(visible);
             writer.Write(firstVertex);
             writer.Write(vertexCount);
+            writer.Write(thickness);
+            writer.Write(spacing);
+            writer.Write(angle);
+            writer.Write(opacity);
+            writer.Write(rotation);
         }
 
         public void Deserialize<TReader>(TReader reader) where TReader : IReader
         {
-            reader.Read(out int _); // version
+            reader.Read(out int version);
             reader.Read(out styleId);
             reader.Read(out visible);
             reader.Read(out firstVertex);
             reader.Read(out vertexCount);
+            if (version >= 2)
+            {
+                reader.Read(out thickness);
+                reader.Read(out spacing);
+                reader.Read(out angle);
+            }
+            else
+            {
+                thickness = 0f;
+                spacing = 0f;
+                angle = 0f;
+            }
+            if (version >= 3) reader.Read(out opacity);
+            else opacity = 0f;
+            if (version >= 4) reader.Read(out rotation);
+            else rotation = 0f;
         }
     }
 

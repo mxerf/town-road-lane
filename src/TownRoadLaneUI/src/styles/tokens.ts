@@ -1,8 +1,9 @@
 // Design tokens shared by the React components and the styled templates.
 //
-// Text, accent and blur tokens point at the game's own CSS custom properties (defined in
-// Cities2_Data/Content/Game/UI/index.css), so they follow the player's theme and accent
-// setting. Game-defined vars work from styled-components values, as in Traffic, Road
+// Text and blur tokens point at the game's own CSS custom properties (defined in
+// Cities2_Data/Content/Game/UI/index.css), so they follow the player's theme. The accent
+// and surfaces are the mod's own fixed purple palette, the same under every game theme.
+// Game-defined vars work from styled-components values, as in Traffic, Road
 // Builder and TTE; custom props declared in our own SCSS resolve empty.
 // cohtml ignores var(--x, fallback) fallbacks, so every var used here must exist in the
 // game stylesheet. The remaining literals either have no stable game counterpart (alpha
@@ -11,24 +12,29 @@
 
 export const tokens = {
   // Colors.
-  // The panel background is a near-opaque literal in the game's navy family rather than
+  // The panel background is a near-opaque dark purple literal rather than
   // var(--panelColorDark): the game runs that at ~0.7 opacity, which washes out a dense
   // tool panel over bright terrain (TTE works around the same thing by overriding
   // --panelOpacityDark). Rows are tinted with white overlays so they pick up the
   // background hue.
-  colorPanelBg:        "rgba(20, 26, 36, 0.96)",
+  colorPanelBg:        "rgba(30, 21, 44, 0.96)",
   // Solid surface for floating layers (dropdown menus, tooltips) that overlap other UI:
   // glass with blur smears the content behind them into unreadable blotches.
-  colorSurfaceSolid:   "rgba(24, 30, 40, 0.98)",
+  colorSurfaceSolid:   "rgba(36, 26, 52, 0.98)",
   colorRowBg:          "rgba(255, 255, 255, 0.035)",
   colorRowBgHover:     "rgba(255, 255, 255, 0.08)",
-  colorRowBgActive:    "rgba(70, 140, 255, 0.22)",
+  colorRowBgActive:    "rgba(125, 72, 230, 0.26)",
+  // Dark inset for fields (dropdown toggles) and the track behind the Lines / Areas tabs.
+  colorInset:          "rgba(14, 8, 22, 0.75)",
+  colorInsetHover:     "rgba(14, 8, 22, 0.95)",
+  colorTabTrack:       "rgba(14, 8, 22, 0.45)",
+  colorTabActive:      "rgba(125, 72, 230, 0.42)",
 
   // Filled rather than outlined buttons, so they read as native CS2 controls.
   colorBtnBg:          "rgba(255, 255, 255, 0.07)",
   colorBtnBgHover:     "rgba(255, 255, 255, 0.14)",
-  // Dark text for accent-filled controls (game --focusedTextColorDark).
-  colorTextOnAccent:   "#141B22",
+  // Dark text for accent-filled controls.
+  colorTextOnAccent:   "#1a1126",
 
   // The blur the game applies to its own panels; use as `backdrop-filter` wherever
   // colorPanelBg is the surface.
@@ -40,21 +46,21 @@ export const tokens = {
   colorBorderStrong:   "rgba(255, 255, 255, 0.35)",
 
   // Text. Primary/muted follow the game's own text roles (#F0FBFF and its
-  // 60%-alpha secondary); dim is the same tone at 40% (no stable game var).
+  // 60%-alpha secondary); dim is a purple-tinted white at 40%. The icon colours are
+  // literals because they feed SVG stroke attributes, where var() does not resolve.
   colorTextPrimary:    "var(--normalTextColor)",
   colorTextMuted:      "var(--menuText2Normal)",
-  colorTextDim:        "rgba(240, 251, 255, 0.4)",
+  colorTextDim:        "rgba(246, 240, 255, 0.4)",
+  colorIcon:           "rgba(246, 240, 255, 0.92)",
+  colorIconMuted:      "rgba(246, 240, 255, 0.55)",
 
-  // Accents. accentColorNormal follows the player's accent-color setting.
-  // cohtml rejects var() inside shorthand declarations (background, border, border-color,
-  // border-radius; Player.log says "Custom CSS expressions are not supported in shorthand
-  // declaration"), so colorAccent may only go into longhands such as color and
-  // background-color. colorAccentSoft is used in border shorthands, so it is the literal
-  // value of the game's --accentColorLightHighlight (#9ee2fc80). Status colors are
-  // literals because they feed Icon stroke attributes.
-  colorAccent:         "var(--accentColorNormal)",
-  colorAccentSoft:     "rgba(158, 226, 252, 0.5)",
-  colorAccentDim:      "rgba(90, 170, 255, 0.18)",
+  // Accents. A fixed purple, not the game's --accentColorNormal, so the mod looks the same
+  // whatever accent the player picked. All literals, so they are safe in shorthands
+  // (cohtml rejects var() there) and in Icon stroke attributes.
+  colorAccent:         "#a076ec",
+  colorAccentHover:    "#b08af2",
+  colorAccentSoft:     "rgba(160, 118, 236, 0.6)",
+  colorAccentDim:      "rgba(125, 72, 230, 0.20)",
   colorDanger:         "#e95f4a",
   colorDangerSoft:     "rgba(233, 95, 74, 0.22)",
   colorSuccess:        "#8bdb46",
@@ -108,7 +114,7 @@ export const tokens = {
   // Layout. calc() does not work in cohtml, so the panel's max height is a fixed value
   // that leaves the bottom toolbar visible on most screens; the panel scrolls past it.
   panelWidth:     "300rem",
-  panelMaxHeight: "800rem",
+  panelMaxHeight: "680rem", // ends above the Chirper icon
 
   // Icon sizes.
   iconSizeXs: "10rem",

@@ -205,7 +205,7 @@ namespace TownRoadLane.Systems.Tool
             if (hoverIdx >= 0 && hoverIdx < endpoints.Count && hoverIdx != sourceIdx)
             {
                 var dst = endpoints[hoverIdx];
-                var bezier = BuildSmoothCurve(src.position, src.tangent, dst.position, dst.tangent);
+                var bezier = BuildSmoothCurve(endpoints, src, dst);
                 buf.DrawCurve(kColPreviewCurve, bezier, kPreviewCurveWidth);
             }
             else
@@ -219,8 +219,8 @@ namespace TownRoadLane.Systems.Tool
 
         /// <summary>Drag-preview curve. Uses <see cref="MarkingCurveBuilder"/> with the same
         /// starting pull factor a new line gets, so the preview matches the committed line.</summary>
-        private static Bezier4x3 BuildSmoothCurve(float3 a, float2 ta, float3 b, float2 tb)
-            => MarkingCurveBuilder.Build(a, ta, b, tb, MarkingCurveBuilder.AdaptivePullFactor(a, ta, b, tb));
+        private static Bezier4x3 BuildSmoothCurve(IReadOnlyList<MarkingEndpoint> endpoints, MarkingEndpoint src, MarkingEndpoint dst)
+            => MarkingCurveBuilder.Build(endpoints, src, dst, MarkingCurveBuilder.DefaultPullFactor(src, dst));
 
         /// <summary>Endpoint dots: free ones as hollow rings in the edge colour, connected ones
         /// filled with a white core, the source dot solid white inside a faint halo, the hovered

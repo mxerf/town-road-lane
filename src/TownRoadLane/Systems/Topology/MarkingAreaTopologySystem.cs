@@ -19,8 +19,8 @@ namespace TownRoadLane.Systems.Topology
     /// <summary>
     /// Resolves each <see cref="MarkingArea"/> into a world-space <see cref="MarkingAreaPiece"/>
     /// whenever a node's areas or lines change (tracked by a hash of both). The ring is the
-    /// contour exactly as drawn: straight chords plus sampled line curves, see
-    /// <see cref="ResolveOuterRing"/>. Thin shapes are fine because
+    /// contour as drawn: straight chords, sampled line curves, and arcs between roundabout ring
+    /// dots, see <see cref="ResolveOuterRing"/>. Thin shapes are fine because
     /// <see cref="MarkingAreaTriangulationSystem"/> triangulates the fills itself. Lines drawn
     /// across an area are only an overlay and do not cut it.
     ///
@@ -191,6 +191,8 @@ namespace TownRoadLane.Systems.Topology
 
             var endpoints = MarkingEndpointExtractor.Extract(EntityManager, node);
             var corners = MarkingEndpointExtractor.ExtractCornerAnchors(EntityManager, node);
+            // Centre of the ring on a roundabout node (see RingGeometry); unused elsewhere.
+            float3 nodeCentre = EntityManager.GetComponentData<Node>(node).m_Position;
 
             // Lines are needed to resolve crossing vertices (kind 2).
             var linesSnap = new MarkingLine[hasLines ? lines.Length : 0];
@@ -336,7 +338,7 @@ namespace TownRoadLane.Systems.Topology
                 {
                     try
                     {
-                        outerRing = ResolveOuterRing(areasSnap[a], areaVertsSnap, endpoints, corners, linesSnap);
+                        outerRing = ResolveOuterRing(areasSnap[a], areaVertsSnap, endpoints, corners, linesSnap, nodeCentre);
                     }
                     catch (System.Exception e)
                     {
@@ -434,10 +436,12 @@ namespace TownRoadLane.Systems.Topology
             return true;
         }
 
-        /// <summary>Builds the outer ring of one area exactly as drawn. Each edge is either a
-        /// straight chord between its anchors or the sampled part of the marking line both
-        /// anchors lie on, using the same sampling as the tool's preview
-        /// (<see cref="SampleCurvedEdge"/>), so the fill matches the preview point for point.
+        /// <summary>Builds the outer ring of one area. Each edge is one of three things, decided
+        /// here from the anchors and the node's current lines rather than from what was saved:
+        /// the sampled part of a marking line both anchors lie on (<see cref="SampleCurvedEdge"/>),
+        /// the arc between two roundabout ring dots on the same ring boundary
+        /// (<see cref="SampleRingArc"/>), or a straight chord. Deciding it here means an area
+        /// follows a line drawn after it, and areas saved before ring arcs existed get them too.
         /// No minimum width is enforced: <see cref="MarkingAreaTriangulationSystem"/> handles
         /// knife-edge corners and sub-metre islands that vanilla triangulation would drop.
         ///
@@ -445,7 +449,7 @@ namespace TownRoadLane.Systems.Topology
         /// caller then keeps the cached pieces.</summary>
         private static List<float3> ResolveOuterRing(MarkingArea ad, NativeArray<MarkingAreaVertex> verts,
                                                      List<MarkingEndpoint> endpoints, List<MarkingCornerAnchor> corners,
-                                                     MarkingLine[] lines)
+                                                     MarkingLine[] lines, float3 nodeCentre)
         {
             int n = ad.vertexCount;
             if (n < 3) return null;
@@ -460,15 +464,54 @@ namespace TownRoadLane.Systems.Topology
                 if (!ResolveVertexPos(avs[v], endpoints, corners, lines, out anchors[v])) return null;
             }
 
-            // Each anchor, followed by the simplified interior points of a curved edge.
+            var ring = BuildRing(anchors, avs, endpoints, lines, nodeCentre, detectCurves: true, out bool addedCurves);
+            // A curve the area was not drawn with can bend across another edge of the same area
+            // (an arc on the island edge against a chord to a far dot on the outer kerb), and the
+            // pattern clipper and the triangulation both need a simple outline. Such an area
+            // falls back to the edges it was saved with, which is what it looked like before.
+            if (addedCurves && (ring.Count > kMaxRingVertices || !IsSimpleXZ(ring)))
+                ring = BuildRing(anchors, avs, endpoints, lines, nodeCentre, detectCurves: false, out _);
+            return ring;
+        }
+
+        // Outlines are clipped against half-planes by the pattern generator and triangulated by
+        // the game; a ring with more points than this gives up its detected curves.
+        private const int kMaxRingVertices = 150;
+
+        /// <summary>One pass of <see cref="ResolveOuterRing"/>. With <paramref name="detectCurves"/>
+        /// off only the edges saved as <see cref="AreaEdgeKind.LineBezier"/> are curved, as before
+        /// curves were detected. <paramref name="addedCurves"/> reports whether detection put
+        /// points on an edge that the saved kind alone would have left straight.</summary>
+        private static List<float3> BuildRing(float3[] anchors, MarkingAreaVertex[] avs, List<MarkingEndpoint> endpoints,
+                                              MarkingLine[] lines, float3 nodeCentre, bool detectCurves, out bool addedCurves)
+        {
+            addedCurves = false;
+            int n = anchors.Length;
+            // Each anchor, followed by the interior points of a curved edge.
             var ring = new List<float3>(n * 4);
             for (int v = 0; v < n; v++)
             {
                 ring.Add(anchors[v]);
-                if (avs[v].edgeToNext == AreaEdgeKind.LineBezier
-                    && TryFindSharedLine(avs[v], avs[(v + 1) % n], endpoints, lines, out _, out var bez, out float tFrom, out float tTo))
+                var from = avs[v];
+                var to = avs[(v + 1) % n];
+                bool savedAsLine = from.edgeToNext == AreaEdgeKind.LineBezier;
+                if (!detectCurves && !savedAsLine) continue;
+
+                int before = ring.Count;
+                // A line joining the two anchors wins over the ring arc, also when it is
+                // straight: the fill then ends exactly on the painted line.
+                if (TryFindSharedLine(from, to, endpoints, lines, out _, out var bez, out float tFrom, out float tTo))
                 {
                     SampleCurvedEdge(bez, tFrom, tTo, ring);
+                    if (!savedAsLine && ring.Count > before) addedCurves = true;
+                }
+                else if (detectCurves
+                         && from.kind == AreaAnchorKind.LaneEndpoint && to.kind == AreaAnchorKind.LaneEndpoint)
+                {
+                    int a = MarkingEndpointExtractor.ResolveEndpointIndex(endpoints, from);
+                    int b = MarkingEndpointExtractor.ResolveEndpointIndex(endpoints, to);
+                    if (a >= 0 && b >= 0 && SampleRingArc(nodeCentre, endpoints[a], endpoints[b], ring) && ring.Count > before)
+                        addedCurves = true;
                 }
             }
 
@@ -478,6 +521,57 @@ namespace TownRoadLane.Systems.Topology
             if (ring.Count > 1 && DistSqXZ(ring[0], ring[ring.Count - 1]) < 0.0025f)
                 ring.RemoveAt(ring.Count - 1);
             return ring;
+        }
+
+        // An arc gets a point at least every 10 degrees, and more often on a wide ring so the
+        // straight pieces never stray more than kArcSagittaM from the circle. The lower bound
+        // keeps a very wide ring from flooding the outline with points.
+        private const float kArcMaxStepRad = 10f * math.PI / 180f;
+        private const float kArcMinStepRad = 4f * math.PI / 180f;
+        private const float kArcSagittaM = 0.04f;
+
+        /// <summary>Appends the interior points of the arc between two roundabout ring dots,
+        /// without the dots themselves, going the shorter way round. Returns false, appending
+        /// nothing, unless both are ring dots on the same ring boundary; the edge is then a
+        /// straight chord. <paramref name="centre"/> is the node position, which is the centre
+        /// of the ring (see <see cref="RingGeometry"/>). Shared by the tool's preview and
+        /// <see cref="ResolveOuterRing"/>.
+        ///
+        /// Only the two dot positions and the centre are used, not the ring itself, so nothing
+        /// has to be read from the node's lanes here and the arc always ends exactly on the
+        /// anchors.</summary>
+        public static bool SampleRingArc(float3 centre, MarkingEndpoint from, MarkingEndpoint to, List<float3> into)
+        {
+            if (!from.isRing || !to.isRing) return false;
+            if (RingGeometry.BoundaryOfGap(from.gapIndex) != RingGeometry.BoundaryOfGap(to.gapIndex)) return false;
+
+            float2 a = from.position.xz - centre.xz;
+            float2 b = to.position.xz - centre.xz;
+            float ra = math.length(a), rb = math.length(b);
+            if (ra < 0.5f || rb < 0.5f) return false;
+
+            float angleA = math.atan2(a.y, a.x);
+            // Signed sweep in (-pi, pi]: the shorter way round. Two dots exactly opposite each
+            // other go ascending, which is as good as the other way.
+            float sweep = math.atan2(b.y, b.x) - angleA;
+            if (sweep > math.PI) sweep -= 2f * math.PI;
+            else if (sweep <= -math.PI) sweep += 2f * math.PI;
+
+            float r = math.max(ra, rb);
+            float step = math.clamp(2f * math.acos(math.saturate(1f - kArcSagittaM / r)), kArcMinStepRad, kArcMaxStepRad);
+            int pieces = (int)math.ceil(math.abs(sweep) / step - 1e-3f);
+            for (int s = 1; s < pieces; s++)
+            {
+                float f = s / (float)pieces;
+                float angle = angleA + sweep * f;
+                // Both dots sit on the same circle, so the radius is constant up to rounding;
+                // blending it and the height keeps the arc exact at both ends on a sloped ring.
+                float radius = math.lerp(ra, rb, f);
+                into.Add(new float3(centre.x + math.cos(angle) * radius,
+                                    math.lerp(from.position.y, to.position.y, f),
+                                    centre.z + math.sin(angle) * radius));
+            }
+            return true;
         }
 
         private static bool TryFindSharedLine(MarkingAreaVertex from, MarkingAreaVertex to,
@@ -635,7 +729,8 @@ namespace TownRoadLane.Systems.Topology
         {
             // Bump kAlgoVersion whenever the ring built from the same input changes, so existing
             // areas are rebuilt.
-            const uint kAlgoVersion = 11;
+            // 12: edges are classified at resolve time (shared line, ring arc).
+            const uint kAlgoVersion = 12;
             var h = Fnv1a.Create();
             h.Add(kAlgoVersion);
             for (int i = 0; i < areas.Length; i++)

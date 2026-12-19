@@ -14,7 +14,7 @@ interface BaseProps extends IconProps {
   children: React.ReactNode;
 }
 
-const DEFAULT_COLOR = "rgba(232, 234, 237, 0.92)";
+const DEFAULT_COLOR = "rgba(246, 240, 255, 0.92)";
 
 export const IconBase = ({
   size = 14,

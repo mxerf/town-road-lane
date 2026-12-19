@@ -1,6 +1,6 @@
 // React's KeyboardEvent is aliased so the bare name stays the DOM type, which the
 // document-level hotkey handler below uses.
-import { ChangeEvent, Component, ErrorInfo, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode, useEffect, useState } from "react";
+import { ChangeEvent, Component, ErrorInfo, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode, WheelEvent as ReactWheelEvent, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   useToolState,
@@ -19,9 +19,14 @@ import {
   cmdSetCurrentAreaStyle,
   cmdToggleAreaMode,
   cmdSetAreaStyle,
+  cmdSetAreaPattern,
+  cmdSetAreaOpacity,
+  cmdSetAreaRotation,
   cmdToggleAreaVisible,
   cmdDeleteArea,
   cmdResetNode,
+  cmdUndo,
+  cmdRedo,
   TOOL_STATE,
   LineVM,
   SegmentVM,
@@ -34,8 +39,8 @@ import {
 } from "../hooks/usePinnedStyles";
 import { registerSegmentAnchor, setAnchorExpanded, segKey, areaKey } from "../hooks/positionRegistry";
 import { useConfirm, useKeyedConfirm, Confirm } from "../hooks/useConfirm";
-import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle } from "../components/icons";
-import { LineStylePreview, AreaStylePreview, isG87LineStyle } from "../components/stylePreviews";
+import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark } from "../components/icons";
+import { LineStylePreview, AreaStylePreview } from "../components/stylePreviews";
 import { Dropdown, DropdownOption } from "../components/Dropdown";
 import { TooltipProvider, Tooltip } from "../components/Tooltip";
 import { useT } from "../i18n";
@@ -44,6 +49,7 @@ import { tokens as T } from "../styles/tokens";
 import {
   Panel,
   PanelStickyChrome,
+  PanelScroll,
   PanelTitle,
   PanelHeaderRow,
   CloseBtn,
@@ -55,8 +61,12 @@ import {
   NodeIdText,
   PanelHint,
   PanelList,
-  ModeRow,
-  ModeBtn,
+  PanelDock,
+  SideTabs,
+  SideTab,
+  SideTabCount,
+  SideTabAsk,
+  TitleTag,
   DraftBox,
   DraftHint,
   FieldRow,
@@ -121,7 +131,7 @@ const PanelErrorFallback = ({ error, onRetry }: { error: Error; onRetry: () => v
 };
 
 // MarkingStyle values from C#, in dropdown order.
-const STYLE_VALUES = [0, 1, 5, 8, 4, 10, 11, 13, 12, 2, 3, 6, 7, 9] as const;
+const STYLE_VALUES = [0, 1, 5, 8, 4, 10, 11, 13, 12] as const;
 type StyleValue = typeof STYLE_VALUES[number];
 
 // STYLE_VALUES groups related looks for the dropdown (vanilla white, vanilla yellow, G87,
@@ -130,14 +140,14 @@ type StyleValue = typeof STYLE_VALUES[number];
 const STYLE_KEYS: Record<number, StringKey> = {
   0: "style.solid",
   1: "style.dashed",
-  2: "style.g87Solid",
-  3: "style.g87Dashed",
+  2: "style.solid",          // 2, 3, 6, 7, 9: retired styles, shown as what they now draw
+  3: "style.dashed",
   4: "style.doubleSolid",
   5: "style.dashedDense",
-  6: "style.g87Yellow",
-  7: "style.g87YellowDashed",
+  6: "style.yellowSolid",
+  7: "style.yellowDashed",
   8: "style.dashedLong",
-  9: "style.curb",
+  9: "style.solid",
   10: "style.yellowSolid",
   11: "style.yellowDashed",
   12: "style.yellowDoubleSolid",
@@ -151,7 +161,7 @@ const styleLabel = (t: ReturnType<typeof useT>, style: number): string =>
 // saved with each area, so they only get appended and their order means nothing for
 // display. 7-13 and 16 are unused slots and stay hidden; 15 and 17+ are the vanilla surfaces
 // built by VanillaSurfaceLateClone.
-const AREA_STYLE_VALUES = [0, 14, 1, 2, 3, 4, 5, 6, 15, 17, 18, 19, 20, 21, 22] as const;
+const AREA_STYLE_VALUES = [0, 14, 1, 2, 3, 4, 23, 24, 5, 6, 15, 17, 18, 19, 20, 21, 22] as const;
 const AREA_STYLE_ID_SET: ReadonlySet<number> = new Set(AREA_STYLE_VALUES);
 
 const areaStyleLabel = (t: ReturnType<typeof useT>, styleId: number): string => {
@@ -412,12 +422,27 @@ const HotkeysFoldout = ({ defaultOpen = false }: { defaultOpen?: boolean }) => {
   );
 };
 
-// Title and close button, the same on both panel states.
-const PanelHeader = () => {
+// Title, undo / redo and close button, the same on both panel states. Undo and redo only
+// send the command: the Ctrl+Z / Ctrl+Y keys are handled in C#. A button with nothing to act
+// on is dimmed and ignores clicks, but keeps its tooltip.
+const PanelHeader = ({ canUndo, canRedo }: { canUndo: boolean; canRedo: boolean }) => {
   const t = useT();
   return (
     <PanelHeaderRow>
-      <PanelTitle>{t("panel.appTitle")}</PanelTitle>
+      <PanelTitle>
+        <span>{t("panel.appTitle")}</span>
+        <TitleTag>REFORGED</TitleTag>
+      </PanelTitle>
+      <Tooltip content={t("panel.undo.tooltip")}>
+        <CloseBtn $disabled={!canUndo} onClick={() => { if (canUndo) cmdUndo(); }}>
+          <Undo size={12} />
+        </CloseBtn>
+      </Tooltip>
+      <Tooltip content={t("panel.redo.tooltip")}>
+        <CloseBtn $disabled={!canRedo} onClick={() => { if (canRedo) cmdRedo(); }}>
+          <Redo size={12} />
+        </CloseBtn>
+      </Tooltip>
       <Tooltip content={t("panel.close.tooltip")}>
         <CloseBtn onClick={() => cmdActivateTool()}>
           <Cross size={10} />
@@ -438,10 +463,17 @@ const toolStatus = (t: ReturnType<typeof useT>, state: { toolState: number; area
   return t("status.line.first");
 };
 
+type PanelTab = "lines" | "areas";
+
 const TownRoadLanePanelInner = () => {
   const state = useToolState();
   const t = useT();
   const pinned = usePinnedStyles();
+  // Lines / Areas tab. It follows the tool mode (see below) but is its own state, so the
+  // Areas list stays readable while the tool is drawing lines.
+  const [tab, setTab] = useState<PanelTab>(
+    state.toolState === TOOL_STATE.AreaSelecting ? "areas" : "lines",
+  );
   // Expanded line row, -1 for none.
   const [expandedLine, setExpandedLine] = useState<number>(-1);
   // Expanded area row, independent of expandedLine.
@@ -465,6 +497,23 @@ const TownRoadLanePanelInner = () => {
   const [seenAreaListKey, setSeenAreaListKey] = useState<string | null>(null);
   const [seenClickTick, setSeenClickTick] = useState<number | null>(null);
 
+  // The tab follows the tool mode whichever way it changed (tab click, A hotkey, Esc, RMB):
+  // entering area mode shows Areas, leaving it shows Lines. The exception is leaving because
+  // an area was just closed (the list grew in the same push): the tab stays on Areas so the
+  // new area is in view. Adjusted while rendering, like the expanded rows below.
+  const inAreaMode = state.toolState === TOOL_STATE.AreaSelecting;
+  const [seenAreaMode, setSeenAreaMode] = useState(inAreaMode);
+  const [seenAreaCount, setSeenAreaCount] = useState(state.areas.length);
+  if (inAreaMode !== seenAreaMode || state.areas.length !== seenAreaCount) {
+    if (inAreaMode !== seenAreaMode) {
+      setSeenAreaMode(inAreaMode);
+      const areaAdded = state.areas.length > seenAreaCount;
+      const nextTab: PanelTab = inAreaMode || areaAdded ? "areas" : "lines";
+      if (nextTab !== tab) setTab(nextTab);
+    }
+    if (state.areas.length !== seenAreaCount) setSeenAreaCount(state.areas.length);
+  }
+
   if (lineListKey !== seenLineListKey || state.lastClickedTick !== seenClickTick) {
     let next = expandedLine;
     // Another node or line count: a node with a single line opens with that line expanded,
@@ -480,6 +529,9 @@ const TownRoadLanePanelInner = () => {
       setSeenClickTick(state.lastClickedTick);
       if (state.lastClickedLine >= 0 && state.lastClickedLine < state.lines.length) {
         next = state.lastClickedLine;
+        // The expanded row has to be in view, so a line clicked in the world while the
+        // Areas list is showing brings the Lines tab back.
+        if (seenClickTick !== null && !inAreaMode && tab !== "lines") setTab("lines");
       } else if (state.lastClickedTick > 0 && state.lastClickedLine === -1) {
         next = -1;
       }
@@ -494,9 +546,11 @@ const TownRoadLanePanelInner = () => {
   }
 
   // Panel shortcuts while a node is selected. Keys typed into text fields and combos with
-  // Ctrl/Meta/Alt are left alone; those belong to the input or the game.
+  // Ctrl/Meta/Alt are left alone; those belong to the input or the game. They all act on
+  // the line list, so they are off while the Areas tab hides it (a Delete press must not
+  // arm a line the user can't see).
   useEffect(() => {
-    if (!state.isActive || state.selectedNodeIndex < 0) return;
+    if (!state.isActive || state.selectedNodeIndex < 0 || tab !== "lines") return;
 
     const handler = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -550,18 +604,20 @@ const TownRoadLanePanelInner = () => {
 
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, [state.isActive, state.selectedNodeIndex, state.lines.length, expandedLine, keyDelete]);
+  }, [state.isActive, state.selectedNodeIndex, state.lines.length, expandedLine, keyDelete, tab]);
 
   if (!state.isActive) return null;
 
-  const inAreaMode = state.toolState === TOOL_STATE.AreaSelecting;
+  // Optional in the view model until the C# undo stack ships.
+  const canUndo = !!state.canUndo;
+  const canRedo = !!state.canRedo;
 
   // No node selected yet: a short "how to start" card, so activating the tool gives
   // visible feedback before the first node click.
   if (state.selectedNodeIndex < 0) {
     return (
       <Panel>
-        <PanelHeader />
+        <PanelHeader canUndo={canUndo} canRedo={canRedo} />
         <StatusRow>
           <StatusDot />
           <span>{t("panel.hint.selectNode")}</span>
@@ -578,37 +634,43 @@ const TownRoadLanePanelInner = () => {
   const lineStyleOptions = makeLineStyleOptions(t, pinned.lineStyles);
   const areaStyleOptions = makeAreaStyleOptions(t, pinned.areaStyles);
 
+  // A tab click switches the tab and the tool mode together, the same command the A hotkey
+  // sends. The tab is set here rather than left to follow the mode: if C# refuses area mode,
+  // Areas still opens as a plain list with a "draw" button.
+  const selectTab = (next: PanelTab) => {
+    setTab(next);
+    if ((next === "areas") !== inAreaMode) cmdToggleAreaMode();
+  };
+
   return (
     <>
-      <Panel>
+      <PanelDock>
+        <SideTabs>
+          <Tooltip content={t("mode.lines.tooltip")}>
+            <SideTab $active={tab === "lines"} onClick={() => selectTab("lines")}>
+              <LineMark size={18} color={tab === "lines" ? T.colorIcon : T.colorIconMuted} />
+              <span>{t("section.lines")}</span>
+              <SideTabCount $active={tab === "lines"}>{state.lines.length}</SideTabCount>
+            </SideTab>
+          </Tooltip>
+          <Tooltip content={t("mode.area.tooltip")}>
+            <SideTab $active={tab === "areas"} onClick={() => selectTab("areas")}>
+              <AreaMark size={18} color={tab === "areas" ? T.colorIcon : T.colorIconMuted} />
+              <span>{t("section.areas")}</span>
+              <SideTabCount $active={tab === "areas"}>{state.areas.length}</SideTabCount>
+            </SideTab>
+          </Tooltip>
+          {(state.lines.length > 0 || state.areas.length > 0 || state.vanillaHidden) && <ResetNodeSquare />}
+        </SideTabs>
+      <Panel $fixedHeader $docked>
         <PanelStickyChrome>
-          <PanelHeader />
+          <PanelHeader canUndo={canUndo} canRedo={canRedo} />
           <StatusRow>
             <StatusDot />
             <span>{toolStatus(t, state)}</span>
           </StatusRow>
 
-          <SectionTitle>{t("section.drawing")}</SectionTitle>
-          <ModeRow>
-            <Tooltip content={t("mode.lines.tooltip")}>
-              <ModeBtn
-                $active={!inAreaMode}
-                onClick={() => { if (inAreaMode) cmdToggleAreaMode(); }}
-              >
-                {t("mode.lines")}
-              </ModeBtn>
-            </Tooltip>
-            <Tooltip content={t("mode.area.tooltip")}>
-              <ModeBtn
-                $active={inAreaMode}
-                onClick={() => { if (!inAreaMode) cmdToggleAreaMode(); }}
-              >
-                {t("mode.area")}
-              </ModeBtn>
-            </Tooltip>
-          </ModeRow>
-
-          {inAreaMode ? (
+          {tab === "areas" ? (
             <>
               <FieldRow>
                 <Tooltip content={t("next.areaStyle.tooltip")}>
@@ -621,14 +683,25 @@ const TownRoadLanePanelInner = () => {
                   onTogglePin={cmdTogglePinAreaStyle}
                 />
               </FieldRow>
-              <DraftBox>
-                <DraftHint>{t("area.draft.hint.add")}</DraftHint>
-                <DraftHint>{t("area.draft.hint.undo")}</DraftHint>
-                <DraftHint>{t("area.draft.hint.close")}</DraftHint>
-                <Btn $full onClick={() => cmdToggleAreaMode()}>
-                  <span>{t("area.draft.cancel")}</span>
-                </Btn>
-              </DraftBox>
+              {inAreaMode ? (
+                <DraftBox>
+                  <DraftHint>{t("area.draft.hint.add")}</DraftHint>
+                  <DraftHint>{t("area.draft.hint.undo")}</DraftHint>
+                  <DraftHint>{t("area.draft.hint.close")}</DraftHint>
+                  <Btn $full onClick={() => cmdToggleAreaMode()}>
+                    <span>{t("area.draft.cancel")}</span>
+                  </Btn>
+                </DraftBox>
+              ) : (
+                // Areas shown as a list while the tool draws lines (an area was just closed,
+                // or area mode was left with Esc / RMB): one click goes back to drawing.
+                <Tooltip content={t("mode.area.tooltip")}>
+                  <Btn $full onClick={() => cmdToggleAreaMode()}>
+                    <AreaMark size={12} />
+                    <span>{t("area.draft.start")}</span>
+                  </Btn>
+                </Tooltip>
+              )}
             </>
           ) : (
             <FieldRow>
@@ -645,7 +718,15 @@ const TownRoadLanePanelInner = () => {
           )}
         </PanelStickyChrome>
 
-        {state.lines.length > 0 && (
+        <PanelScroll>
+        {tab === "lines" && state.lines.length === 0 && (
+          <PanelHint>{t("list.lines.empty")}</PanelHint>
+        )}
+        {tab === "areas" && state.areas.length === 0 && (
+          <PanelHint>{t("list.areas.empty")}</PanelHint>
+        )}
+
+        {tab === "lines" && state.lines.length > 0 && (
           <>
             <FoldoutHeader onClick={() => setLinesFolded(!linesFolded)}>
               <LineChevron $open={!linesFolded}>
@@ -679,7 +760,7 @@ const TownRoadLanePanelInner = () => {
           </>
         )}
 
-        {state.areas.length > 0 && (
+        {tab === "areas" && state.areas.length > 0 && (
           <>
             <FoldoutHeader onClick={() => setAreasFolded(!areasFolded)}>
               <LineChevron $open={!areasFolded}>
@@ -726,13 +807,12 @@ const TownRoadLanePanelInner = () => {
             </IconToggleBtn>
           </Tooltip>
         </ToggleRow>
-        {(state.lines.length > 0 || state.areas.length > 0 || state.vanillaHidden) && (
-          <ResetNodeButton />
-        )}
         <NodeIdText>{t("panel.title", { n: state.selectedNodeIndex })}</NodeIdText>
 
         <HotkeysFoldout />
+        </PanelScroll>
       </Panel>
+      </PanelDock>
       {!inAreaMode && popoverLine?.segments.map((seg) => (
         <SegmentPopover
           key={`pop-${seg.lineIndex}-${seg.segmentIndex}`}
@@ -779,7 +859,7 @@ const LineRow = ({
         <Tooltip content={styleLabel(t, line.style)}>
           <SwatchWrap>
             <LineStylePreview style={line.style} width={28} height={8} />
-            {isG87LineStyle(line.style) && <G87Mark>G87</G87Mark>}
+            
           </SwatchWrap>
         </Tooltip>
         <LineSegCount>
@@ -854,6 +934,7 @@ const AreaRow = ({
             onTogglePin={cmdTogglePinAreaStyle}
           />
         </FieldRow>
+        <PatternInputs area={area} />
         <Tooltip content={area.visible ? t("area.hide.tooltip") : t("area.show.tooltip")}>
           <Btn $full onClick={() => cmdToggleAreaVisible(area.areaIndex)}>
             {area.visible ? <Eye size={12} /> : <EyeOff size={12} />}
@@ -878,25 +959,32 @@ const AreaRow = ({
 
 // Removes every line and area on the node and the vanilla-hide override. Node-wide and
 // destructive, so it needs the same two-step confirm as deletes.
-const ResetNodeButton = () => {
+const ResetNodeSquare = () => {
   const t = useT();
   const resetConfirm = useConfirm();
 
+  // First click arms it (bright red, asks), the second resets; it goes back by itself after
+  // CONFIRM_TIMEOUT_MS or when the pointer leaves.
   if (!resetConfirm.armed) {
     return (
       <Tooltip content={t("node.reset.tooltip")}>
-        <Btn $danger $full onClick={resetConfirm.arm}>
-          <Trash size={12} color={T.colorDanger} />
-          <span>{t("node.reset")}</span>
-        </Btn>
+        <SideTab $tone="danger" onClick={resetConfirm.arm}>
+          <Trash size={18} color="#ff6a55" />
+          <span>{t("node.reset.short")}</span>
+        </SideTab>
       </Tooltip>
     );
   }
   return (
-    <ConfirmDeleteRow
-      onCancel={resetConfirm.disarm}
-      onConfirm={() => resetConfirm.confirm(cmdResetNode)}
-    />
+    <SideTab
+      $tone="confirm"
+      onClick={() => resetConfirm.confirm(cmdResetNode)}
+      onMouseLeave={resetConfirm.disarm}
+    >
+      <Trash size={18} color="#ffffff" />
+      <span>{t("node.reset.confirm")}</span>
+      <SideTabAsk>{t("node.reset.ask")}</SideTabAsk>
+    </SideTab>
   );
 };
 
@@ -959,6 +1047,108 @@ const DeleteLineButton = ({
   );
 };
 
+// Bar thickness, gap and angle of a patterned fill (stripes, junction box, chevrons). Plain
+// fills have nothing to set, so nothing is shown for them. Same text-field-and-steppers
+// control as the line curvature, for the same reason: no range sliders in cohtml.
+const PATTERN_FIELDS = [
+  { key: "thicknessCm", label: "area.pattern.thickness", tip: "area.pattern.thickness.tooltip", unit: "cm", min: 5, max: 300, step: 5 },
+  { key: "spacingCm", label: "area.pattern.spacing", tip: "area.pattern.spacing.tooltip", unit: "cm", min: 5, max: 500, step: 5 },
+  { key: "angleDeg", label: "area.pattern.angle", tip: "area.pattern.angle.tooltip", unit: "°", min: 1, max: 90, step: 5 },
+  { key: "opacityPct", label: "area.pattern.opacity", tip: "area.pattern.opacity.tooltip", unit: "%", min: 20, max: 100, step: 20 },
+  // Wraps round instead of stopping at the ends.
+  { key: "rotationDeg", label: "area.pattern.rotation", tip: "area.pattern.rotation.tooltip", unit: "°", min: 0, max: 359, step: 15 },
+] as const;
+
+const PatternInputs = ({ area }: { area: AreaVM }) => {
+  const t = useT();
+  const [draft, setDraft] = useState<{ key: string; text: string } | null>(null);
+  // The field the mouse wheel changes: armed by a click in its row, disarmed when the
+  // pointer leaves the row, so scrolling the list never changes a value by accident.
+  const [armed, setArmed] = useState<string | null>(null);
+  if (!area.patternKind) return null;
+
+  const send = (key: string, value: number) => {
+    if (key === "rotationDeg") {
+      cmdSetAreaRotation(area.areaIndex, ((value % 360) + 360) % 360);
+      return;
+    }
+    if (key === "opacityPct") {
+      // Paint exists in 20% steps only.
+      cmdSetAreaOpacity(area.areaIndex, Math.round(value / 20) * 20);
+      return;
+    }
+    const next = { thicknessCm: area.thicknessCm, spacingCm: area.spacingCm, angleDeg: area.angleDeg, [key]: value };
+    cmdSetAreaPattern(area.areaIndex, next.thicknessCm, next.spacingCm, next.angleDeg);
+  };
+
+  return (
+    <>
+      {PATTERN_FIELDS.map((f) => {
+
+
+        const current = area[f.key];
+        const clamp = (v: number) => (f.key === "rotationDeg" ? v : Math.max(f.min, Math.min(f.max, v)));
+        const commit = () => {
+          if (!draft || draft.key !== f.key) return;
+          const v = parseInt(draft.text, 10);
+          if (!isNaN(v)) send(f.key, clamp(v));
+          setDraft(null);
+        };
+        const step = (dir: 1 | -1, e: ReactMouseEvent<HTMLButtonElement>) => {
+          setDraft(null);
+          send(f.key, clamp(current + dir * (e.shiftKey ? f.step * 4 : e.ctrlKey ? 1 : f.step)));
+        };
+        return (
+          <CurvRow
+            key={f.key}
+            onMouseDown={() => setArmed(f.key)}
+            onMouseLeave={() => setArmed(null)}
+            onWheel={(e: ReactWheelEvent<HTMLDivElement>) => {
+              if (armed !== f.key || e.deltaY === 0) return;
+              e.stopPropagation();
+              e.preventDefault();
+              setDraft(null);
+              const dir = e.deltaY < 0 ? 1 : -1;
+              send(f.key, clamp(current + dir * (e.shiftKey ? f.step * 4 : e.ctrlKey ? 1 : f.step)));
+            }}
+          >
+            <Tooltip content={t(f.tip)}>
+              <CurvLabel>{t(f.label)}</CurvLabel>
+            </Tooltip>
+            <CurvStepBtn onClick={(e: ReactMouseEvent<HTMLButtonElement>) => step(-1, e)}>−</CurvStepBtn>
+            <CurvInput
+              type="text"
+              value={draft && draft.key === f.key ? draft.text : String(current)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                setDraft({ key: f.key, text: e.target.value.replace(/[^0-9]/g, "").slice(0, 3) })
+              }
+              onBlur={commit}
+              onKeyDown={(e: ReactKeyboardEvent<HTMLInputElement>) => {
+                if (e.key === "Enter") commit();
+              }}
+            />
+            <CurvStepBtn onClick={(e: ReactMouseEvent<HTMLButtonElement>) => step(1, e)}>+</CurvStepBtn>
+            <CurvUnit>{f.unit}</CurvUnit>
+          </CurvRow>
+        );
+      })}
+      {area.patternCustom && (
+        <Btn
+          $full
+          onClick={() => {
+            cmdSetAreaPattern(area.areaIndex, 0, 0, 0);
+            cmdSetAreaOpacity(area.areaIndex, 0);
+            cmdSetAreaRotation(area.areaIndex, 0);
+          }}
+        >
+          <Cycle size={12} />
+          <span>{t("area.pattern.reset")}</span>
+        </Btn>
+      )}
+    </>
+  );
+};
+
 // Curvature in percent of the C# pull factor range 0..0.8 (50% is the default 0.4 arc).
 // A text field, since range sliders don't work in cohtml: digits only, committed on Enter
 // or blur and clamped to 0..100. While the user types, the draft owns the field; otherwise
@@ -968,6 +1158,8 @@ const CURV_DEFAULT = 50;
 const CurvatureInput = ({ line }: { line: LineVM }) => {
   const t = useT();
   const [draft, setDraft] = useState<string | null>(null);
+  // Mouse wheel changes the value after a click in the row, until the pointer leaves it.
+  const [armed, setArmed] = useState(false);
 
   const commit = () => {
     if (draft === null) return;
@@ -989,7 +1181,18 @@ const CurvatureInput = ({ line }: { line: LineVM }) => {
   };
 
   return (
-    <CurvRow>
+    <CurvRow
+      onMouseDown={() => setArmed(true)}
+      onMouseLeave={() => setArmed(false)}
+      onWheel={(e: ReactWheelEvent<HTMLDivElement>) => {
+        if (!armed || e.deltaY === 0) return;
+        e.stopPropagation();
+        e.preventDefault();
+        setDraft(null);
+        const mag = e.shiftKey ? 10 : e.ctrlKey ? 5 : 1;
+        cmdSetLineCurvature(line.lineIndex, Math.max(0, Math.min(100, line.curv + (e.deltaY < 0 ? mag : -mag))));
+      }}
+    >
       <Tooltip content={t("line.curvature.tooltip")}>
         <CurvLabel>{t("line.curvature")}</CurvLabel>
       </Tooltip>

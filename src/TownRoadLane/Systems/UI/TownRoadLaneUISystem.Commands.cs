@@ -1,3 +1,4 @@
+using TownRoadLane.Systems.Emission;
 using System;
 using System.Collections.Generic;
 using Unity.Entities;
@@ -88,6 +89,7 @@ namespace TownRoadLane.Systems.UI
 
             int s = MarkingSegment.FindIndex(segs, lineIndex, segmentIndexPerLine);
             if (s < 0) { log.Warn($"ToggleSegment: line#{lineIndex} seg#{segmentIndexPerLine} not found"); return; }
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.ToggleSegment);
             var seg = segs[s];
             seg.visible = !seg.visible;
             segs[s] = seg;
@@ -103,6 +105,7 @@ namespace TownRoadLane.Systems.UI
 
             int s = MarkingSegment.FindIndex(segs, lineIndex, segmentIndexPerLine);
             if (s < 0) { log.Warn($"SetSegmentStyle: line#{lineIndex} seg#{segmentIndexPerLine} not found"); return; }
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetSegmentStyle);
             var seg = segs[s];
             seg.style = style;
             segs[s] = seg;
@@ -115,6 +118,7 @@ namespace TownRoadLane.Systems.UI
             if (!TryGetSelectedBuffer<MarkingLine>("SetLineStyle", out var node, out var lines)
                 || !IsInRange(lines, lineIndex)) return;
 
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetLineStyle);
             var ln = lines[lineIndex];
             ln.style = style;
             lines[lineIndex] = ln;
@@ -147,6 +151,7 @@ namespace TownRoadLane.Systems.UI
             if (!TryGetSelectedBuffer<MarkingLine>("SetLineCurvature", out var node, out var lines)
                 || !IsInRange(lines, lineIndex)) return;
 
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetLineCurvature, lineIndex);
             var ln = lines[lineIndex];
             ln.curvature = math.saturate(percent / 100f) * MarkingCurveBuilder.kMaxPullFactor;
             lines[lineIndex] = ln;
@@ -161,6 +166,7 @@ namespace TownRoadLane.Systems.UI
         private void OnToggleVanillaMarkings()
         {
             if (!TryGetSelectedNode("ToggleVanillaMarkings", out var node)) return;
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.ToggleVanillaMarkings);
 
             bool hidden = EntityManager.HasComponent<MarkingOverride>(node)
                 && EntityManager.GetComponentData<MarkingOverride>(node).HideAll;
@@ -185,6 +191,7 @@ namespace TownRoadLane.Systems.UI
             if (!TryGetSelectedBuffer<MarkingLine>("DeleteLine", out var node, out var lines)
                 || !IsInRange(lines, lineIndex)) return;
 
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.DeleteLine);
             lines.RemoveAt(lineIndex);
             // Reindex rather than rebuild, so the other lines keep their segment overrides and
             // area anchors follow the shifted indices.
@@ -268,10 +275,61 @@ namespace TownRoadLane.Systems.UI
             if (!TryGetSelectedBuffer<MarkingArea>("SetAreaStyle", out var node, out var areas)
                 || !IsInRange(areas, areaIndex)) return;
 
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetAreaStyle);
             var area = areas[areaIndex];
             area.styleId = styleId;
             areas[areaIndex] = area;
             log.Debug($"UI: set area#{areaIndex} style → {styleId} on node#{node.Index}");
+        }
+
+        /// <summary>Bar thickness and gap in centimetres, angle in degrees; 0 puts a value back
+        /// to the style's default. Emission redraws the bars when the buffer changes.</summary>
+        private void OnSetAreaPattern(int areaIndex, int thicknessCm, int spacingCm, int angleDeg)
+        {
+            if (!TryGetSelectedBuffer<MarkingArea>("SetAreaPattern", out var node, out var areas)
+                || !IsInRange(areas, areaIndex)) return;
+
+            var area = areas[areaIndex];
+            float thickness = thicknessCm <= 0 ? 0f : math.clamp(thicknessCm, 5, 300) / 100f;
+            float spacing = spacingCm <= 0 ? 0f : math.clamp(spacingCm, 5, 500) / 100f;
+            float angle = angleDeg <= 0 ? 0f : math.clamp(angleDeg, 1, 90);
+            // The three steppers share this command. The undo key names the one that moved, so
+            // repeated presses of one stepper are a single step and another stepper starts a new one.
+            int field = thickness != area.thickness ? 0 : spacing != area.spacing ? 1 : 2;
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetAreaPattern, areaIndex * 4 + field);
+            area.thickness = thickness;
+            area.spacing = spacing;
+            area.angle = angle;
+            areas[areaIndex] = area;
+            log.Debug($"UI: set area#{areaIndex} pattern → {area.thickness} m / {area.spacing} m / {area.angle}° on node#{node.Index}");
+        }
+
+        /// <summary>Paint opacity in percent, in steps of 20; 0 or 100 means fully opaque.</summary>
+        private void OnSetAreaOpacity(int areaIndex, int percent)
+        {
+            if (!TryGetSelectedBuffer<MarkingArea>("SetAreaOpacity", out var node, out var areas)
+                || !IsInRange(areas, areaIndex)) return;
+
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetAreaOpacity, areaIndex);
+            var area = areas[areaIndex];
+            area.opacity = percent <= 0 || percent >= 100 ? 0f : math.clamp(percent, 20, 100) / 100f;
+            areas[areaIndex] = area;
+            log.Debug($"UI: set area#{areaIndex} opacity → {percent}% on node#{node.Index}");
+        }
+
+        /// <summary>Turns a chevron fill's pointing direction, 0..359 degrees; 0 is automatic.</summary>
+        private void OnSetAreaRotation(int areaIndex, int degrees)
+        {
+            if (!TryGetSelectedBuffer<MarkingArea>("SetAreaRotation", out var node, out var areas)
+                || !IsInRange(areas, areaIndex)) return;
+
+            // Same edit kind as opacity so quick repeated steps merge; the offset keeps the two
+            // fields from merging with each other.
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetAreaOpacity, areaIndex + 100000);
+            var area = areas[areaIndex];
+            area.rotation = ((degrees % 360) + 360) % 360;
+            areas[areaIndex] = area;
+            log.Debug($"UI: set area#{areaIndex} rotation → {area.rotation}° on node#{node.Index}");
         }
 
         /// <summary>Pieces keep their own visibility flags, so hiding and showing an area again
@@ -281,6 +339,7 @@ namespace TownRoadLane.Systems.UI
             if (!TryGetSelectedBuffer<MarkingArea>("ToggleAreaVisible", out var node, out var areas)
                 || !IsInRange(areas, areaIndex)) return;
 
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.ToggleAreaVisible);
             var area = areas[areaIndex];
             area.visible = !area.visible;
             areas[areaIndex] = area;
@@ -294,6 +353,7 @@ namespace TownRoadLane.Systems.UI
             if (!TryGetSelectedBuffer<MarkingArea>("DeleteArea", out var node, out var areas)
                 || !IsInRange(areas, areaIndex)) return;
 
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.DeleteArea);
             var removed = areas[areaIndex];
             if (EntityManager.HasBuffer<MarkingAreaVertex>(node) && removed.vertexCount > 0)
             {
@@ -321,6 +381,18 @@ namespace TownRoadLane.Systems.UI
             log.Debug($"UI: deleted area#{areaIndex} on node#{node.Index} ({areas.Length} remaining)");
         }
 
+        // Undo / redo buttons, the panel counterparts of the Ctrl+Z / Ctrl+Y hotkeys. The tool
+        // owns the logic; hover indices are dropped in RebuildBindings when its HistoryTick moves.
+        private void OnUndo()
+        {
+            _tool.Undo();
+        }
+
+        private void OnRedo()
+        {
+            _tool.Redo();
+        }
+
         /// <summary>Removes every line, segment, area and the vanilla override from the selected
         /// node, restoring the stock markings. Buffers are cleared rather than removed: emission
         /// then sees empty sets and despawns all the mod's lanes and Area entities, and
@@ -328,6 +400,7 @@ namespace TownRoadLane.Systems.UI
         private void OnResetNode()
         {
             if (!TryGetSelectedNode("ResetNode", out var node)) return;
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.ResetNode);
 
             if (EntityManager.HasBuffer<MarkingLine>(node))
                 EntityManager.GetBuffer<MarkingLine>(node).Clear();

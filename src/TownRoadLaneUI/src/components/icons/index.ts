@@ -8,3 +8,5 @@ export { Trash } from "./Trash";
 export { Cycle } from "./Cycle";
 export { Plus } from "./Plus";
 export { Road } from "./Road";
+export { Undo, Redo } from "./UndoRedo";
+export { LineMark, AreaMark } from "./Marks";

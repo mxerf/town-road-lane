@@ -1,12 +1,83 @@
-﻿<Publish>
+<Publish>
 	<!--Id must be set in order to update existed mod. it is not required for publishing mod for the first time-->
-	<ModId Value="150863" />
+	<!-- Empty until Reforged is published for the first time. 150863 is the original Town Road Lane by mxerf: never publish to that id. -->
+	<ModId Value="" />
 	<!--Name of the mod to display to players-->
-	<DisplayName Value="Town Road Lane — Road Markings" />
+	<DisplayName Value="Town Road Lane - Reforged" />
 	<!--Short description of the mod-->
-	<ShortDescription Value="Road-marking editor: draw lines and area fills on any intersection, plus automatic edge and parking markings for town roads" />
+	<ShortDescription Value="Town Road Lane by mxerf, updated for 1.7: lines, fills and chevrons on junctions and roundabouts. No other mods required." />
 	<!--Long description of the mod. Single line or multi line. Supports minimal markdown subset-->
 	<LongDescription>
+# Town Road Lane - Reforged
+
+**This mod is not my original work.** Town Road Lane was created by **mxerf**, and all credit for the mod and its design goes to them. I am only maintaining an updated fork: Reforged brings the mod to Cities: Skylines II 1.7 and adds features on top.
+
+Original mod by mxerf: https://github.com/mxerf/town-road-lane
+
+Licensed GPL-3.0, like the original. Please report problems with Reforged on this page, not to mxerf.
+
+## What's new in Reforged
+- **Everything you know and love about the original TRL!**
+- **Made for game version 1.7+.**
+- **Roundabout support.** Anchor dots sit on the ring's lane lines, lines follow the ring, entries and exits bend the way the game's own lanes do, and area edges follow the ring.
+- **Chevron and crosshatch fills**, drawn as real bars and clipped to the area you outline.
+- **Pattern controls** on every patterned fill: thickness, spacing, angle, rotation and paint opacity.
+- **Undo and redo** with Ctrl+Z and Ctrl+Y, 50 steps per junction.
+- **Straight lines made easy.** A line straight across the lanes starts straight, and 0% curvature is a true straight line.
+- **New panel**: purple theme, Lines and Areas side tabs, mouse-wheel value changes, and a reset button that asks first.
+- **No other mods required.** The G87 asset packs the original used are no longer needed or used.
+
+## Switching from the original Town Road Lane
+- **Disable or unsubscribe from the original first.** Both mods use the same internal name, so they cannot run together.
+- **Your markings should carry over.** Reforged keeps the original's internal name and reads its save data, so cities saved with the original load with their lines and fills. Back up your save before switching.
+- **The switch is one-way.** A city saved with Reforged may lose area fills if you go back to the original.
+- **Lines drawn with a G87 style stay in place** and are drawn with the game's standard line of the same colour.
+
+## Limitations specific to Reforged
+- **Road wear draws over fills.** Tyre wear and dirt on the road surface show on top of area fills.
+- **Opacity applies to patterned fills only**, not to lines or to solid fills such as concrete and grass. It moves in 20% steps.
+
+---
+
+# Town Road Lane - Reforged (русский)
+
+**Этот мод — не моя оригинальная работа.** Town Road Lane создал **mxerf**, и вся заслуга за мод и его идею принадлежит ему. Я лишь поддерживаю обновлённый форк: Reforged переносит мод на Cities: Skylines II 1.7 и добавляет новые возможности.
+
+Оригинальный мод от mxerf: https://github.com/mxerf/town-road-lane
+
+Лицензия GPL-3.0, как у оригинала. О проблемах Reforged пишите на этой странице, а не mxerf.
+
+## Что нового в Reforged
+- **Всё, что вы знаете и любите в оригинальном TRL!**
+- **Сделан для версии игры 1.7+.**
+- **Поддержка кольцевых развязок.** Точки-якоря стоят на линиях полос кольца, линии идут вдоль кольца, въезды и съезды изгибаются как игровые полосы, рёбра областей повторяют кольцо.
+- **Шевроны и сетка**: рисуются настоящими полосами и обрезаются по обведённой области.
+- **Настройки узора** для каждой узорной заливки: толщина, шаг, угол, поворот и непрозрачность краски.
+- **Отмена и повтор**: Ctrl+Z и Ctrl+Y, 50 шагов на перекрёсток.
+- **Прямые линии без усилий.** Линия поперёк полос сразу рисуется прямой, а кривизна 0% даёт ровную прямую.
+- **Новая панель**: фиолетовая тема, боковые вкладки «Линии» и «Области», изменение значений колесом мыши, кнопка сброса с подтверждением.
+- **Другие моды не нужны.** Паки ассетов G87, которые использовал оригинал, больше не нужны и не используются.
+
+## Переход с оригинального Town Road Lane
+- **Сначала отключите оригинал или отпишитесь от него.** У обоих модов одно внутреннее имя, вместе они работать не могут.
+- **Разметка должна сохраниться.** Reforged сохраняет внутреннее имя оригинала и читает его данные, поэтому города, сохранённые с оригиналом, загружаются с линиями и заливками. Перед переходом сделайте копию сохранения.
+- **Переход односторонний.** Город, сохранённый с Reforged, при возврате к оригиналу может потерять заливки областей.
+- **Линии со стилем G87 остаются на месте** и рисуются стандартной линией игры того же цвета.
+
+## Ограничения именно Reforged
+- **Износ дороги рисуется поверх заливок.** Следы шин и грязь видны поверх заливок областей.
+- **Непрозрачность работает только для узорных заливок**, но не для линий и не для сплошных заливок вроде бетона и травы. Шаг — 20%.
+
+---
+
+# Original description by mxerf
+
+**Direct copy.** Everything below is copied unchanged from the description in mxerf's original repository (https://github.com/mxerf/town-road-lane) at v2.5.0, the version Reforged started from. It describes the ORIGINAL mod. Where it mentions the G87 packs, that no longer applies: Reforged does not use them.
+
+**Прямая копия.** Всё, что ниже, без изменений скопировано из описания в оригинальном репозитории mxerf, версия 2.5.0. Текст описывает ОРИГИНАЛЬНЫЙ мод; упоминания паков G87 к Reforged больше не относятся.
+
+---
+
 # Town Road Lane — Road Markings
 
 A road-marking editor for intersections plus automatic lane markings for ordinary town roads.
@@ -72,10 +143,18 @@ The G87 marking packs and the [G87] Vanilla Curb pack ship as dependencies and i
 Паки разметки G87 и пак «[G87] Vanilla Curb» подключены как зависимости и ставятся автоматически — они дают стили линий, заливки и текстуру бордюра. Спасибо G87 за ассеты!
 	</LongDescription>
 	<!--Thumbnail-->
-	<Thumbnail Value="Properties/Thumbnail.jpg" />
+	<Thumbnail Value="Properties/Thumbnail_reforged.jpg" />
 	<!--Screenshot, can be set multiple times-->
 	<!-- Screenshot filenames carry a content hash: the PDX CDN caches by name, so re-publishing
 	     under a reused name can serve the stale image. New content = new name, always fresh. -->
+	<!-- Reforged screenshots first, then the screenshots of the original mod by mxerf. -->
+	<Screenshot Value="Properties/Screenshots/Reforged_new_features.jpg" />
+	<Screenshot Value="Properties/Screenshots/Reforged_roundabout_compare.jpg" />
+	<Screenshot Value="Properties/Screenshots/Reforged_new_ui.jpg" />
+	<Screenshot Value="Properties/Screenshots/Reforged_area_controls.jpg" />
+	<Screenshot Value="Properties/Screenshots/Reforged_chevrons.jpg" />
+	<Screenshot Value="Properties/Screenshots/Reforged_concrete.jpg" />
+	<Screenshot Value="Properties/Screenshots/Reforged_ribbon_icon.jpg" />
 	<Screenshot Value="Properties/Screenshots/TRL_2ecbc8fe.jpg" />
 	<Screenshot Value="Properties/Screenshots/TRL_9c1107eb.jpg" />
 	<Screenshot Value="Properties/Screenshots/TRL_9f56d721.jpg" />
@@ -87,39 +166,38 @@ The G87 marking packs and the [G87] Vanilla Curb pack ship as dependencies and i
 	<!--Tag, can be set multiple times-->
 	<Tag Value="Code Mod" />
 	<!--Link to the forum post where the mod can be discussed-->
-	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/town-road-lane-road-markings-draw-your-own-lines-area-fills-on-any-intersection.1935028/" />
+	
 	<!--Version of the mod-->
-	<ModVersion Value="2.5.0" />
+	<ModVersion Value="1.0.0" />
 	<!--Recommended version of the base game to use the mod-->
-	<GameVersion Value="1.6.*" />
-	<!--Dependency for the mod, can be set multiple times.
-	    The G87 packs supply the render prefabs our styles reference:
-	    97828 = [G87] Road Markings (includes UK Set)  - line styles, junction box, bike/bus fills
-	    98624 = [G87] Road Markings: Stripes and Chevrons - stripe area fills
-	    99062 = [G87] Vanilla Curb - the Curb line style's netlane mesh (<1 MB)
-	    The mod degrades gracefully without them (vanilla/concrete fallbacks), but the styles
-	    need them, so they ship as hard deps for install-and-it-works.-->
-	<Dependency Id="97828" />
-	<Dependency Id="98624" />
-	<Dependency Id="99062" />
+	<GameVersion Value="1.7.*" />
+	<!--Dependency for the mod, can be set multiple times. Reforged has none: it uses its own textures and the game's own lines.-->
+	
+	
+	
 	<!--Required DLC, can be set multiple times. Supported values are "Landmark Buildings", "San Fransisco Set", "Beach Properties", "Urban Promenades", "Modern Architecture"-->
 	<RequiredDLC Value="" />
 	<!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
 	<ChangeLog>
-# 2.5.0 — performance and cleanup
+# 1.0.0 — first release of Reforged
+
+Based on Town Road Lane 2.5.0 by mxerf.
+
+New:
+- Works with Cities: Skylines II 1.7.
+- Roundabout support: dots on the ring, lines and area edges that follow it.
+- Chevron fills (white and yellow) and a crosshatch fill, drawn as real bars.
+- Pattern controls per fill: thickness, spacing, angle, rotation, opacity.
+- Undo and redo (Ctrl+Z / Ctrl+Y).
+- Lines straight across the lanes start straight; 0% curvature is a true straight line.
+- New purple panel with side tabs, mouse-wheel value changes, and a reset button that asks first.
 
 Changed:
-- Less work every frame. The mod used to re-check every marking in the city on every frame, even when nothing changed. Lines, areas and fills are now only rebuilt when something actually changed, which matters most in large cities with lots of markings.
-- Quieter log. Tool clicks, panel actions and rebuilds are no longer written to the log by default. For a detailed log in bug reports, add "VerboseLogging": true to TownRoadLane.coc and restart the game.
-
-Fixed:
-- Deleting a line from the panel left the confirmation armed, so the next line in the list could be deleted with a single click.
-- The tool overlay now waits for the game's overlay renderer before drawing.
-
-Under the hood: the source code on GitHub has been reorganized and cleaned up, with automatic code checks on every change. Existing cities load as before, with all their markings, fills and settings.
+- No other mods required. The G87 packs are no longer used; lines drawn with G87 styles are kept and drawn with the game's standard lines.
+- New concrete and paint textures made for this mod.
 	</ChangeLog>
 	<!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
-	<ExternalLink Type="github" Url="https://github.com/mxerf/town-road-lane" />
+	<ExternalLink Type="github" Url="https://github.com/Azzadeltta/town-road-lane-v2" />
 	<!--Supported values Public, Private, Unlisted-->
 	<AccessLevel Value="Public" />
 </Publish>
