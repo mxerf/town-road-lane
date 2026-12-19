@@ -104,8 +104,8 @@ The build compiles the C# systems, bundles the React UI via webpack, and deploys
 
 ## Credits
 
-- Co-author: **Azzadeltta** — roundabouts, adjustable pattern fills, undo/redo, the reworked panel and the game 1.7.0f1 fixes, from the Town Road Lane - Reforged fork.
-- Contributors: **CrNet0** — Brazilian Portuguese translation, fewer repeated log warnings; **Beicxxxx** — Simplified Chinese translation.
+- Co-author: **[Azzadeltta](https://github.com/Azzadeltta)** — roundabouts, adjustable pattern fills, undo/redo, the reworked panel and the game 1.7.0f1 fixes, from the [Town Road Lane - Reforged](https://github.com/Azzadeltta/town-road-lane-v2) fork.
+- Contributors: **[CrNet0](https://github.com/CrNet0)** — Brazilian Portuguese translation, fewer repeated log warnings; **[Beicxxxx](https://github.com/Beicxxxx)** — Simplified Chinese translation.
 - **G87** — the marking prefab packs this mod builds its styles on.
 - **TrafficToolEssentials** (ZessonsDE) — the UI build pipeline and several cohtml UI patterns are modelled on it.
 - Author: **mxerf**
