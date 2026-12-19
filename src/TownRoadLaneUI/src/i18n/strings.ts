@@ -324,7 +324,9 @@ const ptBR: LocaleDict = {
   "panel.appTitle":           "Marcações viárias",
   "panel.title":              "Nó #{n}",
   "panel.close.tooltip":      "Fechar a ferramenta de marcação",
-  "panel.hint.selectNode":    "Clique num cruzamento no mapa para editar as marcações.",
+  "panel.undo.tooltip":       "Desfazer (Ctrl+Z)",
+  "panel.redo.tooltip":       "Refazer (Ctrl+Y)",
+  "panel.hint.selectNode":    "Clique em um cruzamento no mapa para editar as marcações.",
   "panel.error.title":        "Erro do painel",
   "panel.error.retry":        "Tentar de novo",
 
@@ -351,16 +353,19 @@ const ptBR: LocaleDict = {
   "area.draft.hint.undo":     "Botão direito — remover o último ponto",
   "area.draft.hint.close":    "Clique de novo no primeiro ponto para fechar (precisa de 3 ou mais)",
   "area.draft.cancel":        "Cancelar área",
+  "area.draft.start":         "Desenhar uma nova área",
 
   // Next-object style pickers
   "next.lineStyle":           "Estilo da nova linha",
   "next.lineStyle.tooltip":   "Estilo da PRÓXIMA linha que você desenhar (a tecla Y percorre a lista)",
   "next.areaStyle":           "Preenchimento da nova área",
-  "next.areaStyle.tooltip":   "Preenchimento da PRÓXIMA área fechada (a tecla U percorre a lista). O asfalto precisa do mod separado \"G87 Vanilla Asphalt Pavement\" (G87 VA); preenchimentos ausentes caem para concreto. A estrela fixa os favoritos no topo.",
+  "next.areaStyle.tooltip":   "Preenchimento da PRÓXIMA área fechada (a tecla U percorre a lista). O asfalto precisa do mod separado \"G87 Vanilla Asphalt Pavement\" (G87 VA); preenchimentos ausentes são substituídos por concreto. A estrela fixa os favoritos no topo.",
 
   // Sections
   "section.lines":            "Linhas",
   "section.areas":            "Áreas",
+  "list.lines.empty":         "Ainda não há linhas neste cruzamento. Clique em dois pontos para desenhar uma.",
+  "list.areas.empty":         "Ainda não há áreas neste cruzamento.",
 
   // Area rows
   "area.title":               "Área #{n}",
@@ -370,6 +375,17 @@ const ptBR: LocaleDict = {
   "area.show.tooltip":        "Mostrar área",
   "area.delete":              "Excluir área",
   "area.style":               "Estilo do preenchimento",
+  "area.pattern.thickness":   "Espessura",
+  "area.pattern.thickness.tooltip": "Largura de cada barra pintada. Passo 5 · Shift: 20 · Ctrl: 1",
+  "area.pattern.spacing":     "Espaçamento",
+  "area.pattern.spacing.tooltip": "Distância entre duas barras. Passo 5 · Shift: 20 · Ctrl: 1",
+  "area.pattern.angle":       "Ângulo",
+  "area.pattern.angle.tooltip": "Hachuras: ângulo em relação à borda mais longa. Chevrons: quão fechado é o V.",
+  "area.pattern.opacity":     "Opacidade",
+  "area.pattern.opacity.tooltip": "Quão sólida é a tinta, em passos de 20%. Valores menores parecem desgastados.",
+  "area.pattern.rotation":    "Rotação",
+  "area.pattern.rotation.tooltip": "Gira o padrão inteiro: para onde apontam os chevrons ou a direção das hachuras. 0 = automático. Passo 15 · Shift: 60 · Ctrl: 1",
+  "area.pattern.reset":       "Redefinir o padrão do preenchimento",
 
   // Area fill styles (indexes match the C# kStyleSurfaceNames)
   "areaStyle.0":              "Concreto",
@@ -387,9 +403,18 @@ const ptBR: LocaleDict = {
   "areaStyle.20":             "Ladrilho 1",
   "areaStyle.21":             "Ladrilho 2",
   "areaStyle.22":             "Ladrilho 3",
+  "areaStyle.23":             "Chevrons brancos",
+  "areaStyle.24":             "Chevrons amarelos",
+  "areaStyle.25":             "Caixa de cruzamento, ajustável",
+  "areaStyle.26":             "Hachura branca, ajustável",
+  "areaStyle.27":             "Hachura branca, esparsa, ajustável",
+  "areaStyle.28":             "Hachura amarela, ajustável",
 
   // Full node reset
   "node.reset":               "Redefinir todas as marcações",
+  "node.reset.short":         "Redefinir",
+  "node.reset.confirm":       "Confirmar",
+  "node.reset.ask":           "Redefinir todas as marcações aqui?",
   "node.reset.tooltip":       "Apaga todas as linhas e áreas deste nó e devolve as marcações do jogo.",
 
   // Hotkey hints footer

@@ -27,7 +27,7 @@ namespace TownRoadLane.Localization
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.EdgeLineStyle)), "Estilo da linha de bordo" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.EdgeLineStyle)),
-                    "Malha usada só na linha de bordo automática — as linhas desenhadas com a ferramenta de marcação mantêm o próprio estilo. As opções \"G87\" exigem o mod [G87] Road Markings; sem ele, usa-se o estilo original do jogo. As alterações passam a valer depois de reiniciar o jogo." },
+                    "Malha usada só na linha de bordo automática — as linhas desenhadas com a ferramenta de marcação mantêm o próprio estilo. As opções \"G87\" exigem o mod [G87] Road Markings; sem ele, é usado o estilo original do jogo. As alterações passam a valer depois de reiniciar o jogo." },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.YellowLeftLineEnabled)), "Linha de bordo amarela à esquerda (EUA)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.YellowLeftLineEnabled)),
@@ -55,7 +55,7 @@ namespace TownRoadLane.Localization
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.SegmentMinCrossingAngleDeg)), "Ângulo mínimo de cruzamento (°)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.SegmentMinCrossingAngleDeg)),
-                    "Duas linhas que se encontram num ângulo menor que este contam como um roçar, não como um cruzamento — sem divisão. Em 0° qualquer toque divide, e linhas quase paralelas podem gerar um aglomerado de microssegmentos. Padrão: 8°. Vale para um cruzamento na próxima edição das linhas dele, e para a cidade inteira ao recarregar o save." },
+                    "Duas linhas que se encontram em um ângulo menor que este contam como um roçar, não como um cruzamento — sem divisão. Em 0° qualquer toque divide, e linhas quase paralelas podem gerar um aglomerado de microssegmentos. Padrão: 8°. Vale para um cruzamento na próxima edição das linhas dele, e para a cidade inteira ao recarregar o save." },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.SegmentHitClusterM)), "Raio de agrupamento dos cruzamentos (m)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.SegmentHitClusterM)),
@@ -79,7 +79,15 @@ namespace TownRoadLane.Localization
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.CycleAreaStyleBinding)), "Trocar estilo da área (atalho)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.CycleAreaStyleBinding)),
-                    "Com a ferramenta ativa, percorre o preenchimento da PRÓXIMA área fechada (Concreto → Caixa de cruzamento → Hachura branca → Hachura amarela → Ciclovia verde → Faixa de ônibus vermelha → volta ao início). Padrão: U. Estilos G87 caem para Concreto quando o G87 não está instalado." },
+                    "Com a ferramenta ativa, percorre o preenchimento da PRÓXIMA área fechada (Concreto → Caixa de cruzamento → Hachura branca → Hachura amarela → Ciclovia verde → Faixa de ônibus vermelha → volta ao início). Padrão: U. Estilos G87 são substituídos por Concreto quando o G87 não está instalado." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.UndoMarkingBinding)), "Desfazer edição de marcação (atalho)" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.UndoMarkingBinding)),
+                    "Com a ferramenta ativa, desfaz a última alteração feita no cruzamento selecionado: uma linha desenhada ou removida, uma área fechada, uma mudança de estilo, curvatura ou padrão, uma exclusão ou uma redefinição. Durante o desenho de uma área, remove primeiro o último ponto colocado. Até 50 passos por cruzamento; o histórico não é salvo com a cidade. Padrão: Ctrl+Z." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)), "Refazer edição de marcação (atalho)" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)),
+                    "Com a ferramenta ativa, reaplica a alteração desfeita pela última ação de desfazer no cruzamento selecionado. Fazer uma nova alteração apaga os passos de refazer. Padrão: Ctrl+Y." },
 
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "Branca contínua" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "Branca contínua (larga)" },
