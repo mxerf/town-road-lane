@@ -95,65 +95,8 @@ namespace TownRoadLane.Systems.Topology
             RequireForUpdate(_nodesWithLines);
         }
 
-        // Lines on ring dots only make sense on a roundabout. Once the node has stopped being
-        // one, they can never resolve again, so they are removed. A road upgrade can take the
-        // roundabout away for a moment while the node is rebuilt, so a node has to be seen
-        // without it on several checks in a row (about a second) before anything is deleted.
-        private const int kRingSweepIntervalTicks = 20;
-        private const int kRingSweepStrikes = 3;
-        private int _ringSweepCountdown = kRingSweepIntervalTicks;
-        private readonly Dictionary<Entity, int> _ringSweepStrikes = new Dictionary<Entity, int>();
-
-        private void SweepRingLinesOffFormerRoundabouts()
-        {
-            if (--_ringSweepCountdown > 0) return;
-            _ringSweepCountdown = kRingSweepIntervalTicks;
-
-            using var nodes = _nodesWithLines.ToEntityArray(Allocator.Temp);
-            var stillSuspect = new HashSet<Entity>();
-            for (int n = 0; n < nodes.Length; n++)
-            {
-                Entity node = nodes[n];
-                if (EntityManager.HasComponent<Roundabout>(node)) continue;
-                var lines = EntityManager.GetBuffer<MarkingLine>(node, isReadOnly: true);
-                bool hasRingLine = false;
-                for (int i = 0; i < lines.Length && !hasRingLine; i++)
-                    hasRingLine = RingGeometry.IsRingGap(lines[i].sourceGapIndex) || RingGeometry.IsRingGap(lines[i].targetGapIndex);
-                if (!hasRingLine) continue;
-
-                _ringSweepStrikes.TryGetValue(node, out int strikes);
-                if (++strikes < kRingSweepStrikes)
-                {
-                    _ringSweepStrikes[node] = strikes;
-                    stillSuspect.Add(node);
-                    continue;
-                }
-
-                var writable = EntityManager.GetBuffer<MarkingLine>(node);
-                int removed = 0;
-                for (int i = writable.Length - 1; i >= 0; i--)
-                {
-                    if (!RingGeometry.IsRingGap(writable[i].sourceGapIndex) && !RingGeometry.IsRingGap(writable[i].targetGapIndex)) continue;
-                    writable.RemoveAt(i);
-                    OnLineRemoved(EntityManager, node, i);
-                    writable = EntityManager.GetBuffer<MarkingLine>(node);
-                    removed++;
-                }
-                EntityManager.MarkUpdated(node);
-                _retryPending = true;
-                log.Info($"MarkingTopologySystem: node #{node.Index} is no longer a roundabout, removed {removed} ring line(s)");
-            }
-
-            // A node that is a roundabout again, or gone, starts from zero next time.
-            var forget = new List<Entity>();
-            foreach (var pair in _ringSweepStrikes)
-                if (!stillSuspect.Contains(pair.Key)) forget.Add(pair.Key);
-            for (int i = 0; i < forget.Count; i++) _ringSweepStrikes.Remove(forget[i]);
-        }
-
         protected override void OnUpdate()
         {
-            SweepRingLinesOffFormerRoundabouts();
             // Change filters work per chunk and include writes by other systems since this one
             // last ran; its own writes don't count.
             if (!_retryPending && _changedLines.IsEmpty && _changedStates.IsEmpty && _nodesWithoutState.IsEmpty)
