@@ -75,7 +75,7 @@ namespace TownRoadLane.Localization
 
                 // Release note, shown once per version (WhatsNewSystem).
                 { Systems.UI.WhatsNewSystem.kTitleId, "Town Road Lane 2.6.0" },
-                { Systems.UI.WhatsNewSystem.kBodyId, "你好！抱歉这么久没有更新：一直没顾上这个模组，而这期间 1.7.0f1 补丁把它弄坏了一些地方。这次更新主要来自其他人的工作，下面说说谁做了什么。\n\n**Azzadeltta** 在 Town Road Lane - Reforged 分支中接手了这个模组，把它更新到 1.7.0f1 并做了大量扩展。这个版本几乎所有新内容都来自那里：\n- 在 1.7.0f1 上，区域填充重新绘制在道路磨损之上；\n- 环岛：环岛车道上的锚点，标线沿环岛绘制；\n- 可调图案填充（网状线、斜纹、人字纹），可调粗细、间距、角度、旋转和不透明度；\n- 撤销和重做：Ctrl+Z / Ctrl+Y；\n- 全新面板，带“线条”和“区域”标签页。\n\n非常感谢：没有这个分支，这次更新还要等很久。\n\n**CrNet0**：巴西葡萄牙语翻译，并且日志不再每帧刷警告。\n\n**Beicxxxx**：简体中文翻译。\n\n**我这边**：把这些整合到一起，并修复了 G87 样式在 1.7.0f1 上的问题。一个请求：启动游戏后，请在主菜单等几秒，让 G87 资源包加载完成，否则在下次重启前 G87 线会显示为普通线。\n\n也感谢所有提交 pull request 和报告 bug 的朋友！" },
+                { Systems.UI.WhatsNewSystem.kBodyId, "你好！模组已更新到 2.6.0 版本，完整支持 1.7.0f1 补丁。想为这么久没有更新说声抱歉：我并不总能抽出空闲时间。不过社区一直没闲着，以下是主要更新内容：\n\n- Azzadeltta。非常感谢他接手了模组的开发工作。从他的分支移植了：\n  - 区域填充重新绘制在道路磨损之上；\n  - 环岛：环岛车道上的锚点，标线沿环岛绘制；\n  - 可调图案填充（网状线、斜纹、人字纹）：粗细、间距、角度、旋转和不透明度；\n  - 撤销和重做：Ctrl+Z / Ctrl+Y；\n  - 全新面板，带“线条”和“区域”标签页。\n\n没有他的贡献，这次更新还要等很久。\n\nCrNet0 添加了巴西葡萄牙语翻译，还改进了日志。\nBeicxxxx 添加了简体中文翻译。\n\n我很快把这些整合到一起，恢复了 G87 支持，并完善了几项主要功能。\n\n一个请求：启动游戏后，请在主菜单等几秒，让 G87 资源包加载完成，否则在下次重启前它们的线会显示为普通线。\n\n感谢所有提交 pull request 和报告 bug 的朋友。祝游戏愉快！" },
 
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "白色实线" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "白色实线（粗）" },
