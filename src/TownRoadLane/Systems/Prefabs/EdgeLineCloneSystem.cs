@@ -176,22 +176,20 @@ namespace TownRoadLane.Systems.Prefabs
                 try { ApplyOrUpdate(); }
                 catch (Exception e) { log.Error(e, "EdgeLineCloneSystem failed"); }
                 if (_missingMeshes.Count > 0)
-                    LateMeshRetry.Start(_prefabSystem, _meshPrefabQuery, _missingMeshes, () =>
-                    {
-                        _missingMeshes.Clear();
-                        ApplyOrUpdate(toolStylesOnly: true);
-                    }, nameof(EdgeLineCloneSystem));
+                    LateMeshRetry.Start(_prefabSystem, _meshPrefabQuery, _missingMeshes,
+                        appeared => ApplyOrUpdate(onlyMeshes: appeared), nameof(EdgeLineCloneSystem));
             }
         }
 
         /// <summary>
         /// Creates or refreshes every clone in <see cref="kStyleRecipes"/>. Idempotent. With
-        /// <paramref name="toolStylesOnly"/> only the clones that host nothing are touched (the
-        /// late-mesh retry, see LateMeshRetry). Missing tool-style meshes are recorded in
-        /// <see cref="_missingMeshes"/>.
+        /// <paramref name="onlyMeshes"/> (the late-mesh retry, see LateMeshRetry) only the clones
+        /// that host nothing and use one of those meshes are touched. Missing tool-style meshes are
+        /// recorded in <see cref="_missingMeshes"/>.
         /// </summary>
-        public void ApplyOrUpdate(bool toolStylesOnly = false)
+        public void ApplyOrUpdate(HashSet<string> onlyMeshes = null)
         {
+            bool toolStylesOnly = onlyMeshes != null;
             // The mesh setting applies only to the hosted auto edge clones; tool styles always use
             // their recipe mesh.
             string edgeMeshName = Mod.Settings?.EdgeLineMeshName() ?? "White Solid Line Mesh";
@@ -255,7 +253,7 @@ namespace TownRoadLane.Systems.Prefabs
             foreach (var recipe in kStyleRecipes)
             {
                 bool hosted = recipe.hostOnCityLanes || recipe.hostYellowLeft;
-                if (toolStylesOnly && hosted) continue;
+                if (toolStylesOnly && (hosted || !onlyMeshes.Contains(recipe.fallbackMesh))) continue;
                 string wantedMesh = recipe.hostOnCityLanes ? edgeMeshName : recipe.fallbackMesh;
                 RenderPrefab mesh = LaneCloning.PickMesh(meshByName, wantedMesh, recipe.fallbackMesh, recipe.cloneName,
                                                          hosted ? null : _missingMeshes);

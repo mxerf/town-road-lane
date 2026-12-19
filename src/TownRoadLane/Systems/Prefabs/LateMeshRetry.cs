@@ -21,9 +21,11 @@ namespace TownRoadLane.Systems.Prefabs
     /// in <see cref="EdgeLineCloneSystem"/>).
     ///
     /// The check runs from <see cref="MainThreadDispatcher"/> every frame, because the clone
-    /// systems' own update phase does not tick in the main menu. It waits while the game boots
-    /// (State.Loading before the menu) and stops for good once a game or the editor starts, or a
-    /// load begins after the menu has been seen.
+    /// systems' own update phase does not tick in the main menu. It acts only in a ready main
+    /// menu (MainMenu + WorldReady): the menu itself loads with gameMode already MainMenu and
+    /// state Loading. It stops for good once a game or the editor starts, or a load begins after
+    /// a ready menu has been seen. Entering a city before the meshes arrive (or "Continue" from
+    /// the launcher, which skips the menu) leaves the fallback mesh for that session.
     /// </summary>
     internal sealed class LateMeshRetry
     {
@@ -32,12 +34,12 @@ namespace TownRoadLane.Systems.Prefabs
         private readonly PrefabSystem _prefabSystem;
         private readonly EntityQuery _meshPrefabQuery;
         private readonly ICollection<string> _missing;
-        private readonly Action _rerun;
+        private readonly Action<HashSet<string>> _rerun;
         private readonly string _who;
         private int _lastMeshCount = -1;
-        private bool _seenMenu;
+        private bool _seenReadyMenu;
 
-        private LateMeshRetry(PrefabSystem prefabSystem, EntityQuery meshPrefabQuery, ICollection<string> missing, Action rerun, string who)
+        private LateMeshRetry(PrefabSystem prefabSystem, EntityQuery meshPrefabQuery, ICollection<string> missing, Action<HashSet<string>> rerun, string who)
         {
             _prefabSystem = prefabSystem;
             _meshPrefabQuery = meshPrefabQuery;
@@ -47,9 +49,9 @@ namespace TownRoadLane.Systems.Prefabs
         }
 
         /// <summary>Starts watching for <paramref name="missing"/>. <paramref name="rerun"/>
-        /// refreshes the clones and refills <paramref name="missing"/> with what is still
-        /// absent.</summary>
-        public static void Start(PrefabSystem prefabSystem, EntityQuery meshPrefabQuery, ICollection<string> missing, Action rerun, string who)
+        /// refreshes only the clones whose mesh is among the names it is given; those names are
+        /// then dropped from <paramref name="missing"/>.</summary>
+        public static void Start(PrefabSystem prefabSystem, EntityQuery meshPrefabQuery, ICollection<string> missing, Action<HashSet<string>> rerun, string who)
         {
             var retry = new LateMeshRetry(prefabSystem, meshPrefabQuery, missing, rerun, who);
             log.Info($"{who}: waiting in the main menu for {missing.Count} late mesh(es): {string.Join(", ", missing)}");
@@ -63,24 +65,28 @@ namespace TownRoadLane.Systems.Prefabs
             var gm = GameManager.instance;
             if (gm == null) return false;
 
-            bool inMenu = gm.gameMode == GameMode.MainMenu;
-            if (inMenu) _seenMenu = true;
             bool loadStarted = (gm.gameMode & GameMode.GameOrEditor) != 0
-                || (_seenMenu && gm.state == GameManager.State.Loading);
+                || (_seenReadyMenu && gm.state == GameManager.State.Loading);
             if (loadStarted)
             {
-                log.Warn($"{_who}: a load started before these meshes appeared, the clones keep their fallback mesh this session: {string.Join(", ", _missing)}");
+                log.Warn($"{_who}: a load started (mode={gm.gameMode}, state={gm.state}, menuSeen={_seenReadyMenu}) before these meshes appeared; the clones keep their fallback mesh this session: {string.Join(", ", _missing)}");
                 return true;
             }
-            if (!inMenu || gm.state == GameManager.State.Loading) return false;
+            if (gm.gameMode != GameMode.MainMenu || gm.state != GameManager.State.WorldReady) return false;
+            _seenReadyMenu = true;
 
-            int count = _meshPrefabQuery.CalculateEntityCount();
-            if (count == _lastMeshCount) return false;
-            _lastMeshCount = count;
-            if (LaneCloning.ResolveMeshes(_prefabSystem, _meshPrefabQuery, _missing).Count == 0) return false;
+            try
+            {
+                int count = _meshPrefabQuery.CalculateEntityCount();
+                if (count == _lastMeshCount) return false;
+                _lastMeshCount = count;
+                var appeared = new HashSet<string>(LaneCloning.ResolveMeshes(_prefabSystem, _meshPrefabQuery, _missing).Keys);
+                if (appeared.Count == 0) return false;
 
-            log.Info($"{_who}: late meshes appeared ({string.Join(", ", _missing)} were missing), refreshing the tool-style clones");
-            try { _rerun(); }
+                log.Info($"{_who}: late meshes appeared, refreshing the tool-style clones that use them: {string.Join(", ", appeared)}");
+                _rerun(appeared);
+                foreach (var name in appeared) _missing.Remove(name);
+            }
             catch (Exception e)
             {
                 log.Error(e, $"{_who}: late-mesh refresh failed");
