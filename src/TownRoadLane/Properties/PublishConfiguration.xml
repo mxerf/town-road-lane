@@ -43,7 +43,11 @@ Ordinary city roads with 3 m lanes get proper edge lane markings — the same wa
 The G87 marking packs and the [G87] Vanilla Curb pack ship as dependencies and install automatically — they supply the line styles, area fills and the curb texture. Huge thanks to G87 for the assets!
 
 ## Credits
-Roundabouts, adjustable pattern fills, undo/redo, the reworked panel and the game 1.7.0f1 fixes come from **Azzadeltta** (Town Road Lane - Reforged). Translations: Brazilian Portuguese by **CrNet0**, Simplified Chinese by **Beicxxxx**.
+Co-author: **Azzadeltta** — roundabouts, adjustable pattern fills, undo/redo, the reworked panel and the game 1.7.0f1 fixes (Town Road Lane - Reforged fork).
+
+Contributors:
+- **CrNet0** — Brazilian Portuguese translation, fewer repeated log warnings.
+- **Beicxxxx** — Simplified Chinese translation.
 
 ---
 
@@ -83,7 +87,11 @@ Roundabouts, adjustable pattern fills, undo/redo, the reworked panel and the gam
 Паки разметки G87 и пак «[G87] Vanilla Curb» подключены как зависимости и ставятся автоматически — они дают стили линий, заливки и текстуру бордюра. Спасибо G87 за ассеты!
 
 ## Благодарности
-Кольцевые развязки, настраиваемые узорные заливки, отмена и повтор, обновлённая панель и исправления под игру 1.7.0f1 — работа **Azzadeltta** (Town Road Lane - Reforged). Переводы: бразильский португальский — **CrNet0**, упрощённый китайский — **Beicxxxx**.
+Соавтор: **Azzadeltta** — кольцевые развязки, настраиваемые узорные заливки, отмена и повтор, обновлённая панель и исправления под игру 1.7.0f1 (форк Town Road Lane - Reforged).
+
+Контрибьюторы:
+- **CrNet0** — перевод на бразильский португальский, меньше повторяющихся предупреждений в логе.
+- **Beicxxxx** — перевод на упрощённый китайский.
 	</LongDescription>
 	<!--Thumbnail-->
 	<Thumbnail Value="Properties/Thumbnail.jpg" />
