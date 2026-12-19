@@ -541,13 +541,7 @@ namespace TownRoadLane.Systems.Tool
             var values = (MarkingStyle[])System.Enum.GetValues(typeof(MarkingStyle));
             for (int i = 0; i < values.Length; i++)
             {
-                if (values[i] != current) continue;
-                // Retired styles stay loadable but are skipped by the cycle.
-                for (int step = 1; step <= values.Length; step++)
-                {
-                    var next = values[(i + step) % values.Length];
-                    if (!next.IsRetired()) return next;
-                }
+                if (values[i] == current) return values[(i + 1) % values.Length];
             }
             return MarkingStyle.Solid;
         }

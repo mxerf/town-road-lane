@@ -132,9 +132,9 @@ namespace TownRoadLane
 
         [SettingsUISection(kSection, kParkingGroup)]
         [SettingsUIDisableByCondition(typeof(TownRoadLaneSetting), nameof(IsParkingDisabled))]
-        // The G87 packs are optional, so the default is the vanilla dense dashed mesh: the same
-        // mesh ParkingLineCloneSystem falls back to when a G87 style is chosen without the pack.
-        public ParkingLineStyleEnum ParkingLineStyle { get; set; } = ParkingLineStyleEnum.WhiteDashedDense;
+        // G87 is a dependency of the mod, so the G87 dashed decal is the default. Without G87,
+        // ParkingLineCloneSystem falls back to the vanilla dense dashed mesh.
+        public ParkingLineStyleEnum ParkingLineStyle { get; set; } = ParkingLineStyleEnum.WhiteDashed_G87;
 
         [SettingsUISection(kSection, kParkingGroup)]
         [SettingsUIDisableByCondition(typeof(TownRoadLaneSetting), nameof(IsParkingDisabled))]
@@ -236,7 +236,7 @@ namespace TownRoadLane
             EdgeLineStyle = EdgeLineStyleEnum.WhiteSolid;
             YellowLeftLineEnabled = true;
             ParkingMarkingsEnabled = true;
-            ParkingLineStyle = ParkingLineStyleEnum.WhiteDashedDense;
+            ParkingLineStyle = ParkingLineStyleEnum.WhiteDashed_G87;
             ParkingEndStyle = ParkingEndStyleEnum.WhiteSolid;
             SegmentMinLengthM = MarkingTopologySystem.kDefaultMinSegmentLengthM;
             SegmentAnchorDeadZoneM = MarkingTopologySystem.kDefaultEndpointMarginM;
@@ -250,6 +250,10 @@ namespace TownRoadLane
 #endif
         }
 
+        // Common prefixes of G87 RenderPrefab names.
+        private const string kG87 = "G87 UK Road Markings RoadMarking G87 ";
+        private const string kG87Dec = "G87 UK Road Markings RoadMarkings G87 ";
+
         /// <summary>Resolves the chosen edge-line style to a render-prefab name (vanilla or G87).</summary>
         public string EdgeLineMeshName() => EdgeLineStyle switch
         {
@@ -257,9 +261,9 @@ namespace TownRoadLane
             EdgeLineStyleEnum.WhiteSolidThick => "White Solid Line Mesh - Thick",
             EdgeLineStyleEnum.WhiteDashed => "White Dashed Line Mesh",
             EdgeLineStyleEnum.YellowSolid => "Yellow Solid Line Mesh",
-            EdgeLineStyleEnum.WhiteSolid_G87 => "White Solid Line Mesh",
-            EdgeLineStyleEnum.WhiteDashed_G87 => "White Dashed Line Mesh",
-            EdgeLineStyleEnum.YellowSolid_G87 => "Yellow Solid Line Mesh",
+            EdgeLineStyleEnum.WhiteSolid_G87 => kG87 + "UK Carriageway Line White NetLaneDecal_RenderPrefab",
+            EdgeLineStyleEnum.WhiteDashed_G87 => kG87 + "UK Carriageway Line White Dashed NetLaneDecal_RenderPrefab",
+            EdgeLineStyleEnum.YellowSolid_G87 => kG87 + "UK Carriageway Line Yellow NetLaneDecal_RenderPrefab",
             _ => "White Solid Line Mesh",
         };
 
@@ -271,12 +275,12 @@ namespace TownRoadLane
             ParkingLineStyleEnum.WhiteSolid => "White Solid Line Mesh",
             ParkingLineStyleEnum.YellowDashed => "Yellow Dashed Line Mesh - Long",
             ParkingLineStyleEnum.YellowSolid => "Yellow Solid Line Mesh",
-            ParkingLineStyleEnum.WhiteSolid_G87 => "White Solid Line Mesh",
-            ParkingLineStyleEnum.WhiteDashed_G87 => "White Dashed Line Mesh - Dense",
-            ParkingLineStyleEnum.YellowSolid_G87 => "Yellow Solid Line Mesh",
-            ParkingLineStyleEnum.YellowDashed_G87 => "Yellow Dashed Line Mesh - Long",
-            ParkingLineStyleEnum.BlueSolid_G87 => "White Solid Line Mesh",
-            ParkingLineStyleEnum.BlueDashed_G87 => "White Dashed Line Mesh - Dense",
+            ParkingLineStyleEnum.WhiteSolid_G87 => kG87 + "UK Carriageway Line White NetLaneDecal_RenderPrefab",
+            ParkingLineStyleEnum.WhiteDashed_G87 => kG87 + "UK Carriageway Line White Dashed NetLaneDecal_RenderPrefab",
+            ParkingLineStyleEnum.YellowSolid_G87 => kG87 + "UK Carriageway Line Yellow NetLaneDecal_RenderPrefab",
+            ParkingLineStyleEnum.YellowDashed_G87 => kG87 + "UK Carriageway Line Yellow Dashed NetLaneDecal_RenderPrefab",
+            ParkingLineStyleEnum.BlueSolid_G87 => kG87 + "RM Line Blue NetLaneDecal_RenderPrefab",
+            ParkingLineStyleEnum.BlueDashed_G87 => kG87 + "RM Line Blue Dashed NetLaneDecal_RenderPrefab",
             _ => "White Dashed Line Mesh - Dense",
         };
 
@@ -286,14 +290,12 @@ namespace TownRoadLane
             ParkingEndStyleEnum.None => null,
             ParkingEndStyleEnum.WhiteSolid => "White Solid Line Mesh",
             ParkingEndStyleEnum.WhiteSolidThick => "White Solid Line Mesh - Thick",
-            ParkingEndStyleEnum.WhiteTerminal_G87 => "White Solid Line Mesh - Thick",
-            ParkingEndStyleEnum.YellowTerminal_G87 => "Yellow Solid Line Mesh",
-            ParkingEndStyleEnum.BlueSolid_G87 => "White Solid Line Mesh - Thick",
+            ParkingEndStyleEnum.WhiteTerminal_G87 => kG87Dec + "UK Terminal Line White Decal_RenderPrefab",
+            ParkingEndStyleEnum.YellowTerminal_G87 => kG87Dec + "UK Terminal Line Yellow Decal_RenderPrefab",
+            ParkingEndStyleEnum.BlueSolid_G87 => kG87 + "RM Line Blue NetLaneDecal_RenderPrefab",
             _ => "White Solid Line Mesh",
         };
 
-        // The *_G87 members are retired: they used to select G87 pack meshes and now resolve to
-        // the nearest vanilla mesh. They stay in the enums because saved settings name them.
         public enum EdgeLineStyleEnum
         {
             WhiteSolid,

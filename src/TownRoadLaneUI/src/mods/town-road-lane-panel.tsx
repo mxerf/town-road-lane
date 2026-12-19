@@ -40,7 +40,7 @@ import {
 import { registerSegmentAnchor, setAnchorExpanded, segKey, areaKey } from "../hooks/positionRegistry";
 import { useConfirm, useKeyedConfirm, Confirm } from "../hooks/useConfirm";
 import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark } from "../components/icons";
-import { LineStylePreview, AreaStylePreview } from "../components/stylePreviews";
+import { LineStylePreview, AreaStylePreview, isG87LineStyle } from "../components/stylePreviews";
 import { Dropdown, DropdownOption } from "../components/Dropdown";
 import { TooltipProvider, Tooltip } from "../components/Tooltip";
 import { useT } from "../i18n";
@@ -130,7 +130,7 @@ const PanelErrorFallback = ({ error, onRetry }: { error: Error; onRetry: () => v
 };
 
 // MarkingStyle values from C#, in dropdown order.
-const STYLE_VALUES = [0, 1, 5, 8, 4, 10, 11, 13, 12] as const;
+const STYLE_VALUES = [0, 1, 5, 8, 4, 10, 11, 13, 12, 2, 3, 6, 7, 9] as const;
 type StyleValue = typeof STYLE_VALUES[number];
 
 // STYLE_VALUES groups related looks for the dropdown (vanilla white, vanilla yellow, G87,
@@ -139,14 +139,14 @@ type StyleValue = typeof STYLE_VALUES[number];
 const STYLE_KEYS: Record<number, StringKey> = {
   0: "style.solid",
   1: "style.dashed",
-  2: "style.solid",          // 2, 3, 6, 7, 9: retired styles, shown as what they now draw
-  3: "style.dashed",
+  2: "style.g87Solid",
+  3: "style.g87Dashed",
   4: "style.doubleSolid",
   5: "style.dashedDense",
-  6: "style.yellowSolid",
-  7: "style.yellowDashed",
+  6: "style.g87Yellow",
+  7: "style.g87YellowDashed",
   8: "style.dashedLong",
-  9: "style.solid",
+  9: "style.curb",
   10: "style.yellowSolid",
   11: "style.yellowDashed",
   12: "style.yellowDoubleSolid",
@@ -857,7 +857,7 @@ const LineRow = ({
         <Tooltip content={styleLabel(t, line.style)}>
           <SwatchWrap>
             <LineStylePreview style={line.style} width={28} height={8} />
-            
+            {isG87LineStyle(line.style) && <G87Mark>G87</G87Mark>}
           </SwatchWrap>
         </Tooltip>
         <LineSegCount>
