@@ -60,6 +60,7 @@ namespace TownRoadLane
             Settings.RegisterKeyBindings();
             Settings.RegisterInOptionsUI();
             GameManager.instance.localizationManager.AddSource("en-US", new LocaleEN(Settings));
+            GameManager.instance.localizationManager.AddSource("zh-HANS", new LocaleZH(Settings));
             GameManager.instance.localizationManager.AddSource("ru-RU", new LocaleRU(Settings));
             GameManager.instance.localizationManager.AddSource("pt-BR", new LocalePTBR(Settings));
             AssetDatabase.global.LoadSettings(nameof(TownRoadLane), Settings, settingDefaults);
