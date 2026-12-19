@@ -42,6 +42,10 @@ namespace TownRoadLane.Systems.Prefabs
         private static int _fillOffset;   // ordinary fills
         private static int _topOffset;    // junction box: over the markings too
         private static bool _offsetsKnown;
+        // The scan repeats whenever the decal mesh count changes, which happens many times while
+        // asset packs import. Log only when the result changes, and the overlap warning once per
+        // session: repeated warnings get the mod flagged as noisy by Skyve.
+        private static bool _overlapWarned;
 
         /// <summary>Call regularly from the main thread. Cheap when nothing changed.</summary>
         public static void Apply(World world, PrefabSystem prefabSystem, EntityQuery decalMeshes)
@@ -137,13 +141,18 @@ namespace TownRoadLane.Systems.Prefabs
             // lane decals still win over a fill, so sharing the lowest marking's queue keeps
             // markings on top.
             int fill = underMax == int.MinValue ? 0 : underMax + 1;
-            if (overMin != int.MaxValue && fill > overMin)
+            if (overMin != int.MaxValue && fill > overMin && !_overlapWarned)
             {
+                _overlapWarned = true;
                 log.Warn($"[fill-order] wear decal '{underName}' (priority {underMax}) ranks above marking '{overMinName}' (priority {overMin}); fills are placed above the wear and will also cover markings of priority below {fill}");
             }
-            _fillOffset = Math.Max(fill, 0);
-            _topOffset = Math.Max(_fillOffset, overMax == int.MinValue ? _fillOffset : overMax + 1);
+            int fillOffset = Math.Max(fill, 0);
+            int topOffset = Math.Max(fillOffset, overMax == int.MinValue ? fillOffset : overMax + 1);
+            bool changed = !_offsetsKnown || fillOffset != _fillOffset || topOffset != _topOffset;
+            _fillOffset = fillOffset;
+            _topOffset = topOffset;
             _offsetsKnown = true;
+            if (!changed) return;
 
             var table = new System.Text.StringBuilder();
             foreach (var pair in byPriority) table.Append(' ').Append(pair.Key).Append("='").Append(pair.Value).Append("';");
