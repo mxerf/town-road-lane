@@ -103,18 +103,27 @@ namespace TownRoadLane.Systems.Prefabs
             var prefabSystem = _world.GetOrCreateSystemManaged<PrefabSystem>();
             log.Info($"[late-clone] creating vanilla surface clones (gameMode={GameManager.instance.gameMode})");
 
+            // One failed clone must not cost the others, nor the pattern surfaces after them:
+            // style 0 and the whole fill pipeline depend on the latter.
             foreach (var (sourceName, cloneName) in kSurfaceClones)
             {
-                if (!TryGetSource(prefabSystem, sourceName, out var src, out var srcRa)) continue;
+                try
+                {
+                    if (!TryGetSource(prefabSystem, sourceName, out var src, out var srcRa)) continue;
 
-                var clone = MakeClone(src, srcRa, cloneName);
-                clone.TryGet<RenderedArea>(out var ra);
-                if (srcRa.m_Material != null)
-                    ra.m_Material = new Material(srcRa.m_Material) { name = cloneName + " Material" };
-                ra.m_DecalLayerMask = srcRa.m_DecalLayerMask | DecalLayers.Roads;
-                SyncMaterialLayerMask(ra);
-                prefabSystem.AddPrefab(clone);
-                log.Info($"[late-clone] registered '{cloneName}' ← '{sourceName}' (vanilla material copy, prio={ra.m_RendererPriority}, layer={ra.m_DecalLayerMask})");
+                    var clone = MakeClone(src, srcRa, cloneName);
+                    clone.TryGet<RenderedArea>(out var ra);
+                    if (srcRa.m_Material != null)
+                        ra.m_Material = new Material(srcRa.m_Material) { name = cloneName + " Material" };
+                    ra.m_DecalLayerMask = srcRa.m_DecalLayerMask | DecalLayers.Roads;
+                    SyncMaterialLayerMask(ra);
+                    prefabSystem.AddPrefab(clone);
+                    log.Info($"[late-clone] registered '{cloneName}' ← '{sourceName}' (vanilla material copy, prio={ra.m_RendererPriority}, layer={ra.m_DecalLayerMask})");
+                }
+                catch (Exception e)
+                {
+                    log.Error($"[late-clone] clone '{cloneName}' failed: {e}");
+                }
             }
 
             // The mod's own patterned fills (hatching, junction box, chevrons...) register at the

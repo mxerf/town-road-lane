@@ -174,6 +174,18 @@ namespace TownRoadLane.Systems.Emission
         // Warnings for the OnUpdate early-out and the concrete fallback; without them a user
         // whose fills never appear has nothing in the log.
         private int _blockedTicks;
+
+        // Stand-ins for style 0 while its own surface (PatternSurfaces.kPavement, registered by
+        // VanillaSurfaceLateClone) is missing, best first. Style 0 is also the fallback of every
+        // unresolved style, so without it no fill spawns at all, G87 ones included. The grace
+        // period keeps a normal load from spawning concrete fills only to replace them once the
+        // late clones register; the swap to the real surface is the usual restyle pass.
+        private static readonly string[] kSolidFallbackNames = { VanillaSurfaceLateClone.kCloneConcrete, "Concrete Surface 01" };
+        private const float kSolidFallbackAfterSeconds = 20f;
+        private Entity _solidFallback;
+        private int _solidFallbackRank = int.MaxValue;
+        private float _loadedAt;
+        private bool _solidFallbackWarned;
         private const int kBlockedWarnTicks = 600; // matches kOrphanSweepMaxWaitTicks scale
         private readonly HashSet<int> _fallbackWarned = new HashSet<int>();
 
@@ -243,6 +255,7 @@ namespace TownRoadLane.Systems.Emission
         protected override void OnGameLoaded(Colossal.Serialization.Entities.Context serializationContext)
         {
             base.OnGameLoaded(serializationContext);
+            _loadedAt = UnityEngine.Time.realtimeSinceStartup;
             _orphanSweepPending = true;
             _orphanSweepPatience = kOrphanSweepMaxWaitTicks;
             _passPending = true;
@@ -263,6 +276,16 @@ namespace TownRoadLane.Systems.Emission
             }
             TryResolveAllStyles();
             Entity solidEntity = _stylePrefabEntities[kStyleSolidConcrete];
+            if (solidEntity == Entity.Null && _solidFallback != Entity.Null
+                && UnityEngine.Time.realtimeSinceStartup - _loadedAt >= kSolidFallbackAfterSeconds)
+            {
+                solidEntity = _solidFallback;
+                if (!_solidFallbackWarned)
+                {
+                    _solidFallbackWarned = true;
+                    log.Warn($"[area-emission] style 0 '{kStyleSurfaceNames[kStyleSolidConcrete]}' not registered after {kSolidFallbackAfterSeconds:F0} s; using '{kSolidFallbackNames[_solidFallbackRank]}' for it until it appears");
+                }
+            }
             string blocked =
                 solidEntity == Entity.Null ? "style 0 (concrete clone) not resolved" :
                 !EntityManager.HasComponent<AreaData>(solidEntity) ? "style 0 prefab has no AreaData" :
@@ -562,6 +585,14 @@ namespace TownRoadLane.Systems.Emission
             {
                 if (!_prefabSystem.TryGetPrefab<PrefabBase>(ents[i], out var pb) || pb == null) continue;
                 if (pb is not SurfacePrefab sp) continue;
+                int fallbackRank = System.Array.IndexOf(kSolidFallbackNames, sp.name);
+                if (fallbackRank >= 0 && fallbackRank < _solidFallbackRank
+                    && EntityManager.HasComponent<AreaData>(ents[i])
+                    && EntityManager.GetComponentData<AreaData>(ents[i]).m_Archetype.Valid)
+                {
+                    _solidFallback = ents[i];
+                    _solidFallbackRank = fallbackRank;
+                }
                 if (sp.name.StartsWith(PatternSurfaces.kPaintPrefix) && !_paintVariants.ContainsKey(sp.name))
                 {
                     _paintVariants[sp.name] = ents[i];
