@@ -89,6 +89,10 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)),
                     "While the marking tool is active, reapplies the change taken back by the last undo on the selected junction. Making a new change clears the redo steps. Default Ctrl+Y." },
 
+                // Release note, shown once per version (WhatsNewSystem).
+                { Systems.UI.WhatsNewSystem.kTitleId, "Town Road Lane 2.6.0: what's new" },
+                { Systems.UI.WhatsNewSystem.kBodyId, "Sorry for the long silence: game 1.7 came out and the mod update took a while. Here is what changed:\n\n- **Game 1.7.** Area fills are drawn above road wear again, and the G87 line styles work again. After starting the game, wait a few seconds in the main menu so the G87 packs finish loading.\n- **Roundabouts.** Anchor dots on the ring's lanes and lines along the ring; the game's own ring markings stay.\n- **Adjustable pattern fills.** Junction box, hatching and chevrons with your own thickness, spacing, angle, rotation and opacity.\n- **Undo and redo** with Ctrl+Z / Ctrl+Y.\n- **Brazilian Portuguese and Simplified Chinese** translations.\n\nThank you to everyone who sent pull requests: **CrNet0** and **Beicxxxx** for the translations and fixes. A special thank you to **Azzadeltta**: roundabouts, pattern fills, undo/redo and the 1.7 update come from the Town Road Lane - Reforged fork.\n\nThis note is shown once." },
+
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "White solid" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "White solid (thick)" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteDashed), "White dashed" },

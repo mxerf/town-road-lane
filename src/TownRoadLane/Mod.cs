@@ -145,6 +145,7 @@ namespace TownRoadLane
             updateSystem.UpdateAt<MarkingAreaTriangulationSystem>(SystemUpdatePhase.Modification2B);
 
             updateSystem.UpdateAt<TownRoadLaneUISystem>(SystemUpdatePhase.UIUpdate);
+            updateSystem.UpdateAt<WhatsNewSystem>(SystemUpdatePhase.UIUpdate);
         }
 
         public void OnDispose()

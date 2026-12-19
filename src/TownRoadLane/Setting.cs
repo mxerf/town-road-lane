@@ -215,6 +215,11 @@ namespace TownRoadLane
         [SettingsUIHidden]
         public string PinnedAreaStylesCsv { get; set; } = "";
 
+        // Last release note the player closed (WhatsNewSystem.kNoteVersion). Hidden, and left out
+        // of SetDefaults so that resetting the options does not bring the note back.
+        [SettingsUIHidden]
+        public string WhatsNewSeenVersion { get; set; } = "";
+
         // Per-action tool, panel and rebuild messages at Debug level, for bug reports. Hidden from
         // the options screen; to enable, set "VerboseLogging": true in TownRoadLane.coc and
         // restart the game.

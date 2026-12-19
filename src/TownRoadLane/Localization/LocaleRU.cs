@@ -89,6 +89,10 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)),
                     "При активном инструменте возвращает изменение, отменённое последней отменой на выбранном перекрёстке. Новое изменение очищает шаги повтора. По умолчанию Ctrl+Y." },
 
+                // Release note, shown once per version (WhatsNewSystem).
+                { Systems.UI.WhatsNewSystem.kTitleId, "Town Road Lane 2.6.0: что нового" },
+                { Systems.UI.WhatsNewSystem.kBodyId, "Простите за долгое затишье: вышла игра 1.7, а обновление мода задержалось. Что изменилось:\n\n- **Игра 1.7.** Заливки снова рисуются поверх износа дороги, стили линий G87 снова работают. После запуска игры подождите несколько секунд в главном меню, пока загрузятся паки G87.\n- **Кольцевые развязки.** Точки-якоря на полосах кольца и линии вдоль кольца; штатная разметка кольца остаётся.\n- **Настраиваемые узорные заливки.** Вафельная разметка, штриховка и шевроны со своей толщиной, шагом, углом, поворотом и прозрачностью.\n- **Отмена и повтор**: Ctrl+Z / Ctrl+Y.\n- Переводы на **бразильский португальский и упрощённый китайский**.\n\nСпасибо всем, кто присылал pull request'ы: **CrNet0** и **Beicxxxx** за переводы и исправления. Отдельное огромное спасибо **Azzadeltta**: кольца, узорные заливки, отмена и повтор и обновление под 1.7 пришли из форка Town Road Lane - Reforged.\n\nЭто сообщение показывается один раз." },
+
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "Белая сплошная" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "Белая сплошная (толстая)" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteDashed), "Белый пунктир" },

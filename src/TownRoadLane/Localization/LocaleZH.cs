@@ -73,6 +73,10 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)), "重做标线编辑（快捷键）" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)), "标线工具启用时，重新应用所选路口上最近一次撤销的更改。做出新的更改会清空可重做的步骤。默认 Ctrl+Y。" },
 
+                // Release note, shown once per version (WhatsNewSystem).
+                { Systems.UI.WhatsNewSystem.kTitleId, "Town Road Lane 2.6.0：更新内容" },
+                { Systems.UI.WhatsNewSystem.kBodyId, "抱歉沉寂了这么久：游戏 1.7 发布后，模组更新耽搁了一段时间。本次更新内容：\n\n- **游戏 1.7。** 区域填充重新绘制在道路磨损之上，G87 线型也恢复正常。启动游戏后，请在主菜单等待几秒，让 G87 资源包加载完成。\n- **环岛。** 环岛车道上的锚点和沿环岛的标线；游戏自带的环岛标线会保留。\n- **可调图案填充。** 网状线、斜纹和人字纹，可自定义粗细、间距、角度、旋转和不透明度。\n- **撤销和重做**：Ctrl+Z / Ctrl+Y。\n- 新增 **巴西葡萄牙语和简体中文** 翻译。\n\n感谢所有提交 pull request 的朋友：感谢 **CrNet0** 和 **Beicxxxx** 的翻译和修复。特别感谢 **Azzadeltta**：环岛、图案填充、撤销/重做以及 1.7 适配都来自 Town Road Lane - Reforged 分支。\n\n此消息只显示一次。" },
+
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "白色实线" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "白色实线（粗）" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteDashed), "白色虚线" },

@@ -89,6 +89,10 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)),
                     "Com a ferramenta ativa, reaplica a alteração desfeita pela última ação de desfazer no cruzamento selecionado. Fazer uma nova alteração apaga os passos de refazer. Padrão: Ctrl+Y." },
 
+                // Release note, shown once per version (WhatsNewSystem).
+                { Systems.UI.WhatsNewSystem.kTitleId, "Town Road Lane 2.6.0: novidades" },
+                { Systems.UI.WhatsNewSystem.kBodyId, "Desculpe pelo longo silêncio: o jogo 1.7 foi lançado e a atualização do mod demorou. Veja o que mudou:\n\n- **Jogo 1.7.** Os preenchimentos de área voltam a ser desenhados acima do desgaste da via, e os estilos de linha G87 voltam a funcionar. Depois de iniciar o jogo, espere alguns segundos no menu principal para os pacotes G87 terminarem de carregar.\n- **Rotatórias.** Pontos de ancoragem nas faixas da rotatória e linhas ao longo dela; as marcações do próprio jogo na rotatória continuam.\n- **Preenchimentos com padrão ajustável.** Caixa de cruzamento, hachuras e chevrons com espessura, espaçamento, ângulo, rotação e opacidade que você escolher.\n- **Desfazer e refazer** com Ctrl+Z / Ctrl+Y.\n- Traduções para **português brasileiro e chinês simplificado**.\n\nObrigado a todos que enviaram pull requests: **CrNet0** e **Beicxxxx** pelas traduções e correções. Um agradecimento especial a **Azzadeltta**: rotatórias, preenchimentos com padrão, desfazer/refazer e a atualização para o 1.7 vêm do fork Town Road Lane - Reforged.\n\nEsta mensagem é exibida uma única vez." },
+
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "Branca contínua" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "Branca contínua (larga)" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteDashed), "Branca tracejada" },
