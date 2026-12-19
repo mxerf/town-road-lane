@@ -30,7 +30,15 @@ namespace TownRoadLane.Components
         // Chevrons: turns the direction they point, in degrees. Zero is the automatic direction.
         public float rotation;
 
-        private const int kVersion = 4;
+        // 1: 2.5.0. 2-4: Town Road Lane - Reforged (pattern fields), where style ids 1-4 were the
+        // geometry patterns. 5: same layout, ids 1-4 are the G87 fills again and the geometry
+        // patterns live in 25-28 (see MarkingAreaEmissionSystem).
+        private const int kVersion = 5;
+        // Reforged's geometry pattern ids and where they live from version 5 on.
+        private const int kFirstReforgedPatternId = 1;
+        private const int kLastReforgedPatternId = 4;
+        private const int kReforgedPatternShift =
+            MarkingAreaEmissionSystem.kStyleJunctionBoxPattern - kFirstReforgedPatternId;
 
         public void Serialize<TWriter>(TWriter writer) where TWriter : IWriter
         {
@@ -69,6 +77,9 @@ namespace TownRoadLane.Components
             else opacity = 0f;
             if (version >= 4) reader.Read(out rotation);
             else rotation = 0f;
+            if (version >= 2 && version <= 4
+                && styleId >= kFirstReforgedPatternId && styleId <= kLastReforgedPatternId)
+                styleId += kReforgedPatternShift;
         }
     }
 
