@@ -65,7 +65,7 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.EnterAreaModeBinding)), "选中路口后进入多边形区域模式：点击锚点构成填充区域。再按一次该键或 Esc 取消。默认 A。" },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.CycleAreaStyleBinding)), "切换区域样式（快捷键）" },
-                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.CycleAreaStyleBinding)), "标线工具启用时，切换下一个闭合区域的填充样式（实心 → 网状线 → 白色斜纹 → 黄色斜纹 → 绿色自行车道 → 红色公交道 → 循环）。默认 U。未安装 G87 时 G87 样式回退为实心。" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.CycleAreaStyleBinding)), "标线工具启用时，循环切换下一个闭合区域的填充样式。默认 U。若缺少所需的 G87 资源包，其填充将改用混凝土。" },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.UndoMarkingBinding)), "撤销标线编辑（快捷键）" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.UndoMarkingBinding)), "标线工具启用时，撤销对所选路口的最后一次更改：画出或删除的线条、闭合的区域、样式、曲率或图案的更改、删除或重置。正在绘制区域时，会先移除最后放置的点。每个路口最多可撤销 50 步；撤销历史不随城市存档保存。默认 Ctrl+Z。" },

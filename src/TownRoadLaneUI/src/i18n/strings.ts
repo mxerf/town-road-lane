@@ -431,7 +431,7 @@ const ptBR: LocaleDict = {
   // Vanilla markings toggle
   "vanilla.hide":             "Ocultar marcações do jogo",
   "vanilla.show":             "Mostrar marcações do jogo",
-  "vanilla.tooltip":          "Suprime as marcações do próprio jogo neste cruzamento. Nós com linhas desenhadas já as ocultam; este interruptor funciona mesmo sem linhas.",
+  "vanilla.tooltip":          "Em cruzamentos comuns, desenhar uma linha oculta automaticamente as marcações do jogo. Use esta opção para ocultá-las em rotatórias ou antes de desenhar qualquer linha.",
 
   // Line row
   "line.title":               "Linha #{n}",
@@ -585,7 +585,7 @@ const zhHANS: LocaleDict = {
   // Vanilla markings toggle
   "vanilla.hide":             "隐藏原版标线",
   "vanilla.show":             "显示原版标线",
-  "vanilla.tooltip":          "隐藏此路口上游戏自带的标线。画了线的路口会自动隐藏；此开关在没有画线时也有效。",
+  "vanilla.tooltip":          "在普通路口，绘制第一条线会自动隐藏游戏自带标线。在环岛上或绘制任何线之前，可用此开关隐藏它们。",
 
   // Line row
   "line.title":               "线条 #{n}",

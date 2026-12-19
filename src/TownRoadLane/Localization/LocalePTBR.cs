@@ -79,7 +79,7 @@ namespace TownRoadLane.Localization
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.CycleAreaStyleBinding)), "Trocar estilo da área (atalho)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.CycleAreaStyleBinding)),
-                    "Com a ferramenta ativa, percorre o preenchimento da PRÓXIMA área fechada (Concreto → Caixa de cruzamento → Hachura branca → Hachura amarela → Ciclovia verde → Faixa de ônibus vermelha → volta ao início). Padrão: U. Estilos G87 são substituídos por Concreto quando o G87 não está instalado." },
+                    "Com a ferramenta de marcação ativa, alterna os estilos de preenchimento da próxima área que você fechar. Padrão U. Se um pacote G87 necessário estiver faltando, seus preenchimentos usam concreto." },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.UndoMarkingBinding)), "Desfazer edição de marcação (atalho)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.UndoMarkingBinding)),
