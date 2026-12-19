@@ -36,14 +36,14 @@ Ordinary city roads with 3 m lanes get proper edge lane markings — the same wa
 
 ## How it works
 - The mod replaces the game's lane-marking generator (SecondaryLaneSystem) with a copy that adds its features; vehicles and traffic lanes are untouched. Mods that patch or replace the same system conflict with it; mods that add markings as their own decals or net-lanes (such as the G87 packs) do not.
-- After every game update the copy is compared with the new vanilla system before the next release (1.7.0 required no changes).
+- After every game update the copy is compared with the new vanilla system before the next release (1.7.0f1 required no changes).
 - AI tools (Claude) are among the tools used to develop the mod; every release is tested in-game before publishing. Full source on GitHub.
 
 ## Requirements
 The G87 marking packs and the [G87] Vanilla Curb pack ship as dependencies and install automatically — they supply the line styles, area fills and the curb texture. Huge thanks to G87 for the assets!
 
 ## Credits
-Roundabouts, adjustable pattern fills, undo/redo, the reworked panel and the game 1.7 fixes come from **Azzadeltta** (Town Road Lane - Reforged). Translations: Brazilian Portuguese by **CrNet0**, Simplified Chinese by **Beicxxxx**.
+Roundabouts, adjustable pattern fills, undo/redo, the reworked panel and the game 1.7.0f1 fixes come from **Azzadeltta** (Town Road Lane - Reforged). Translations: Brazilian Portuguese by **CrNet0**, Simplified Chinese by **Beicxxxx**.
 
 ---
 
@@ -76,14 +76,14 @@ Roundabouts, adjustable pattern fills, undo/redo, the reworked panel and the gam
 
 ## Как устроен мод
 - Мод заменяет игровой генератор разметки полос (SecondaryLaneSystem) копией со своими дополнениями; машины и полосы движения он не трогает. Моды, которые патчат или заменяют ту же систему, с ним конфликтуют; моды, добавляющие разметку своими декалями или net-lane (например, паки G87), — нет.
-- После каждого обновления игры копия сверяется с новой ванильной системой до выхода следующей версии (1.7.0 правок не потребовал).
+- После каждого обновления игры копия сверяется с новой ванильной системой до выхода следующей версии (1.7.0f1 правок не потребовал).
 - При разработке мода в том числе используются ИИ-инструменты (Claude); каждая версия перед публикацией проверяется в игре. Исходный код — на GitHub.
 
 ## Зависимости
 Паки разметки G87 и пак «[G87] Vanilla Curb» подключены как зависимости и ставятся автоматически — они дают стили линий, заливки и текстуру бордюра. Спасибо G87 за ассеты!
 
 ## Благодарности
-Кольцевые развязки, настраиваемые узорные заливки, отмена и повтор, обновлённая панель и исправления под игру 1.7 — работа **Azzadeltta** (Town Road Lane - Reforged). Переводы: бразильский португальский — **CrNet0**, упрощённый китайский — **Beicxxxx**.
+Кольцевые развязки, настраиваемые узорные заливки, отмена и повтор, обновлённая панель и исправления под игру 1.7.0f1 — работа **Azzadeltta** (Town Road Lane - Reforged). Переводы: бразильский португальский — **CrNet0**, упрощённый китайский — **Beicxxxx**.
 	</LongDescription>
 	<!--Thumbnail-->
 	<Thumbnail Value="Properties/Thumbnail.jpg" />
@@ -120,9 +120,9 @@ Roundabouts, adjustable pattern fills, undo/redo, the reworked panel and the gam
 	<RequiredDLC Value="" />
 	<!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
 	<ChangeLog>
-# 2.6.0 — game 1.7, roundabouts and pattern fills
+# 2.6.0 — game 1.7.0f1, roundabouts and pattern fills
 
-Most of the new features in this release come from **Azzadeltta**, who updated the mod for game 1.7 in the "Town Road Lane - Reforged" fork and offered the work back. Thank you!
+Most of the new features in this release come from **Azzadeltta**, who updated the mod for game 1.7.0f1 in the "Town Road Lane - Reforged" fork and offered the work back. Thank you!
 
 New:
 - Roundabouts. Anchor dots on the ring's lane boundaries; lines follow the ring, entries and exits bend like the game's own lanes, and area edges follow the ring. The game's own ring markings stay next to your lines.
@@ -133,8 +133,8 @@ New:
 - Brazilian Portuguese (by CrNet0) and Simplified Chinese (by Beicxxxx) translations.
 
 Fixed:
-- Game 1.7: area fills were drawn under road wear and dirt.
-- Game 1.7: G87 line and curb styles fell back to the game's standard lines, because the G87 packs now finish loading a few seconds after the game starts. Wait in the main menu for a few seconds before opening a city.
+- Game 1.7.0f1: area fills were drawn under road wear and dirt.
+- Game 1.7.0f1: G87 line and curb styles fell back to the game's standard lines, because the G87 packs now finish loading a few seconds after the game starts. Wait in the main menu for a few seconds before opening a city.
 - Fewer repeated warnings in the log.
 
 Cities saved with 2.5.0 load as before. Cities saved with Town Road Lane - Reforged load too: its patterned fills become the new adjustable styles. The G87 packs stay dependencies.
