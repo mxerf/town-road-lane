@@ -471,13 +471,15 @@ const ptBR: LocaleDict = {
 
 const zhHANS: LocaleDict = {
   // Toolbar
-  "toolbar.toggle.label":     "城镇道路标线",
+  "toolbar.toggle.label":     "Town Road Lane",
   "toolbar.toggle.tooltip":   "切换 TownRoadLane 标线工具（Ctrl+M）",
 
   // Panel chrome
   "panel.appTitle":           "道路标线",
   "panel.title":              "路口 #{n}",
   "panel.close.tooltip":      "关闭标线工具",
+  "panel.undo.tooltip":       "撤销（Ctrl+Z）",
+  "panel.redo.tooltip":       "重做（Ctrl+Y）",
   "panel.hint.selectNode":    "点击地图上的路口以编辑其标线。",
   "panel.error.title":        "面板出错",
   "panel.error.retry":        "重试",
@@ -505,6 +507,7 @@ const zhHANS: LocaleDict = {
   "area.draft.hint.undo":     "右键——移除最后一个点",
   "area.draft.hint.close":    "再次点击第一个点闭合（至少 3 个点）",
   "area.draft.cancel":        "取消区域",
+  "area.draft.start":         "绘制新区域",
 
   // Next-object style pickers
   "next.lineStyle":           "新线条样式",
@@ -515,6 +518,8 @@ const zhHANS: LocaleDict = {
   // Sections
   "section.lines":            "线条",
   "section.areas":            "区域",
+  "list.lines.empty":         "此路口还没有线条。点击两个端点圆点即可画线。",
+  "list.areas.empty":         "此路口还没有区域。",
 
   // Area rows
   "area.title":               "区域 #{n}",
@@ -524,10 +529,21 @@ const zhHANS: LocaleDict = {
   "area.show.tooltip":        "显示区域",
   "area.delete":              "删除区域",
   "area.style":               "填充样式",
+  "area.pattern.thickness":   "粗细",
+  "area.pattern.thickness.tooltip": "每道条纹的宽度。步长 5 · Shift：20 · Ctrl：1",
+  "area.pattern.spacing":     "间距",
+  "area.pattern.spacing.tooltip": "两道条纹之间的间隙。步长 5 · Shift：20 · Ctrl：1",
+  "area.pattern.angle":       "角度",
+  "area.pattern.angle.tooltip": "斜纹：与最长边的夹角。人字纹：V 形的尖锐程度。",
+  "area.pattern.opacity":     "不透明度",
+  "area.pattern.opacity.tooltip": "油漆的浓淡，每档 20%。数值越低越显磨损。",
+  "area.pattern.rotation":    "旋转",
+  "area.pattern.rotation.tooltip": "旋转整个图案：人字纹的朝向或斜纹的方向。0 = 自动。步长 15 · Shift：60 · Ctrl：1",
+  "area.pattern.reset":       "将图案恢复默认",
 
   // Area fill styles (indexes match the C# kStyleSurfaceNames)
   "areaStyle.0":              "混凝土",
-  "areaStyle.1":              "网格区",
+  "areaStyle.1":              "网状线",
   "areaStyle.2":              "白色斜纹",
   "areaStyle.3":              "白色斜纹（疏）",
   "areaStyle.4":              "黄色斜纹",
@@ -541,9 +557,18 @@ const zhHANS: LocaleDict = {
   "areaStyle.20":             "地砖 1",
   "areaStyle.21":             "地砖 2",
   "areaStyle.22":             "地砖 3",
+  "areaStyle.23":             "白色人字纹",
+  "areaStyle.24":             "黄色人字纹",
+  "areaStyle.25":             "网状线（可调）",
+  "areaStyle.26":             "白色斜纹（可调）",
+  "areaStyle.27":             "白色斜纹（疏，可调）",
+  "areaStyle.28":             "黄色斜纹（可调）",
 
   // Full node reset
   "node.reset":               "重置所有标线",
+  "node.reset.short":         "重置",
+  "node.reset.confirm":       "确认",
+  "node.reset.ask":           "重置此处的所有标线？",
   "node.reset.tooltip":       "删除此路口上的所有线条和区域，恢复游戏原版标线。",
 
   // Hotkey hints footer
