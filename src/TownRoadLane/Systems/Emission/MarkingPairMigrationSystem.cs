@@ -57,8 +57,11 @@ namespace TownRoadLane.Systems.Emission
             var snapshot = new NativeArray<MarkingPair>(n, Allocator.Temp);
             for (int i = 0; i < n; i++) snapshot[i] = pairs[i];
 
-            var lines = EntityManager.AddBuffer<MarkingLine>(node);
-            var segments = EntityManager.AddBuffer<MarkingSegment>(node);
+            // The second AddBuffer would invalidate the handle returned by the first, so both are fetched afterwards.
+            EntityManager.AddBuffer<MarkingLine>(node);
+            EntityManager.AddBuffer<MarkingSegment>(node);
+            var lines = EntityManager.GetBuffer<MarkingLine>(node);
+            var segments = EntityManager.GetBuffer<MarkingSegment>(node);
             for (int i = 0; i < n; i++)
             {
                 var p = snapshot[i];
