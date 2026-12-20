@@ -15,28 +15,37 @@ A road-marking editor for intersections plus automatic lane markings for ordinar
 Click any intersection and draw your own markings:
 - **Lines** between anchor dots — solid, dashed (short / normal / long), double solid, a vanilla yellow set (solid / dashed / double / solid + dashed), G87 white or yellow styles, and a curb line, with adjustable curvature and per-segment visibility. Dots sit on every lane boundary, on the carriageway edge (including past parking lanes), and in a second "setback" row 8 m before the junction — for the solid no-lane-change stretch in front of the stop line.
 - **Area fills** over any polygon you outline — points snap to lane endpoints, kerb corners and line crossings, edges follow line curvature. Junction box (yellow box / waffle), white or yellow hatching, green bike lane, red bus lane, concrete, grass, sand, pavement, tiles, asphalt patch (needs the separate "G87 Vanilla Asphalt Pavement" mod).
+- **Roundabouts** — anchor dots on the ring's lane boundaries; lines follow the ring, entries and exits bend like the game's own lanes, area edges follow the ring. The game's own ring markings stay next to your lines.
+- **Adjustable pattern fills** — junction box, white and yellow hatching and white or yellow chevrons built as real bars clipped to the area, with per-area thickness, spacing, angle, rotation and paint opacity.
+- **Undo and redo** — Ctrl+Z / Ctrl+Y, up to 50 steps per junction.
 - **Hide vanilla markings** per intersection to start from a clean slate.
 - **Pin favourite styles** — star any entry in a style dropdown to keep it at the top of every list.
-- Full in-game panel (English + Russian) and hotkeys: **Ctrl+M** toggle tool, **Y** cycle line style, **A** area mode, **U** cycle area fill.
+- Full in-game panel (English, Russian, Brazilian Portuguese and Simplified Chinese) and hotkeys: **Ctrl+M** toggle tool, **Y** cycle line style, **A** area mode, **U** cycle area fill.
 
 ## Automatic markings
 Ordinary city roads with 3 m lanes get proper edge lane markings — the same way highways do — so parking, sidewalks and stops react correctly. Parking lane markings included. In North American-theme cities, one-way and divided roads (highways included) also get the US-style yellow line along the left, median-side edge — optional, on by default; European themes are unaffected.
 
 ## Known limitations
 - **The mod is purely visual.** Markings never affect how vehicles actually drive. To change real lane behavior use the Traffic mod (by krzychu124) — set up lane connections and directions there first, then draw your markings to match. The two mods don't sync automatically.
-- **Everything snaps to anchor dots — by design.** The dots sit on real road geometry (lane boundaries, carriageway edges, kerb corners, line crossings, plus the setback row 8 m before the junction), which is why markings land exactly on the lanes in a few clicks. There is no freehand placement: for fully freehand markings place the G87 packs' decals and net-lanes by hand — this mod is the fast-and-precise layer for junctions on top of them.
-- Nearly-tangent line contacts (well under ~8°) are treated as a graze rather than a crossing — no anchor dot appears at such touch points (by design; prevents jittery duplicate anchors).
-- Stretched junction connections (highway ramps/merges and other junctions where the road/junction boundary is not perpendicular to the road) can misplace the anchor dots relative to the painted lines. Fix: normalize the junction with the Node Controller mod so the connection cross-lines run perpendicular to the road — strongly recommended. The setback dot row 8 m before the junction also stays usable.
+- **Everything snaps to anchor dots — by design.** The dots sit on real road geometry, so markings land exactly on the lanes in a few clicks. For fully freehand markings place the G87 packs' decals and net-lanes by hand.
+- Stretched junction connections (highway ramps/merges and other junctions where the road/junction boundary is not perpendicular to the road) can misplace the anchor dots relative to the painted lines. Fix: normalize the junction with the Node Controller mod so the connection cross-lines run perpendicular to the road.
 - Area fill edges curve along a line only when that line was drawn with this mod. The game's own markings are not traced — along them the fill edge stays a straight segment between its points.
 - After moving or reshaping a road with Move It, line markings adapt to the new geometry, but area fills may not — delete and redraw them.
+- The G87 packs load a few seconds after the game starts. Wait in the main menu until they have loaded before opening a city; a city opened earlier (or with "Continue" from the launcher) shows the G87 line styles as the game's standard lines until the next game start.
 
 ## How it works
 - The mod replaces the game's lane-marking generator (SecondaryLaneSystem) with a copy that adds its features; vehicles and traffic lanes are untouched. Mods that patch or replace the same system conflict with it; mods that add markings as their own decals or net-lanes (such as the G87 packs) do not.
-- After every game update the copy is compared with the new vanilla system before the next release (1.6.2 required no changes).
 - AI tools (Claude) are among the tools used to develop the mod; every release is tested in-game before publishing. Full source on GitHub.
 
 ## Requirements
 The G87 marking packs and the [G87] Vanilla Curb pack ship as dependencies and install automatically — they supply the line styles, area fills and the curb texture. Huge thanks to G87 for the assets!
+
+## Credits
+Co-author: **Azzadeltta** — roundabouts, adjustable pattern fills, undo/redo, the reworked panel and the game 1.7.0f1 fixes (Town Road Lane - Reforged fork).
+
+Contributors:
+- **CrNet0** — Brazilian Portuguese translation, fewer repeated log warnings.
+- **Beicxxxx** — Simplified Chinese translation.
 
 ---
 
@@ -48,28 +57,37 @@ The G87 marking packs and the [G87] Vanilla Curb pack ship as dependencies and i
 Кликните по любому перекрёстку и нарисуйте свою разметку:
 - **Линии** между точками-якорями — сплошная, пунктир (короткий / обычный / длинный), двойная сплошная, ванильный жёлтый набор (сплошная / пунктир / двойная / сплошная + пунктир), белые и жёлтые стили G87, бордюр; настраиваемая кривизна и видимость отдельных сегментов. Точки стоят на каждой границе полос, на краю проезжей части (в том числе за парковочными полосами) и вторым рядом за 8 м до перекрёстка — для сплошной перед стоп-линией, запрещающей перестроение.
 - **Заливки областей** по обведённому полигону — точки цепляются к концам полос, углам бордюров и пересечениям линий, рёбра повторяют кривизну линий. Вафельная разметка, белая и жёлтая штриховка, зелёная велополоса, красная автобусная полоса, бетон, трава, песок, тротуарная плитка, плитка, асфальтовая заплатка (нужен отдельный мод «G87 Vanilla Asphalt Pavement»).
+- **Кольцевые развязки** — точки-якоря на границах полос кольца; линии идут вдоль кольца, въезды и съезды изгибаются как игровые полосы, рёбра заливок повторяют кольцо. Штатная разметка кольца остаётся рядом с вашими линиями.
+- **Настраиваемые узорные заливки** — вафельная разметка, белая и жёлтая штриховка, белые и жёлтые шевроны рисуются настоящими полосами по контуру области; толщина, шаг, угол, поворот и прозрачность краски настраиваются для каждой области.
+- **Отмена и повтор** — Ctrl+Z / Ctrl+Y, до 50 шагов на перекрёсток.
 - **Скрытие ванильной разметки** на отдельном перекрёстке, чтобы начать с чистого листа.
 - **Пины любимых стилей** — звёздочка в любом дропдауне стилей закрепляет стиль наверху всех списков.
-- Полноценная панель в игре (английский + русский) и горячие клавиши: **Ctrl+M** — инструмент, **Y** — стиль линии, **A** — режим области, **U** — заливка области.
+- Полноценная панель в игре (английский, русский, бразильский португальский и упрощённый китайский) и горячие клавиши: **Ctrl+M** — инструмент, **Y** — стиль линии, **A** — режим области, **U** — заливка области.
 
 ## Автоматическая разметка
 Обычные городские дороги с полосами 3 м получают краевую разметку — как на шоссе, — поэтому парковка, тротуары и остановки работают корректно. Разметка парковочных полос включена. В городах с североамериканской темой односторонние и разделённые дороги (включая шоссе) дополнительно получают жёлтую линию вдоль левого края, со стороны медианы, — по американской конвенции; опция включена по умолчанию, европейские темы не затрагиваются.
 
 ## Известные ограничения
 - **Мод чисто визуальный.** Разметка не влияет на реальное движение машин. Управлять полосами нужно модом Traffic (от krzychu124): сначала настройте там направления и соединения полос, затем нарисуйте разметку под них. Автоматической синхронизации между модами нет.
-- **Всё цепляется к точкам-якорям — намеренно.** Точки стоят на реальной геометрии дороги (границы полос, край проезжей части, углы бордюров, пересечения линий, плюс ряд за 8 м до перекрёстка) — поэтому разметка ложится точно по полосам за несколько кликов. Свободного размещения нет: для полностью ручного рисования ставьте декали и нет-лейны паков G87 вручную — этот мод поверх них как слой «быстро и точно» для перекрёстков.
-- Почти касательные контакты линий (заметно меньше ~8°) считаются скольжением, а не пересечением — точка-якорь в таком месте не появляется (намеренно: защита от дрожащих дублей-якорей).
-- Вытянутые соединения (съезды и слияния шоссе и другие узлы, где граница «дорога/перекрёсток» не перпендикулярна дороге) могут смещать точки-якоря относительно краски. Лечение: нормализуйте перекрёсток модом Node Controller, чтобы поперечные линии соединений стали перпендикулярны дороге, — настоятельно рекомендуется. Второй ряд точек за 8 м до перекрёстка тоже остаётся пригодным.
+- **Всё цепляется к точкам-якорям — намеренно.** Точки стоят на реальной геометрии дороги, поэтому разметка ложится точно по полосам за несколько кликов. Для полностью ручного рисования ставьте декали и нет-лейны паков G87 вручную.
+- Вытянутые соединения (съезды и слияния шоссе и другие узлы, где граница «дорога/перекрёсток» не перпендикулярна дороге) могут смещать точки-якоря относительно краски. Лечение: нормализуйте перекрёсток модом Node Controller, чтобы поперечные линии соединений стали перпендикулярны дороге.
 - Рёбра заливок изгибаются вдоль линии, только если линия нарисована этим модом. Ванильную разметку заливка не огибает — вдоль неё ребро остаётся прямым отрезком между точками.
 - После перемещения или изменения дороги через Move It линии подстраиваются под новую геометрию, а заливки областей — не всегда: удалите их и нарисуйте заново.
+- Паки G87 загружаются через несколько секунд после запуска игры. Подождите в главном меню, пока они загрузятся, и только потом открывайте город; в городе, открытом раньше (или через «Продолжить» в лаунчере), стили линий G87 до следующего запуска игры рисуются стандартными линиями.
 
 ## Как устроен мод
 - Мод заменяет игровой генератор разметки полос (SecondaryLaneSystem) копией со своими дополнениями; машины и полосы движения он не трогает. Моды, которые патчат или заменяют ту же систему, с ним конфликтуют; моды, добавляющие разметку своими декалями или net-lane (например, паки G87), — нет.
-- После каждого обновления игры копия сверяется с новой ванильной системой до выхода следующей версии (1.6.2 правок не потребовал).
 - При разработке мода в том числе используются ИИ-инструменты (Claude); каждая версия перед публикацией проверяется в игре. Исходный код — на GitHub.
 
 ## Зависимости
 Паки разметки G87 и пак «[G87] Vanilla Curb» подключены как зависимости и ставятся автоматически — они дают стили линий, заливки и текстуру бордюра. Спасибо G87 за ассеты!
+
+## Благодарности
+Соавтор: **Azzadeltta** — кольцевые развязки, настраиваемые узорные заливки, отмена и повтор, обновлённая панель и исправления под игру 1.7.0f1 (форк Town Road Lane - Reforged).
+
+Контрибьюторы:
+- **CrNet0** — перевод на бразильский португальский, меньше повторяющихся предупреждений в логе.
+- **Beicxxxx** — перевод на упрощённый китайский.
 	</LongDescription>
 	<!--Thumbnail-->
 	<Thumbnail Value="Properties/Thumbnail.jpg" />
@@ -89,9 +107,9 @@ The G87 marking packs and the [G87] Vanilla Curb pack ship as dependencies and i
 	<!--Link to the forum post where the mod can be discussed-->
 	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/town-road-lane-road-markings-draw-your-own-lines-area-fills-on-any-intersection.1935028/" />
 	<!--Version of the mod-->
-	<ModVersion Value="2.5.0" />
+	<ModVersion Value="2.6.0" />
 	<!--Recommended version of the base game to use the mod-->
-	<GameVersion Value="1.6.*" />
+	<GameVersion Value="1.7.*" />
 	<!--Dependency for the mod, can be set multiple times.
 	    The G87 packs supply the render prefabs our styles reference:
 	    97828 = [G87] Road Markings (includes UK Set)  - line styles, junction box, bike/bus fills
@@ -106,17 +124,24 @@ The G87 marking packs and the [G87] Vanilla Curb pack ship as dependencies and i
 	<RequiredDLC Value="" />
 	<!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
 	<ChangeLog>
-# 2.5.0 — performance and cleanup
+# 2.6.0 — game 1.7.0f1, roundabouts and pattern fills
 
-Changed:
-- Less work every frame. The mod used to re-check every marking in the city on every frame, even when nothing changed. Lines, areas and fills are now only rebuilt when something actually changed, which matters most in large cities with lots of markings.
-- Quieter log. Tool clicks, panel actions and rebuilds are no longer written to the log by default. For a detailed log in bug reports, add "VerboseLogging": true to TownRoadLane.coc and restart the game.
+Most of the new features in this release come from **Azzadeltta**, who updated the mod for game 1.7.0f1 in the "Town Road Lane - Reforged" fork and offered the work back. Thank you!
+
+New:
+- Roundabouts. Anchor dots on the ring's lane boundaries; lines follow the ring, entries and exits bend like the game's own lanes, and area edges follow the ring. The game's own ring markings stay next to your lines.
+- Adjustable pattern fills: junction box, white and yellow hatching (new "adjustable" styles next to the G87 ones) and white or yellow chevrons, built as real bars clipped to the area. Thickness, spacing, angle, rotation and paint opacity per area.
+- Undo and redo: Ctrl+Z / Ctrl+Y, up to 50 steps per junction.
+- A line straight across the lanes starts straight, and 0% curvature gives a true straight line.
+- Reworked panel: Lines and Areas side tabs, mouse-wheel value changes, undo and redo buttons, reset with confirmation.
+- Brazilian Portuguese (by CrNet0) and Simplified Chinese (by Beicxxxx) translations.
 
 Fixed:
-- Deleting a line from the panel left the confirmation armed, so the next line in the list could be deleted with a single click.
-- The tool overlay now waits for the game's overlay renderer before drawing.
+- Game 1.7.0f1: area fills were drawn under road wear and dirt.
+- Game 1.7.0f1: G87 line and curb styles fell back to the game's standard lines, because the G87 packs now finish loading a few seconds after the game starts. Wait in the main menu for a few seconds before opening a city.
+- Fewer repeated warnings in the log.
 
-Under the hood: the source code on GitHub has been reorganized and cleaned up, with automatic code checks on every change. Existing cities load as before, with all their markings, fills and settings.
+Cities saved with 2.5.0 load as before. Cities saved with Town Road Lane - Reforged load too: its patterned fills become the new adjustable styles. The G87 packs stay dependencies.
 	</ChangeLog>
 	<!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
 	<ExternalLink Type="github" Url="https://github.com/mxerf/town-road-lane" />

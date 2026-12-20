@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Colossal.Logging;
 using Game.Prefabs;
@@ -57,15 +58,61 @@ namespace TownRoadLane.Systems.Prefabs
             return list;
         }
 
-        /// <summary>The wanted mesh, else the fallback, else null (the clone keeps its source
-        /// prefab's mesh).</summary>
-        public static RenderPrefab PickMesh(Dictionary<string, RenderPrefab> byName, string wanted, string fallback, string what)
+        // Keep the actual clone, including its first-pass host lists, for the retry.
+        // Replaying a recipe would also re-read settings and repeat vanilla edits.
+        public static void ApplyMesh(PrefabSystem prefabSystem, EntityQuery meshQuery,
+                                     Dictionary<string, RenderPrefab> byName, NetLanePrefab clone,
+                                     string wanted, string fallback)
         {
-            if (!string.IsNullOrEmpty(wanted) && byName.TryGetValue(wanted, out var rp) && rp != null) return rp;
-            if (byName.TryGetValue(fallback, out var fb) && fb != null)
-            { log.Warn($"{what} mesh '{wanted}' not found (G87 not installed?) — falling back to '{fallback}'"); return fb; }
-            log.Warn($"{what} mesh '{wanted}' and fallback '{fallback}' both missing — keeping source mesh");
-            return null;
+            bool found = byName.TryGetValue(wanted, out var mesh) && mesh != null;
+            if (!found) byName.TryGetValue(fallback, out mesh);
+            int swapped = SwapMesh(clone, mesh);
+            prefabSystem.UpdatePrefab(clone);
+            if (!found) LateMeshRetry.WaitFor(prefabSystem, meshQuery, wanted, clone);
+            log.Debug($"applied '{clone.name}' mesh='{(mesh != null ? mesh.name : "<source>")}' swapped={swapped}");
+        }
+
+        /// <summary>Only called from the ready main menu, before the first world load.</summary>
+        public static int RefreshMesh(PrefabSystem prefabSystem, NetLanePrefab clone, RenderPrefab mesh)
+        {
+            var em = prefabSystem.World.EntityManager;
+            if (!prefabSystem.TryGetEntity(clone, out var oldLane) || !em.Exists(oldLane)
+                || !clone.TryGet<SecondaryLane>(out var sec))
+                throw new InvalidOperationException($"Cannot refresh missing lane '{clone.name}'");
+
+            // Check all hosts before touching any of them. One lane may appear several
+            // times with different flags, including the highway entries on the NA median.
+            var hosts = new HashSet<Entity>();
+            void AddHost(NetLanePrefab lane)
+            {
+                if (lane == null || !prefabSystem.TryGetEntity(lane, out var host) || !em.HasBuffer<SecondaryNetLane>(host))
+                    throw new InvalidOperationException($"Missing host for '{clone.name}'");
+                hosts.Add(host);
+            }
+            foreach (var info in sec.m_LeftLanes) AddHost(info.m_Lane);
+            foreach (var info in sec.m_RightLanes) AddHost(info.m_Lane);
+            foreach (var info in sec.m_CrossingLanes) AddHost(info.m_Lane);
+
+            if (SwapMesh(clone, mesh) == 0)
+                throw new InvalidOperationException($"No mesh slots on '{clone.name}'");
+
+            // UpdatePrefab only queues a replacement. Queue first so a failed request
+            // cannot strip the fallback. Before the next PrefabUpdate, remove every
+            // reference to the old entity. NetInitializeSystem appends left and crossing
+            // entries, and even right entries only merge for the same entity.
+            prefabSystem.UpdatePrefab(clone);
+            int removed = 0;
+            foreach (var host in hosts)
+            {
+                var buffer = em.GetBuffer<SecondaryNetLane>(host);
+                for (int i = buffer.Length - 1; i >= 0; i--)
+                {
+                    if (buffer[i].m_Lane != oldLane) continue;
+                    buffer.RemoveAt(i);
+                    removed++;
+                }
+            }
+            return removed;
         }
 
         /// <summary>
@@ -92,7 +139,7 @@ namespace TownRoadLane.Systems.Prefabs
 
         /// <summary>Puts <paramref name="mesh"/> into every mesh slot of the prefab; returns how
         /// many slots changed. A null mesh leaves the prefab untouched.</summary>
-        public static int SwapMesh(NetLanePrefab prefab, RenderPrefab mesh)
+        private static int SwapMesh(NetLanePrefab prefab, RenderPrefab mesh)
         {
             if (mesh == null || !(prefab is NetLaneGeometryPrefab g) || g.m_Meshes == null) return 0;
             int n = 0;

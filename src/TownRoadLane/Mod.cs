@@ -60,7 +60,9 @@ namespace TownRoadLane
             Settings.RegisterKeyBindings();
             Settings.RegisterInOptionsUI();
             GameManager.instance.localizationManager.AddSource("en-US", new LocaleEN(Settings));
+            GameManager.instance.localizationManager.AddSource("zh-HANS", new LocaleZH(Settings));
             GameManager.instance.localizationManager.AddSource("ru-RU", new LocaleRU(Settings));
+            GameManager.instance.localizationManager.AddSource("pt-BR", new LocalePTBR(Settings));
             AssetDatabase.global.LoadSettings(nameof(TownRoadLane), Settings, settingDefaults);
             // A decode failure silently falls back to SetDefaults(), so log what the load actually
             // produced; user reports then show the real state.
@@ -145,6 +147,7 @@ namespace TownRoadLane
             updateSystem.UpdateAfter<MarkingAreaTriangulationSystem, Game.Areas.GeometrySystem>(SystemUpdatePhase.Modification2B);
 
             updateSystem.UpdateAt<TownRoadLaneUISystem>(SystemUpdatePhase.UIUpdate);
+            updateSystem.UpdateAt<WhatsNewSystem>(SystemUpdatePhase.UIUpdate);
         }
 
         public void OnDispose()

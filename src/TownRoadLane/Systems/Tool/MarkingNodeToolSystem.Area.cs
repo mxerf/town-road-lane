@@ -158,10 +158,11 @@ namespace TownRoadLane.Systems.Tool
             return false;
         }
 
-        /// <summary>The placed vertices as an open polyline for the overlay, with LineBezier edges
-        /// sampled by MarkingAreaTopologySystem.SampleCurvedEdge, so the preview matches the
-        /// committed area exactly. The closing edge is left out: its kind is only known once the
-        /// closing click classifies it.</summary>
+        /// <summary>The placed vertices as an open polyline for the overlay. Edges are curved the
+        /// way MarkingAreaTopologySystem will curve them, with its own samplers, so the preview
+        /// matches the committed area: along a line joining the two anchors, else along the ring
+        /// between two roundabout ring dots of the same boundary. The closing edge is left out:
+        /// it is only known once the closing click is made.</summary>
         public void BuildAreaContourPath(List<float3> into)
         {
             into.Clear();
@@ -170,16 +171,31 @@ namespace TownRoadLane.Systems.Tool
                 var pv = _areaPolygon[i];
                 into.Add(pv.position);
                 if (i + 1 >= _areaPolygon.Count) break;
-                if (pv.edgeToNext == AreaEdgeKind.LineBezier)
-                    AppendEdgeSamples(pv, _areaPolygon[i + 1], into);
+                var next = _areaPolygon[i + 1];
+                // Same order as the topology system: a joining line wins, also a straight one.
+                if (pv.edgeToNext == AreaEdgeKind.LineBezier && AppendEdgeSamples(pv, next, into)) continue;
+                AppendRingArcSamples(pv, next, into);
             }
         }
 
-        /// <summary>Appends interior samples of the shared line between two placed vertices.
-        /// Appends nothing (a straight chord) when the line can no longer be found or built.</summary>
-        private void AppendEdgeSamples(AreaPolygonVertex from, AreaPolygonVertex to, List<float3> into)
+        /// <summary>Appends the arc between two placed ring dots of the same ring boundary;
+        /// nothing for any other pair. The saved vertices need no edge kind for this: the
+        /// topology system recognises the pair again from the anchors.</summary>
+        private void AppendRingArcSamples(AreaPolygonVertex from, AreaPolygonVertex to, List<float3> into)
         {
-            if (_selectedNode == Entity.Null || !EntityManager.HasBuffer<MarkingLine>(_selectedNode)) return;
+            if (from.kind != AreaAnchorKind.LaneEndpoint || to.kind != AreaAnchorKind.LaneEndpoint) return;
+            if (from.refIndex < 0 || from.refIndex >= _endpoints.Count) return;
+            if (to.refIndex < 0 || to.refIndex >= _endpoints.Count) return;
+            if (_selectedNode == Entity.Null || !EntityManager.HasComponent<Game.Net.Node>(_selectedNode)) return;
+            float3 centre = EntityManager.GetComponentData<Game.Net.Node>(_selectedNode).m_Position;
+            MarkingAreaTopologySystem.SampleRingArc(centre, _endpoints[from.refIndex], _endpoints[to.refIndex], into);
+        }
+
+        /// <summary>Appends interior samples of the shared line between two placed vertices.
+        /// Returns false when the line can no longer be found or built.</summary>
+        private bool AppendEdgeSamples(AreaPolygonVertex from, AreaPolygonVertex to, List<float3> into)
+        {
+            if (_selectedNode == Entity.Null || !EntityManager.HasBuffer<MarkingLine>(_selectedNode)) return false;
             var lines = EntityManager.GetBuffer<MarkingLine>(_selectedNode, isReadOnly: true);
             for (int i = 0; i < lines.Length; i++)
             {
@@ -188,8 +204,9 @@ namespace TownRoadLane.Systems.Tool
                 if (math.abs(tTo - tFrom) < 1e-4f) continue;
                 if (!MarkingCurveBuilder.TryBuild(_endpoints, lines[i], out var bez)) continue;
                 MarkingAreaTopologySystem.SampleCurvedEdge(bez, tFrom, tTo, into);
-                return;
+                return true;
             }
+            return false;
         }
 
         /// <summary>Curve parameter t of a placed anchor on the given line: 0 or 1 for the line's
@@ -272,6 +289,8 @@ namespace TownRoadLane.Systems.Tool
             var last = _areaPolygon[_areaPolygon.Count - 1];
             last.edgeToNext = ClassifyEdge(ToCandidate(last), ToCandidate(_areaPolygon[0]));
             _areaPolygon[_areaPolygon.Count - 1] = last;
+
+            MarkingHistory.Record(EntityManager, _selectedNode, MarkingEditKind.CloseArea);
 
             // Buffers are added on demand; most nodes never get an area.
             if (!EntityManager.HasBuffer<MarkingArea>(_selectedNode))

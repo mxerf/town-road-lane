@@ -53,7 +53,7 @@ const Toggle = styled.div`
   align-items: center;
   justify-content: space-between;
   padding: ${T.space1} ${T.space2};
-  background: rgba(8, 12, 18, 0.75);
+  background: ${T.colorInset};
   color: ${T.colorTextPrimary};
   border: 1rem solid ${T.colorBorderMid};
   border-radius: ${T.radiusSm};
@@ -62,7 +62,7 @@ const Toggle = styled.div`
   transition: background ${T.transitionFast}, border-color ${T.transitionFast};
 
   &:hover {
-    background: rgba(8, 12, 18, 0.95);
+    background: ${T.colorInsetHover};
     border-color: ${T.colorBorderStrong};
   }
 `;

@@ -20,13 +20,22 @@ namespace TownRoadLane.Geometry
     /// keep the main set from being renumbered: parking-bay edges (the real kerb line on roads
     /// with parking) start at kExtendedGapBase, and setback anchors (the main row repeated
     /// kSetbackDistanceM back along the road) start at kSetbackGapBase with the same gap numbers.
+    ///
+    /// On a roundabout node there is a fourth range: dots on the ring itself, starting at
+    /// RingGeometry.kRingGapBase (see <see cref="RingGeometry"/>). They are not on a road, so
+    /// <c>isRing</c> is set, <c>edge</c> is the arm the dot follows and <c>tangent</c> runs along
+    /// the circle.
     /// </summary>
     public struct MarkingEndpoint
     {
-        public Entity edge;        // road edge this endpoint sits on
+        public Entity edge;        // road edge this endpoint sits on (ring dot: the arm it follows)
         public int gapIndex;    // see the summary for the numbering
         public float3 position;    // world-space point on the node-side cap of the edge
         public float2 tangent;     // normalized horizontal tangent into the edge, away from the node
+        // True for a dot on the ring of a roundabout. Its tangent is along the circle instead of
+        // into a road, and MarkingCurveBuilder aims curves from it accordingly. Not saved: lines
+        // store only (edge, gapIndex), and this is recomputed on every extraction.
+        public bool isRing;
     }
 
     /// <summary>
@@ -224,6 +233,10 @@ namespace TownRoadLane.Geometry
             if (!em.HasComponent<Node>(node)) return corners;
 
             float3 nodeCentre = em.GetComponentData<Node>(node).m_Position;
+            // The game keeps this component on every roundabout node. Neighbouring arms of a
+            // roundabout are too far apart to merge, so its corners are all standalone
+            // (edgeB = Entity.Null) and are told apart by position, as on a dead end.
+            bool isRoundabout = em.HasComponent<Game.Net.Roundabout>(node);
             var connected = em.GetBuffer<ConnectedEdge>(node, isReadOnly: true);
 
             var kerbList = new List<(Entity edge, float3 pos)>(connected.Length * 2);
@@ -295,8 +308,11 @@ namespace TownRoadLane.Geometry
 
                 // Y keeps the kerb point's height: pulling it toward the node centre would sink
                 // the anchor below the road when the node sits on a crest.
+                // On a roundabout the cap points already lie on the outer kerb of the ring, and
+                // 35% of the ring radius would put the dot metres into the driving lanes, so the
+                // corner stays where it is.
                 float3 inward = rawPos - nodeCentre;
-                float3 pulledPos = rawPos - inward * kCornerInwardPullFraction;
+                float3 pulledPos = rawPos - inward * (isRoundabout ? 0f : kCornerInwardPullFraction);
                 pulledPos.y = rawPos.y;
                 corners.Add(new MarkingCornerAnchor
                 {
@@ -320,6 +336,23 @@ namespace TownRoadLane.Geometry
             for (int e = 0; e < connected.Length; e++)
             {
                 ExtractForEdge(em, node, connected[e].m_Edge, results, log);
+            }
+
+            // Roundabout: the node owns the whole ring, and the loop above only gave dots where
+            // each road meets it. Add the dots on the ring itself. Every consumer (tool, emission,
+            // topology, crossings, area tool) reads this list, so they work everywhere at once.
+            // They go last, so the road dots keep their places in the list.
+            var ring = RingGeometry.TryRead(em, node, out string ringDiagnostic);
+            if (ring != null)
+            {
+                for (int i = 0; i < ring.dots.Count; i++) results.Add(ring.dots[i].endpoint);
+                // `log` is true only when the user clicks a node with the tool, so this is one
+                // line per click. Info, not Debug: a first in-game test is read from it.
+                if (log) Mod.log.Info(ring.Describe(node));
+            }
+            else if (log && ringDiagnostic != null)
+            {
+                Mod.log.Warn(ringDiagnostic);
             }
             if (log) Mod.log.Debug($"extractor: total endpoints = {results.Count}");
             return results;

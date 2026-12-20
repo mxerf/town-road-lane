@@ -51,8 +51,7 @@ namespace TownRoadLane.Systems.Prefabs
             // lane pass draws it on every city road (the dashed styles are cloned from the vanilla
             // lane divider 'Car Lane Line').
             public bool hostOnCityLanes;
-            // True for the US-style yellow left edge line: hosted on the city lanes in m_RightLanes
-            // only (the lane's left edge, see the side note in ApplyOrUpdate) with
+            // The US-style yellow median line uses m_RightLanes on city and highway lanes with
             // canFlipSides=false, while both EdgeLineEnabled and YellowLeftLineEnabled are on.
             // Mutually exclusive with hostOnCityLanes.
             public bool hostYellowLeft;
@@ -150,35 +149,26 @@ namespace TownRoadLane.Systems.Prefabs
             RequireForUpdate(_lanePrefabQuery);
         }
 
-        // There is deliberately no way to re-run this mid-session. UpdatePrefab in a live world,
-        // in any phase, leaves existing sublanes with stale PrefabRefs, and the next secondary lane
-        // rebuild (any road edit, even a bulldozer hover) crashes natively in a Burst job. The
-        // system runs once per save load, before lanes are spawned.
-
+        // Register even disabled styles because saves reference them by name. Updating
+        // prefabs after sublanes have spawned can crash a secondary lane rebuild in Burst.
+        // Only LateMeshRetry may swap a mesh, before the first city or editor load.
         protected override void OnUpdate()
         {
-            if (_done) return;
-            _done = true;
             Enabled = false;
-            // Runs even when EdgeLineEnabled is off: saved games reference the clones by name (the
-            // tool's sublanes are spawned from them) and MarkingSegmentEmissionSystem needs the
-            // Solid clone every tick. Without them a save loads with "Unknown prefab ID" errors
-            // and the emission ECB crashes natively. The setting only controls hosting on city
-            // lanes, which ApplyOrUpdate handles.
             try { ApplyOrUpdate(); }
             catch (Exception e) { log.Error(e, "EdgeLineCloneSystem failed"); }
         }
 
-        /// <summary>
-        /// Creates or refreshes every clone in <see cref="kStyleRecipes"/>. Idempotent.
-        /// </summary>
         public void ApplyOrUpdate()
         {
-            // The mesh setting applies only to the hosted auto edge clones; tool styles always use
-            // their recipe mesh.
-            string edgeMeshName = Mod.Settings?.EdgeLineMeshName() ?? "White Solid Line Mesh";
+            if (_done) return;
+            _done = true;
+
             bool autoEdgeOn = Mod.Settings == null || Mod.Settings.EdgeLineEnabled;
             bool yellowLeftOn = autoEdgeOn && (Mod.Settings == null || Mod.Settings.YellowLeftLineEnabled);
+            string edgeMeshName = Mod.Settings?.EdgeLineMeshName() ?? "White Solid Line Mesh";
+            // The NA median stays solid yellow even with a white or dashed G87 curb.
+            bool useG87Median = yellowLeftOn && edgeMeshName.StartsWith(kG87Prefix, StringComparison.Ordinal);
 
             // Resolve every prefab we need by name in one pass over NetLanePrefab entities.
             var wantedLanes = new HashSet<string>(kCityLaneNames);
@@ -229,16 +219,13 @@ namespace TownRoadLane.Systems.Prefabs
             }
 
             // Resolve every mesh that might be needed in one query pass.
-            var meshNames = new HashSet<string> { edgeMeshName };
+            var meshNames = new HashSet<string> { edgeMeshName, kG87YellowMesh };
             foreach (var r in kStyleRecipes) meshNames.Add(r.fallbackMesh);
             var meshByName = LaneCloning.ResolveMeshes(_prefabSystem, _meshPrefabQuery, meshNames);
 
             int touched = 0;
             foreach (var recipe in kStyleRecipes)
             {
-                string wantedMesh = recipe.hostOnCityLanes ? edgeMeshName : recipe.fallbackMesh;
-                RenderPrefab mesh = LaneCloning.PickMesh(meshByName, wantedMesh, recipe.fallbackMesh, recipe.cloneName);
-
                 if (!LaneCloning.TryGetOrDuplicate(_prefabSystem, laneByName, recipe.sourcePrefabName, recipe.cloneName, out var cloneBase, out var sec))
                     continue;
 
@@ -249,29 +236,21 @@ namespace TownRoadLane.Systems.Prefabs
                 sec.m_CrossingLanes = Array.Empty<SecondaryLaneInfo2>();
                 sec.m_CanFlipSides = false;
 
-                int hostCount = 0;
+                string wantedMesh = recipe.fallbackMesh;
                 if (recipe.hostOnCityLanes && autoEdgeOn)
                 {
+                    wantedMesh = edgeMeshName;
                     // Sides: m_LeftLanes lists the host lanes lying to the left of the line, so the
                     // line renders on the lane's right edge, and vice versa. (Vanilla Car Bay Line
                     // has the drive lane in left and the bay lane in right, the line between them.)
                     // With EdgeLineEnabled off the clone still exists but hosts nothing.
-                    if (yellowLeftOn && recipe.isNA)
-                    {
-                        // The NA white line keeps only the curb (right) side; the median (left)
-                        // side belongs to the yellow left clone.
-                        sec.m_LeftLanes = MakeCityLaneInfos(cityLanes);
-                        sec.m_CanFlipSides = false;
-                    }
-                    else
-                    {
-                        sec.m_LeftLanes = MakeCityLaneInfos(cityLanes);
-                        sec.m_CanFlipSides = true;
-                    }
-                    hostCount = cityLanes.Count * 2;
+                    sec.m_LeftLanes = MakeCityLaneInfos(cityLanes);
+                    // With a separate NA median clone the curb line stays on its own side.
+                    sec.m_CanFlipSides = !(yellowLeftOn && recipe.isNA);
                 }
                 else if (recipe.hostYellowLeft && yellowLeftOn)
                 {
+                    if (useG87Median) wantedMesh = kG87YellowMesh;
                     // Hosted in m_RightLanes, so the line renders on the lane's left (median) edge.
                     // City lanes plus the highway entries copied from the vanilla NA edge line.
                     var yellowInfos = MakeCityLaneInfos(cityLanes);
@@ -284,18 +263,15 @@ namespace TownRoadLane.Systems.Prefabs
                     }
                     sec.m_RightLanes = yellowInfos;
                     sec.m_CanFlipSides = false;
-                    hostCount = yellowInfos.Length;
                 }
                 // Tool-style clones host nothing, so the vanilla secondary lane pass never draws them.
 
-                int swapped = LaneCloning.SwapMesh(cloneBase, mesh);
-                _prefabSystem.UpdatePrefab(cloneBase);
+                LaneCloning.ApplyMesh(_prefabSystem, _meshPrefabQuery, meshByName, cloneBase, wantedMesh, recipe.fallbackMesh);
 
                 // Hosted clones are not tool styles and would collide with the tool's entry under
                 // the same (style, isNA) key.
                 if (!recipe.hostOnCityLanes && !recipe.hostYellowLeft) _clonesByStyle[(recipe.style, recipe.isNA)] = cloneBase;
                 touched++;
-                log.Debug($"applied '{recipe.cloneName}' [{recipe.style}/{(recipe.isNA ? "NA" : "EU")}]: hostedEntries={hostCount} mesh='{(mesh != null ? mesh.name : "<source>")}' swapped={swapped}");
             }
 
             log.Info($"EdgeLineCloneSystem: applied {touched} prefab(s)");

@@ -27,6 +27,9 @@ namespace TownRoadLane.Systems.UI
         public int lastClickedTick;
         public int hoveredLineInGame = -1;
         public int hoveredAreaInGame = -1;
+        // Whether the Undo / Redo triggers would do anything right now.
+        public bool canUndo;
+        public bool canRedo;
         public LineVM[] lines = Array.Empty<LineVM>();
         public AreaVM[] areas = Array.Empty<AreaVM>();
     }
@@ -56,6 +59,16 @@ namespace TownRoadLane.Systems.UI
         public int styleId;
         public bool visible;
         public int vertexCount;
+        // Pattern in effect (style default or the area's own values): kind is FillPatternKind
+        // (0 = plain fill, no settings), lengths in centimetres, angle in degrees.
+        public int patternKind;
+        public int thicknessCm;
+        public int spacingCm;
+        public int angleDeg;
+        public int maxAngleDeg;
+        public int opacityPct;
+        public int rotationDeg;
+        public bool patternCustom;
         public int pieceCount;
         public int visiblePieces;
     }

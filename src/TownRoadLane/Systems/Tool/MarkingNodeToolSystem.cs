@@ -70,6 +70,13 @@ namespace TownRoadLane.Systems.Tool
         private ProxyAction _cycleAreaStyleAction;
         private int _currentAreaStyle;
 
+        // Undo / redo of the selected node's edits (see MarkingHistory).
+        private ProxyAction _undoAction;
+        private ProxyAction _redoAction;
+        // Counts applied undo/redo steps. The panel system watches it to drop its hover
+        // indices, since rows shift under a still cursor just as they do after a delete.
+        private int _historyTick;
+
         // A click in NodeSelected that misses every dot is hit-tested against committed lines,
         // and the panel expands the row of the line that was hit. The panel watches the tick,
         // so clicking the same line twice still registers. Line -1 means empty space: collapse
@@ -102,6 +109,61 @@ namespace TownRoadLane.Systems.Tool
         public int LastClickedTick => _lastClickedTick;
         public int HoveredLineInGame => _hoveredLineInGame;
         public int HoveredAreaInGame => _hoveredAreaInGame;
+        public int HistoryTick => _historyTick;
+
+        /// <summary>True when <see cref="Undo"/> would do something: a contour vertex to take
+        /// back in area mode, or a recorded edit of the selected node.</summary>
+        public bool CanUndo
+            => _selectedNode != Entity.Null
+               && ((_state == MarkingToolState.AreaSelecting && _areaPolygon.Count > 0)
+                   || MarkingHistory.CanUndo(EntityManager, _selectedNode));
+
+        public bool CanRedo
+            => _selectedNode != Entity.Null && MarkingHistory.CanRedo(EntityManager, _selectedNode);
+
+        /// <summary>Takes back the last action on the selected node (hotkey and panel button).
+        /// While an area contour is being drawn, the last action is the last placed vertex, so
+        /// that goes first; committed edits follow once the contour is empty.</summary>
+        public bool Undo()
+        {
+            if (_selectedNode == Entity.Null) return false;
+            if (_state == MarkingToolState.AreaSelecting && _areaPolygon.Count > 0)
+            {
+                AreaUndoVertex();
+                return true;
+            }
+            if (!MarkingHistory.Undo(EntityManager, _selectedNode)) return false;
+            log.Debug($"tool: undo on node #{_selectedNode.Index}");
+            OnHistoryApplied();
+            return true;
+        }
+
+        /// <summary>Reapplies the action taken back by the last <see cref="Undo"/>.</summary>
+        public bool Redo()
+        {
+            if (_selectedNode == Entity.Null) return false;
+            if (!MarkingHistory.Redo(EntityManager, _selectedNode)) return false;
+            log.Debug($"tool: redo on node #{_selectedNode.Index}");
+            OnHistoryApplied();
+            return true;
+        }
+
+        private void OnHistoryApplied()
+        {
+            _historyTick++;
+            // Crossing anchors name lines by index, and a restored line list can number them
+            // differently. A contour standing on one would silently move to another crossing,
+            // so it is dropped; contours on road dots and corners are unaffected and stay.
+            if (_state != MarkingToolState.AreaSelecting) return;
+            for (int i = 0; i < _areaPolygon.Count; i++)
+            {
+                if (_areaPolygon[i].kind != AreaAnchorKind.LineIntersection) continue;
+                log.Debug($"area: contour dropped after undo/redo (had {_areaPolygon.Count} vertices, one on a line crossing)");
+                _areaPolygon.Clear();
+                _areaHover = AreaCandidate.None;
+                break;
+            }
+        }
 
         public override PrefabBase GetPrefab() => null;
         public override bool TrySetPrefab(PrefabBase prefab) => false;
@@ -137,6 +199,8 @@ namespace TownRoadLane.Systems.Tool
                 _cycleStyleAction = Mod.Settings.GetAction(TownRoadLaneSetting.CycleMarkingStyle);
                 _enterAreaAction = Mod.Settings.GetAction(TownRoadLaneSetting.EnterAreaMode);
                 _cycleAreaStyleAction = Mod.Settings.GetAction(TownRoadLaneSetting.CycleAreaStyle);
+                _undoAction = Mod.Settings.GetAction(TownRoadLaneSetting.UndoMarking);
+                _redoAction = Mod.Settings.GetAction(TownRoadLaneSetting.RedoMarking);
             }
             log.Info($"MarkingNodeToolSystem: OnCreate — toolID='{toolID}' registered with ToolSystem.tools (count={m_ToolSystem.tools.Count}), cycleStyleAction={(_cycleStyleAction != null ? "OK" : "NULL")}, enterAreaAction={(_enterAreaAction != null ? "OK" : "NULL")}, cycleAreaStyleAction={(_cycleAreaStyleAction != null ? "OK" : "NULL")}");
         }
@@ -170,6 +234,15 @@ namespace TownRoadLane.Systems.Tool
             if (_cycleStyleAction != null) _cycleStyleAction.shouldBeEnabled = enabled;
             if (_enterAreaAction != null) _enterAreaAction.shouldBeEnabled = enabled;
             if (_cycleAreaStyleAction != null) _cycleAreaStyleAction.shouldBeEnabled = enabled;
+            if (_undoAction != null) _undoAction.shouldBeEnabled = enabled;
+            if (_redoAction != null) _redoAction.shouldBeEnabled = enabled;
+        }
+
+        protected override void OnGameLoaded(Colossal.Serialization.Entities.Context serializationContext)
+        {
+            base.OnGameLoaded(serializationContext);
+            // Undo history belongs to one session of one loaded city.
+            MarkingHistory.Clear();
         }
 
         private void ResetSelection()
@@ -222,8 +295,15 @@ namespace TownRoadLane.Systems.Tool
 
             LogHoverChange();
 
-            // Works in any state; affects only lines created afterwards.
-            if (_cycleStyleAction != null && _cycleStyleAction.WasPerformedThisFrame())
+            bool undoPressed = _undoAction != null && _undoAction.WasPerformedThisFrame();
+            bool redoPressed = _redoAction != null && _redoAction.WasPerformedThisFrame();
+            if (undoPressed) Undo();
+            else if (redoPressed) Redo();
+
+            // Works in any state; affects only lines created afterwards. Skipped on a redo
+            // press: by default redo is Ctrl+Y and this is plain Y, and one key press must not
+            // do both if the game reports the plain binding with a modifier held.
+            if (!redoPressed && _cycleStyleAction != null && _cycleStyleAction.WasPerformedThisFrame())
             {
                 _currentStyle = NextStyle(_currentStyle);
                 log.Debug($"tool: cycled style → {_currentStyle}");
@@ -409,6 +489,11 @@ namespace TownRoadLane.Systems.Tool
         /// overrides on the other lines survive.</summary>
         private void TogglePair(MarkingEndpoint src, MarkingEndpoint dst)
         {
+            // Roundabout: two road dots of different roads become a chain around the island
+            // instead of one curve across it (see MarkingNodeToolSystem.Ring.cs).
+            if (TryRouteAroundRing(src, dst)) return;
+
+            MarkingHistory.Record(EntityManager, _selectedNode, MarkingEditKind.ToggleLine);
             if (!EntityManager.HasBuffer<MarkingLine>(_selectedNode))
                 EntityManager.AddBuffer<MarkingLine>(_selectedNode);
             var buf = EntityManager.GetBuffer<MarkingLine>(_selectedNode);
@@ -435,7 +520,7 @@ namespace TownRoadLane.Systems.Tool
                 targetEdge = dst.edge,
                 targetGapIndex = dst.gapIndex,
                 style = (int)_currentStyle,
-                curvature = MarkingCurveBuilder.AdaptivePullFactor(src, dst),
+                curvature = MarkingCurveBuilder.DefaultPullFactor(src, dst),
             });
             EntityManager.MarkUpdated(_selectedNode);
             log.Debug($"tool: toggled ON line #{buf.Length - 1} on node #{_selectedNode.Index} style={_currentStyle} — "

@@ -34,6 +34,14 @@ export interface AreaVM {
   styleId: number;        // index into the C# kStyleSurfaceNames catalogue
   visible: boolean;
   vertexCount: number;
+  patternKind: number;    // 0 plain, 1 stripes, 2 crossed, 3 chevrons
+  thicknessCm: number;
+  spacingCm: number;
+  angleDeg: number;
+  maxAngleDeg: number;
+  opacityPct: number;     // 20..100 in steps of 20
+  rotationDeg: number;    // 0..359, 0 = automatic direction
+  patternCustom: boolean; // any value differs from the style default
   pieceCount: number;
   visiblePieces: number;
 }
@@ -72,6 +80,10 @@ export interface ToolStateVM {
   vanillaHidden: boolean;
   lines: LineVM[];
   areas: AreaVM[];
+  // Whether Undo / Redo have anything to act on. Optional: a C# build without the undo
+  // stack does not send them, so read them as `!!state.canUndo`.
+  canUndo?: boolean;
+  canRedo?: boolean;
 }
 
 const EMPTY: ToolStateVM = {
@@ -88,6 +100,8 @@ const EMPTY: ToolStateVM = {
   vanillaHidden: false,
   lines: [],
   areas: [],
+  canUndo: false,
+  canRedo: false,
 };
 
 const STATE_BINDING = bindValue<ToolStateVM>(BINDING_GROUP, "GetPanelState", EMPTY);
@@ -161,6 +175,22 @@ export const cmdToggleAreaMode = () => {
   trigger(BINDING_GROUP, "ToggleAreaMode");
 };
 
+export const cmdSetAreaPattern = (areaIndex: number, field: "thicknessCm" | "spacingCm" | "angleDeg", value: number) => {
+  trigger(BINDING_GROUP, "SetAreaPattern", areaIndex, field, value);
+};
+
+export const cmdResetAreaPattern = (areaIndex: number) => {
+  trigger(BINDING_GROUP, "ResetAreaPattern", areaIndex);
+};
+
+export const cmdSetAreaOpacity = (areaIndex: number, percent: number) => {
+  trigger(BINDING_GROUP, "SetAreaOpacity", areaIndex, percent);
+};
+
+export const cmdSetAreaRotation = (areaIndex: number, degrees: number) => {
+  trigger(BINDING_GROUP, "SetAreaRotation", areaIndex, degrees);
+};
+
 export const cmdSetAreaStyle = (areaIndex: number, styleId: number) => {
   trigger(BINDING_GROUP, "SetAreaStyle", areaIndex, styleId);
 };
@@ -177,6 +207,16 @@ export const cmdDeleteArea = (areaIndex: number) => {
 // Removes all lines and areas from the selected node and clears the vanilla-hide override.
 export const cmdResetNode = () => {
   trigger(BINDING_GROUP, "ResetNode");
+};
+
+// Undo / redo of the last marking edit; the panel counterparts of Ctrl+Z and Ctrl+Y, which
+// C# handles itself.
+export const cmdUndo = () => {
+  trigger(BINDING_GROUP, "Undo");
+};
+
+export const cmdRedo = () => {
+  trigger(BINDING_GROUP, "Redo");
 };
 
 // Line row hovered in the panel; MarkingOverlaySystem draws that line thicker and brighter

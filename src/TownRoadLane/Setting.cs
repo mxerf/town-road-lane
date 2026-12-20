@@ -24,6 +24,8 @@ namespace TownRoadLane
     [SettingsUIKeyboardAction(CycleMarkingStyle, Usages.kToolUsage)]
     [SettingsUIKeyboardAction(EnterAreaMode, Usages.kToolUsage)]
     [SettingsUIKeyboardAction(CycleAreaStyle, Usages.kToolUsage)]
+    [SettingsUIKeyboardAction(UndoMarking, Usages.kToolUsage)]
+    [SettingsUIKeyboardAction(RedoMarking, Usages.kToolUsage)]
     // The class name must be unique among all installed mods: ApplyAndSave() calls
     // AssetDatabase.SaveSpecificSetting(GetType().Name), which matches settings by bare type name
     // across every mod and takes the first hit. With the template name "Setting" and another
@@ -52,6 +54,12 @@ namespace TownRoadLane
 
         // Cycles the fill style for the next closed area.
         public const string CycleAreaStyle = "CycleAreaStyle";
+
+        // Undo and redo of marking edits on the selected node (see MarkingHistory). Tool usage
+        // like the actions above, so Ctrl+Z / Ctrl+Y belong to the mod only while its tool is
+        // the active one.
+        public const string UndoMarking = "UndoMarking";
+        public const string RedoMarking = "RedoMarking";
 
         public TownRoadLaneSetting(IMod mod) : base(mod) { }
 
@@ -187,6 +195,14 @@ namespace TownRoadLane
         [SettingsUIKeyboardBinding(BindingKeyboard.U, CycleAreaStyle)]
         public ProxyBinding CycleAreaStyleBinding { get; set; }
 
+        [SettingsUISection(kSection, kKeybindGroup)]
+        [SettingsUIKeyboardBinding(BindingKeyboard.Z, UndoMarking, ctrl: true)]
+        public ProxyBinding UndoMarkingBinding { get; set; }
+
+        [SettingsUISection(kSection, kKeybindGroup)]
+        [SettingsUIKeyboardBinding(BindingKeyboard.Y, RedoMarking, ctrl: true)]
+        public ProxyBinding RedoMarkingBinding { get; set; }
+
         public bool IsEdgeDisabled() => !EdgeLineEnabled;
         public bool IsParkingDisabled() => !ParkingMarkingsEnabled;
 
@@ -198,6 +214,11 @@ namespace TownRoadLane
 
         [SettingsUIHidden]
         public string PinnedAreaStylesCsv { get; set; } = "";
+
+        // Last release note the player closed (WhatsNewSystem.kNoteVersion). Hidden, and left out
+        // of SetDefaults so that resetting the options does not bring the note back.
+        [SettingsUIHidden]
+        public string WhatsNewSeenVersion { get; set; } = "";
 
         // Per-action tool, panel and rebuild messages at Debug level, for bug reports. Hidden from
         // the options screen; to enable, set "VerboseLogging": true in TownRoadLane.coc and
