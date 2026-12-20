@@ -26,6 +26,7 @@ namespace TownRoadLane.Systems.Prefabs
         private static readonly ILog log = Mod.log;
 
         // Prefab names are saved with the fill areas that use them, so they must never change.
+        public const string kCloneConcrete = "TRL Concrete Surface";
         public const string kCloneGrass = "TRL Grass Surface";
         public const string kCloneGrassDark = "TRL Grass Dark Surface";
         public const string kCloneSand = "TRL Sand Surface";
@@ -36,6 +37,9 @@ namespace TownRoadLane.Systems.Prefabs
 
         private static readonly (string source, string clone)[] kSurfaceClones =
         {
+            // Vanilla concrete is on the Terrain layer only, so on a road it is hidden under the
+            // asphalt; the clone adds the Roads layer like every other entry here.
+            ("Concrete Surface 01", kCloneConcrete),
             ("Grass Surface 01",    kCloneGrass),
             ("Grass Surface 02",    kCloneGrassDark),
             ("Sand Surface 01",     kCloneSand),
@@ -99,22 +103,35 @@ namespace TownRoadLane.Systems.Prefabs
             var prefabSystem = _world.GetOrCreateSystemManaged<PrefabSystem>();
             log.Info($"[late-clone] creating vanilla surface clones (gameMode={GameManager.instance.gameMode})");
 
+            // One failed clone must not cost the others, nor the pattern surfaces after them:
+            // style 0 and the whole fill pipeline depend on the latter.
             foreach (var (sourceName, cloneName) in kSurfaceClones)
             {
-                if (!TryGetSource(prefabSystem, sourceName, out var src, out var srcRa)) continue;
+                try
+                {
+                    if (!TryGetSource(prefabSystem, sourceName, out var src, out var srcRa)) continue;
 
-                var clone = MakeClone(src, srcRa, cloneName);
-                clone.TryGet<RenderedArea>(out var ra);
-                if (srcRa.m_Material != null)
-                    ra.m_Material = new Material(srcRa.m_Material) { name = cloneName + " Material" };
-                ra.m_DecalLayerMask = srcRa.m_DecalLayerMask | DecalLayers.Roads;
-                SyncMaterialLayerMask(ra);
-                prefabSystem.AddPrefab(clone);
-                log.Info($"[late-clone] registered '{cloneName}' ← '{sourceName}' (vanilla material copy, prio={ra.m_RendererPriority}, layer={ra.m_DecalLayerMask})");
+                    var clone = MakeClone(src, srcRa, cloneName);
+                    clone.TryGet<RenderedArea>(out var ra);
+                    if (srcRa.m_Material != null)
+                        ra.m_Material = new Material(srcRa.m_Material) { name = cloneName + " Material" };
+                    ra.m_DecalLayerMask = srcRa.m_DecalLayerMask | DecalLayers.Roads;
+                    SyncMaterialLayerMask(ra);
+                    prefabSystem.AddPrefab(clone);
+                    log.Info($"[late-clone] registered '{cloneName}' ← '{sourceName}' (vanilla material copy, prio={ra.m_RendererPriority}, layer={ra.m_DecalLayerMask})");
+                }
+                catch (Exception e)
+                {
+                    log.Error($"[late-clone] clone '{cloneName}' failed: {e}");
+                }
             }
+
+            // The mod's own patterned fills (hatching, junction box, chevrons...) register at the
+            // same moment, for the same reason.
+            PatternSurfaces.Create(prefabSystem, _world);
         }
 
-        private static bool TryGetSource(PrefabSystem prefabSystem, string sourceName, out SurfacePrefab src, out RenderedArea srcRa)
+        internal static bool TryGetSource(PrefabSystem prefabSystem, string sourceName, out SurfacePrefab src, out RenderedArea srcRa)
         {
             src = null;
             srcRa = null;
@@ -138,7 +155,7 @@ namespace TownRoadLane.Systems.Prefabs
         /// Only fields declared on these types are copied, so the PrefabBase/ComponentBase
         /// internals (component list, prefab back-references) are never shared with the
         /// vanilla original.</summary>
-        private static SurfacePrefab MakeClone(SurfacePrefab src, RenderedArea srcRa, string name)
+        internal static SurfacePrefab MakeClone(SurfacePrefab src, RenderedArea srcRa, string name)
         {
             var clone = ScriptableObject.CreateInstance<SurfacePrefab>();
             clone.name = name;

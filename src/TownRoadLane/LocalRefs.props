@@ -14,7 +14,10 @@
 		<OutputType>Library</OutputType>
 		<TargetFramework>net48</TargetFramework>
 
-		<ManagedPath>$(MSBuildThisFileDirectory)../../_managed/Managed</ManagedPath>
+		<!-- GamePath comes from LocalPaths.props (or -p:GamePath=...) when the game is installed on
+		     this machine; otherwise fall back to the copied assemblies in _managed/. -->
+		<ManagedPath Condition="'$(GamePath)' != ''">$(GamePath)/Cities2_Data/Managed</ManagedPath>
+		<ManagedPath Condition="'$(ManagedPath)' == ''">$(MSBuildThisFileDirectory)../../_managed/Managed</ManagedPath>
 		<GeneratorsPath>$(MSBuildThisFileDirectory)../../_managed/SourceGenerators</GeneratorsPath>
 
 		<!-- Resolve the net48 framework from the game's own (Unity Mono) BCL — the

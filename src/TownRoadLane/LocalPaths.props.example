@@ -1,0 +1,6 @@
+<!-- Copy to LocalPaths.props (not in source control) and point GamePath at your install. -->
+<Project>
+  <PropertyGroup>
+    <GamePath>C:\Program Files (x86)\Steam\steamapps\common\Cities Skylines II</GamePath>
+  </PropertyGroup>
+</Project>

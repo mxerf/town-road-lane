@@ -38,3 +38,9 @@ scripts/
 .env
 
 .playwright-mcp
+
+# Machine-specific paths (see LocalPaths.props.example)
+LocalPaths.props
+
+# Local dev tools (decompiler etc.)
+.tools/

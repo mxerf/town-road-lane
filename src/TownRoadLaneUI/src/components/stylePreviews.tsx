@@ -105,9 +105,16 @@ const hatch = (color: string, step: number, strokeWidth = 1.6) => {
   return lines;
 };
 
+// V shapes stacked along the swatch, apex up.
+const chevrons = (color: string) =>
+  [3, 8, 13].map((y) => (
+    <polyline key={y} points={`1,${y + 3} 7,${y - 3} 13,${y + 3}`} stroke={color} strokeWidth={1.8} fill="none" />
+  ));
+
 // Keyed by styleId (kStyleSurfaceNames and the areaStyle.* i18n keys): 0 Concrete,
-// 1 Junction box (G87), 2 White stripes, 3 White stripes sparse, 4 Yellow stripes, 5 Green
-// bike lane, 6 Red bus lane, 7-13 unused, 14 Asphalt (G87 VA), 15+ vanilla surfaces.
+// 1 Junction box, 2 White stripes, 3 White stripes sparse, 4 Yellow stripes, 5 Green
+// bike lane, 6 Red bus lane, 7-13 unused, 14 Asphalt, 15-22 vanilla surfaces, 23 White
+// chevrons, 24 Yellow chevrons, 25-28 adjustable geometry versions of 1-4.
 const SOLID_FILLS: Record<number, string> = {
   0: CONCRETE,
   5: BIKE_GREEN,
@@ -131,7 +138,7 @@ export const AreaStylePreview = ({ styleId, size = 14 }: { styleId: number; size
       ) : (
         <>
           <rect x="0.5" y="0.5" width="13" height="13" rx="2" fill="rgba(255, 255, 255, 0.06)" />
-          {styleId === 1 && (
+          {(styleId === 1 || styleId === 25) && (
             <>
               {hatch(YELLOW, 4.5, 1.3)}
               {/* waffle = hatching both ways */}
@@ -140,9 +147,11 @@ export const AreaStylePreview = ({ styleId, size = 14 }: { styleId: number; size
               ))}
             </>
           )}
-          {styleId === 2 && hatch(PAINT, 4)}
-          {styleId === 3 && hatch(PAINT, 7)}
-          {styleId === 4 && hatch(YELLOW, 4)}
+          {(styleId === 2 || styleId === 26) && hatch(PAINT, 4)}
+          {(styleId === 3 || styleId === 27) && hatch(PAINT, 7)}
+          {(styleId === 4 || styleId === 28) && hatch(YELLOW, 4)}
+          {styleId === 23 && chevrons(PAINT)}
+          {styleId === 24 && chevrons(YELLOW)}
         </>
       )}
       <rect

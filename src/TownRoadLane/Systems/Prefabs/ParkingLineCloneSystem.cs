@@ -68,26 +68,20 @@ namespace TownRoadLane.Systems.Prefabs
             RequireForUpdate(_lanePrefabQuery);
         }
 
-        // Runs once per save load, with no mid-session re-run on purpose (see EdgeLineCloneSystem).
-
+        // Saves reference both clones by name, including when parking is disabled.
+        // LateMeshRetry only changes the mesh and keeps this first-pass hosting.
         protected override void OnUpdate()
         {
-            if (_done) return;
-            _done = true;
             Enabled = false;
-            // Runs even when ParkingMarkingsEnabled is off: saved games reference the spawned
-            // sublanes' prefabs by name, and missing clones mean "Unknown prefab ID" errors and
-            // stale entities. The setting only controls hosting, which ApplyOrUpdate handles.
             try { ApplyOrUpdate(); }
             catch (Exception e) { log.Error(e, "ParkingLineCloneSystem failed"); }
         }
 
-        /// <summary>
-        /// Creates the parking-marking prefabs, or refreshes their mesh and hosting to match the current
-        /// settings. Idempotent.
-        /// </summary>
         public void ApplyOrUpdate()
         {
+            if (_done) return;
+            _done = true;
+
             string lineMeshName = Mod.Settings?.ParkingLineMeshName() ?? kFallbackLineMesh;
             string endMeshName = Mod.Settings != null ? Mod.Settings.ParkingEndMeshName() : kFallbackEndMesh;
             bool parkingOn = Mod.Settings == null || Mod.Settings.ParkingMarkingsEnabled;
@@ -104,8 +98,6 @@ namespace TownRoadLane.Systems.Prefabs
             if (carriageway.Count == 0) { log.Warn("no carriageway host lanes found — aborting"); return; }
 
             var meshByName = LaneCloning.ResolveMeshes(_prefabSystem, _meshPrefabQuery, new[] { lineMeshName, endMeshName, kFallbackLineMesh, kFallbackEndMesh });
-            RenderPrefab lineMesh = LaneCloning.PickMesh(meshByName, lineMeshName, kFallbackLineMesh, "longitudinal line");
-            RenderPrefab endMesh = wantEnds ? LaneCloning.PickMesh(meshByName, endMeshName, kFallbackEndMesh, "end tick") : null;
 
             int touched = 0;
             foreach (var (srcName, cloneName, role) in kRecipes)
@@ -114,7 +106,7 @@ namespace TownRoadLane.Systems.Prefabs
                 if (!LaneCloning.TryGetOrDuplicate(_prefabSystem, laneByName, srcName, cloneName, out var cloneBase, out var sec))
                     continue;
 
-                RenderPrefab mesh;
+                string wantedMesh, fallbackMesh;
                 if (role == Role.Longitudinal)
                 {
                     sec.m_LeftLanes = parkingOn ? MakeInfos(carriageway) : Array.Empty<SecondaryLaneInfo>();
@@ -122,7 +114,8 @@ namespace TownRoadLane.Systems.Prefabs
                     sec.m_CrossingLanes = Array.Empty<SecondaryLaneInfo2>();
                     sec.m_FitToParkingSpaces = false;
                     sec.m_CanFlipSides = true;
-                    mesh = lineMesh;
+                    fallbackMesh = kFallbackLineMesh;
+                    wantedMesh = parkingOn ? lineMeshName : fallbackMesh;
                 }
                 else // Role.End
                 {
@@ -133,16 +126,15 @@ namespace TownRoadLane.Systems.Prefabs
                     sec.m_CanFlipSides = true;
                     sec.m_LengthOffset = new float2(-0.1f, 0f);
                     sec.m_PositionOffset = new float3(0.1f, 0f, 0f);
-                    mesh = endMesh ?? lineMesh;
+                    fallbackMesh = kFallbackEndMesh;
+                    wantedMesh = wantEnds ? endMeshName : fallbackMesh;
                 }
 
-                int swapped = LaneCloning.SwapMesh(cloneBase, mesh);
-                _prefabSystem.UpdatePrefab(cloneBase);
+                LaneCloning.ApplyMesh(_prefabSystem, _meshPrefabQuery, meshByName, cloneBase, wantedMesh, fallbackMesh);
                 touched++;
-                log.Debug($"applied '{cloneName}' ({role}): mesh='{(mesh != null ? mesh.name : "<source>")}' swapped={swapped}");
             }
 
-            log.Info($"ParkingLineCloneSystem: applied {touched} prefab(s) (enabled={parkingOn}, line='{lineMeshName}', end='{endMeshName ?? "(none)"}')");
+            log.Info($"ParkingLineCloneSystem: applied {touched} prefab(s) (enabled={parkingOn}, requested line='{lineMeshName}', end='{endMeshName ?? "(none)"}')");
         }
 
         private static SecondaryLaneInfo[] MakeInfos(IReadOnlyList<NetLanePrefab> lanes)

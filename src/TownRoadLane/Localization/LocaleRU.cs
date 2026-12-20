@@ -79,7 +79,15 @@ namespace TownRoadLane.Localization
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.CycleAreaStyleBinding)), "Стиль области по кругу (клавиша)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.CycleAreaStyleBinding)),
-                    "При активном инструменте листает стиль заливки для СЛЕДУЮЩЕЙ замкнутой области (бетон → вафельная разметка → белая штриховка → жёлтая штриховка → велополоса → автобусная полоса → сначала). По умолчанию U. Стили G87 без установленного мода G87 заменяются бетоном." },
+                    "При активном инструменте переключает по кругу стили заливки для следующей области, которую вы замкнёте. По умолчанию U. Если нужный пак G87 не установлен, вместо его заливок используется бетон." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.UndoMarkingBinding)), "Отменить правку разметки (клавиша)" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.UndoMarkingBinding)),
+                    "При активном инструменте отменяет последнее изменение на выбранном перекрёстке: нарисованную или убранную линию, замкнутую область, смену стиля, кривизны или узора, удаление или сброс. Пока рисуется область, сначала убирает последнюю поставленную точку. До 50 шагов на перекрёсток; история не сохраняется вместе с городом. По умолчанию Ctrl+Z." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)), "Повторить правку разметки (клавиша)" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)),
+                    "При активном инструменте возвращает изменение, отменённое последней отменой на выбранном перекрёстке. Новое изменение очищает шаги повтора. По умолчанию Ctrl+Y." },
 
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "Белая сплошная" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "Белая сплошная (толстая)" },

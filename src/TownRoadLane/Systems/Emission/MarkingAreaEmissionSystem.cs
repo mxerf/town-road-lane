@@ -9,6 +9,7 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using TownRoadLane.Components;
+using TownRoadLane.Geometry;
 using TownRoadLane.Systems.Prefabs;
 using GameAreas = Game.Areas;
 
@@ -55,7 +56,7 @@ namespace TownRoadLane.Systems.Emission
         // G87 stripes (Roads layer, priority -10) draw on roads but under markings.
         private static readonly string[] kStyleSurfaceNames = new[]
         {
-            "Concrete Surface 01",                                                                              // 0 Solid
+            PatternSurfaces.kPavement,                                                                           // 0 Solid: own pavement concrete
             "G87 UK Road Markings Misc G87 UK Junction Box Surface",                                             // 1 Junction Box (over markings)
             "G87 Road Markings SC Misc G87 Stripes 1to1 30cm Surface",                                           // 2 White Stripes dense
             "G87 Road Markings SC Misc G87 Stripes 2to1 60cm Surface",                                           // 3 White Stripes sparse
@@ -79,9 +80,65 @@ namespace TownRoadLane.Systems.Emission
             VanillaSurfaceLateClone.kCloneTiles1,                                                                // 20 Tiles 1
             VanillaSurfaceLateClone.kCloneTiles2,                                                                // 21 Tiles 2
             VanillaSurfaceLateClone.kCloneTiles3,                                                                // 22 Tiles 3
+            PatternSurfaces.kPaintWhite,                                                                         // 23 Chevrons, white
+            PatternSurfaces.kPaintYellow,                                                                        // 24 Chevrons, yellow
+            // Geometry versions of the G87 hatchings (slots 1-4), with adjustable pattern.
+            PatternSurfaces.kPaintYellowTop,                                                                     // 25 Junction Box, adjustable: crossed yellow bars, over markings
+            PatternSurfaces.kPaintWhite,                                                                         // 26 White Stripes dense, adjustable
+            PatternSurfaces.kPaintWhite,                                                                         // 27 White Stripes sparse, adjustable
+            PatternSurfaces.kPaintYellow,                                                                        // 28 Yellow Stripes dense, adjustable
         };
         public static readonly int kStyleCount = kStyleSurfaceNames.Length;
         public const int kStyleSolidConcrete = 0;
+        public const int kStyleChevronWhite = 23;
+        public const int kStyleChevronYellow = 24;
+        public const int kStyleJunctionBoxPattern = 25;
+        public const int kStyleWhiteStripesPattern = 26;
+        public const int kStyleWhiteStripesSparsePattern = 27;
+        public const int kStyleYellowStripesPattern = 28;
+
+        /// <summary>The style's built-in pattern: for patterned styles the slot's surface is only
+        /// the paint colour, and the fill is drawn as separate bars (FillPatternGeometry).
+        /// kind == None for plain styles.</summary>
+        public static FillPatternSpec DefaultPattern(int styleId)
+        {
+            switch (styleId)
+            {
+                case kStyleJunctionBoxPattern: return new FillPatternSpec { kind = FillPatternKind.Cross, thickness = 0.15f, spacing = 0.85f, angle = 45f };
+                case kStyleWhiteStripesPattern: return new FillPatternSpec { kind = FillPatternKind.Stripes, thickness = 0.3f, spacing = 0.3f, angle = 45f };
+                case kStyleWhiteStripesSparsePattern: return new FillPatternSpec { kind = FillPatternKind.Stripes, thickness = 0.6f, spacing = 1.2f, angle = 45f };
+                case kStyleYellowStripesPattern: return new FillPatternSpec { kind = FillPatternKind.Stripes, thickness = 0.3f, spacing = 0.3f, angle = 45f };
+                case kStyleChevronWhite:
+                case kStyleChevronYellow: return new FillPatternSpec { kind = FillPatternKind.Chevrons, thickness = 0.5f, spacing = 1.0f, angle = 45f };
+                default: return default;
+            }
+        }
+
+        /// <summary>The pattern an area is drawn with: the style's default, with the area's own
+        /// thickness, spacing and angle where it has them (zero means not set).</summary>
+        public static FillPatternSpec PatternFor(in MarkingArea area)
+        {
+            var spec = DefaultPattern(area.styleId);
+            if (spec.kind == FillPatternKind.None) return spec;
+            if (area.thickness > 0f) spec.thickness = area.thickness;
+            if (area.spacing > 0f) spec.spacing = area.spacing;
+            if (area.angle > 0f) spec.angle = area.angle;
+            spec.rotation = area.rotation;
+            return spec;
+        }
+
+        // A patterned fill spawns one entity per bar. Bar b of piece p is keyed with
+        // pieceIndex = p + kBarIndexBase * (b + 1), which keeps TRLAreaLink's saved layout.
+        private const int kBarIndexBase = 1000;
+
+        // Opacity travels with the style id as (level << 16): level 0 is opaque, each further
+        // level is one PatternSurfaces opacity step more see-through.
+        private static int OpacityLevel(in MarkingArea area)
+            => area.opacity <= 0f ? 0 : math.clamp((int)math.round((1f - area.opacity) / PatternSurfaces.kOpacityStep), 0, PatternSurfaces.kOpacityLevels - 1);
+
+        // Faded variants of the paint surfaces, by prefab name.
+        private readonly Dictionary<string, Entity> _paintVariants = new Dictionary<string, Entity>();
+        private int _orphanCheckCountdown;
 
         /// <summary>False for retired slots: they never resolve, are hidden from the UI and are
         /// skipped by the U-hotkey cycle.</summary>
@@ -102,6 +159,10 @@ namespace TownRoadLane.Systems.Emission
 
         // Resolved lazily: G87 surfaces appear some seconds after load. Entity.Null means retry.
         private Entity[] _stylePrefabEntities = new Entity[kStyleCount];
+        // Last drawn pattern of each patterned piece (style, settings and outline). A different
+        // hash means its bars must be rebuilt; an unknown piece (first pass after a load) keeps
+        // the bars the save brought.
+        private readonly Dictionary<(Entity, int, int), uint> _patternHashes = new Dictionary<(Entity, int, int), uint>();
 
         // Unresolved-style report, see TryResolveAllStyles. Surface prefabs keep importing for
         // minutes after load, with pauses of several seconds, so the report waits until the count
@@ -113,6 +174,18 @@ namespace TownRoadLane.Systems.Emission
         // Warnings for the OnUpdate early-out and the concrete fallback; without them a user
         // whose fills never appear has nothing in the log.
         private int _blockedTicks;
+
+        // Stand-ins for style 0 while its own surface (PatternSurfaces.kPavement, registered by
+        // VanillaSurfaceLateClone) is missing, best first. Style 0 is also the fallback of every
+        // unresolved style, so without it no fill spawns at all, G87 ones included. The grace
+        // period keeps a normal load from spawning concrete fills only to replace them once the
+        // late clones register; the swap to the real surface is the usual restyle pass.
+        private static readonly string[] kSolidFallbackNames = { VanillaSurfaceLateClone.kCloneConcrete, "Concrete Surface 01" };
+        private const float kSolidFallbackAfterSeconds = 20f;
+        private Entity _solidFallback;
+        private int _solidFallbackRank = int.MaxValue;
+        private float _loadedAt;
+        private bool _solidFallbackWarned;
         private const int kBlockedWarnTicks = 600; // matches kOrphanSweepMaxWaitTicks scale
         private readonly HashSet<int> _fallbackWarned = new HashSet<int>();
 
@@ -158,6 +231,19 @@ namespace TownRoadLane.Systems.Emission
         private bool PassNeeded(out string reason)
         {
             int fills = _ourAreas.CalculateEntityCount();
+            // Fills are not owned by their node, so nothing deletes them with it. Look for
+            // fills whose node is gone about twice a second.
+            if (!_passPending && --_orphanCheckCountdown <= 0)
+            {
+                _orphanCheckCountdown = 30;
+                using var links = _ourAreas.ToComponentDataArray<TRLAreaLink>(Allocator.Temp);
+                for (int i = 0; i < links.Length; i++)
+                {
+                    if (EntityManager.Exists(links[i].node) && !EntityManager.HasComponent<Deleted>(links[i].node)) continue;
+                    _passPending = true;
+                    break;
+                }
+            }
             reason = _passPending ? "pending"
                 : !_changedAreas.IsEmpty ? "areas changed"
                 : !_changedPieces.IsEmpty ? "pieces changed"
@@ -169,17 +255,44 @@ namespace TownRoadLane.Systems.Emission
         protected override void OnGameLoaded(Colossal.Serialization.Entities.Context serializationContext)
         {
             base.OnGameLoaded(serializationContext);
+            _loadedAt = UnityEngine.Time.realtimeSinceStartup;
+            _solidFallbackWarned = false;
+            _blockedTicks = 0;
             _orphanSweepPending = true;
             _orphanSweepPatience = kOrphanSweepMaxWaitTicks;
             _passPending = true;
         }
 
+        // Decal meshes (lane markings, wear, dirt), read by FillDrawOrder.
+        private EntityQuery _decalMeshes;
+        private int _drawOrderCountdown;
+
         protected override void OnUpdate()
         {
+            if (--_drawOrderCountdown <= 0)
+            {
+                _drawOrderCountdown = 60;
+                if (_decalMeshes == default)
+                    _decalMeshes = GetEntityQuery(ComponentType.ReadOnly<MeshData>(), ComponentType.ReadOnly<PrefabData>());
+                FillDrawOrder.Apply(World, _prefabSystem, _decalMeshes);
+            }
             TryResolveAllStyles();
             Entity solidEntity = _stylePrefabEntities[kStyleSolidConcrete];
+            // Only in a loaded city: in the main menu there is nothing to fill, and the late clones
+            // register only once the menu is up.
+            if (solidEntity == Entity.Null && _solidFallback != Entity.Null && _loadedAt > 0f
+                && (Game.SceneFlow.GameManager.instance?.gameMode & GameMode.GameOrEditor) != 0
+                && UnityEngine.Time.realtimeSinceStartup - _loadedAt >= kSolidFallbackAfterSeconds)
+            {
+                solidEntity = _solidFallback;
+                if (!_solidFallbackWarned)
+                {
+                    _solidFallbackWarned = true;
+                    log.Warn($"[area-emission] style 0 '{kStyleSurfaceNames[kStyleSolidConcrete]}' not registered after {kSolidFallbackAfterSeconds:F0} s; using '{kSolidFallbackNames[_solidFallbackRank]}' for it until it appears");
+                }
+            }
             string blocked =
-                solidEntity == Entity.Null ? "style 0 'Concrete Surface 01' not resolved" :
+                solidEntity == Entity.Null ? "style 0 (concrete clone) not resolved" :
                 !EntityManager.HasComponent<AreaData>(solidEntity) ? "style 0 prefab has no AreaData" :
                 !EntityManager.GetComponentData<AreaData>(solidEntity).m_Archetype.Valid ? "style 0 archetype invalid" : null;
             if (blocked != null)
@@ -212,6 +325,9 @@ namespace TownRoadLane.Systems.Emission
             // area. Pieces and their vertices come precomputed from MarkingAreaTopologySystem.
             var wanted = new HashSet<(Entity, int, int)>();
             var wantedStyle = new Dictionary<(Entity, int, int), int>();
+            // Outline of each wanted bar, and the pieces whose bars are out of date.
+            var wantedBars = new Dictionary<(Entity, int, int), List<float3>>();
+            var changedPieces = new HashSet<(Entity, int, int)>();
             using (var nodes = _nodesWithAreas.ToEntityArray(Allocator.Temp))
             {
                 for (int n = 0; n < nodes.Length; n++)
@@ -230,13 +346,32 @@ namespace TownRoadLane.Systems.Emission
                         var ad = areas[pd.areaIndex];
                         if (!ad.visible) continue;
                         var key = (node, pd.areaIndex, pd.pieceIndex);
+                        var spec = PatternFor(ad);
+                        if (spec.kind != FillPatternKind.None && TryReadOutline(node, pd, out var outline))
+                        {
+                            int paint = ad.styleId | (OpacityLevel(ad) << 16);
+                            uint hash = HashPattern(paint, spec, outline);
+                            if (_patternHashes.TryGetValue(key, out uint drawn) && drawn != hash) changedPieces.Add(key);
+                            _patternHashes[key] = hash;
+                            var bars = new List<List<float3>>();
+                            FillPatternGeometry.Build(spec, outline, bars);
+                            for (int b = 0; b < bars.Count; b++)
+                            {
+                                var barKey = (node, pd.areaIndex, pd.pieceIndex + kBarIndexBase * (b + 1));
+                                wanted.Add(barKey);
+                                wantedStyle[barKey] = paint;
+                                wantedBars[barKey] = bars[b];
+                            }
+                            continue;
+                        }
                         wanted.Add(key);
                         wantedStyle[key] = ad.styleId;
                     }
                 }
             }
 
-            log.Debug($"[area-emission] pass ({reason}): wanted={wanted.Count} existing={_ourAreas.CalculateEntityCount()}");
+            if (log.isDebugEnabled)
+                log.Debug($"[area-emission] pass ({reason}): wanted={wanted.Count} existing={_ourAreas.CalculateEntityCount()}");
             var ecb = new EntityCommandBuffer(Allocator.Temp);
 
             // Delete stale, duplicate and restyled fills.
@@ -250,6 +385,12 @@ namespace TownRoadLane.Systems.Emission
                     var link = EntityManager.GetComponentData<TRLAreaLink>(e);
                     var key = (link.node, link.areaIndex, link.pieceIndex);
                     bool keep = wanted.Contains(key) && !seen.Contains(key);
+                    // Fills from before 1.7 carry an Owner, which now pushes them under road wear
+                    // (see SpawnAreaEntity); respawn them without one.
+                    if (keep && EntityManager.HasComponent<Owner>(e)) keep = false;
+                    if (keep && link.pieceIndex >= kBarIndexBase
+                        && changedPieces.Contains((link.node, link.areaIndex, link.pieceIndex % kBarIndexBase)))
+                        keep = false;
                     if (keep && wantedStyle.TryGetValue(key, out var wantStyleId))
                     {
                         if (EntityManager.HasComponent<PrefabRef>(e))
@@ -277,6 +418,13 @@ namespace TownRoadLane.Systems.Emission
                 var terrainHeights = _terrainSystem.GetHeightData(waitForPending: false);
                 foreach (var (node, areaIdx, pieceIdx) in wanted)
                 {
+                    if (wantedBars.TryGetValue((node, areaIdx, pieceIdx), out var barOutline))
+                    {
+                        TryGetStyleForEmission(wantedStyle[(node, areaIdx, pieceIdx)], solidEntity, solidAreaData.m_Archetype, out var barPrefab, out var barArchetype);
+                        SpawnAreaEntity(barArchetype, barPrefab, node, areaIdx, pieceIdx, barOutline, ref terrainHeights, ref ecb);
+                        spawned++;
+                        continue;
+                    }
                     if (!EntityManager.HasBuffer<MarkingArea>(node)) continue;
                     if (!EntityManager.HasBuffer<MarkingAreaPiece>(node)) continue;
                     if (!EntityManager.HasBuffer<MarkingAreaPieceVertex>(node)) continue;
@@ -319,7 +467,7 @@ namespace TownRoadLane.Systems.Emission
             ecb.Dispose();
             _fillCountAfterPass = _ourAreas.CalculateEntityCount();
 
-            if (spawned > 0 || deleted > 0)
+            if ((spawned > 0 || deleted > 0) && log.isDebugEnabled)
             {
                 int resolved = 0;
                 for (int i = 0; i < kStyleCount; i++) if (_stylePrefabEntities[i] != Entity.Null) resolved++;
@@ -442,6 +590,19 @@ namespace TownRoadLane.Systems.Emission
             {
                 if (!_prefabSystem.TryGetPrefab<PrefabBase>(ents[i], out var pb) || pb == null) continue;
                 if (pb is not SurfacePrefab sp) continue;
+                int fallbackRank = System.Array.IndexOf(kSolidFallbackNames, sp.name);
+                if (fallbackRank >= 0 && fallbackRank < _solidFallbackRank
+                    && EntityManager.HasComponent<AreaData>(ents[i])
+                    && EntityManager.GetComponentData<AreaData>(ents[i]).m_Archetype.Valid)
+                {
+                    _solidFallback = ents[i];
+                    _solidFallbackRank = fallbackRank;
+                }
+                if (sp.name.StartsWith(PatternSurfaces.kPaintPrefix) && !_paintVariants.ContainsKey(sp.name))
+                {
+                    _paintVariants[sp.name] = ents[i];
+                    _passPending = true;
+                }
                 for (int s = 0; s < kStyleCount; s++)
                 {
                     if (_stylePrefabEntities[s] != Entity.Null) continue;
@@ -449,12 +610,15 @@ namespace TownRoadLane.Systems.Emission
                     _stylePrefabEntities[s] = ents[i];
                     // Fills already spawned as concrete switch to the real style on the next pass.
                     _passPending = true;
-                    // Priority and layer decide whether the fill can draw on the road at all:
-                    // without the Roads layer it ends up under the road surface.
-                    string renderInfo = sp.TryGet<RenderedArea>(out var ra) && ra != null
-                        ? $" prio={ra.m_RendererPriority} layer={ra.m_DecalLayerMask}"
-                        : " (no RenderedArea)";
-                    log.Debug($"[area-emission] resolved style {s} = '{sp.name}' entity #{ents[i].Index}{renderInfo}");
+                    if (log.isDebugEnabled)
+                    {
+                        // Priority and layer decide whether the fill can draw on the road at all:
+                        // without the Roads layer it ends up under the road surface.
+                        string renderInfo = sp.TryGet<RenderedArea>(out var ra) && ra != null
+                            ? $" prio={ra.m_RendererPriority} layer={ra.m_DecalLayerMask}"
+                            : " (no RenderedArea)";
+                        log.Debug($"[area-emission] resolved style {s} = '{sp.name}' entity #{ents[i].Index}{renderInfo}");
+                    }
                 }
             }
         }
@@ -480,11 +644,47 @@ namespace TownRoadLane.Systems.Emission
 
         private Entity ResolveStylePrefabEntity(int styleId, Entity solidFallback)
         {
+            int level = styleId >> 16;
+            styleId &= 0xFFFF;
             int s = (styleId >= 0 && styleId < kStyleCount) ? styleId : kStyleSolidConcrete;
             var e = _stylePrefabEntities[s];
+            if (level > 0 && _paintVariants.TryGetValue(PatternSurfaces.OpacityName(kStyleSurfaceNames[s], level), out var faded)) e = faded;
+
             if (e == Entity.Null && s != kStyleSolidConcrete && IsStyleEnabled(s) && _fallbackWarned.Add(s))
                 log.Warn($"[area-emission] style {s} '{kStyleSurfaceNames[s]}' unresolved — spawning as concrete (self-corrects once the prefab loads; stays concrete if its pack is missing)");
             return e != Entity.Null ? e : solidFallback;
+        }
+
+        /// <summary>World outline of one fill piece, from the node's piece vertex buffer.</summary>
+        private bool TryReadOutline(Entity node, in MarkingAreaPiece piece, out List<float3> outline)
+        {
+            outline = null;
+            if (!EntityManager.HasBuffer<MarkingAreaPieceVertex>(node)) return false;
+            var verts = EntityManager.GetBuffer<MarkingAreaPieceVertex>(node, isReadOnly: true);
+            if (piece.firstVertex < 0 || piece.firstVertex + piece.vertexCount > verts.Length) return false;
+            outline = new List<float3>(piece.vertexCount);
+            for (int v = 0; v < piece.vertexCount; v++) outline.Add(verts[piece.firstVertex + v].position);
+            return outline.Count >= 3;
+        }
+
+        /// <summary>Everything a piece's bars depend on. Positions are rounded to the
+        /// centimetre so float noise does not rebuild the bars.</summary>
+        private static uint HashPattern(int styleId, FillPatternSpec spec, List<float3> outline)
+        {
+            var h = TownRoadLane.Utilities.Fnv1a.Create();
+            h.Add(styleId);
+            h.Add((int)spec.kind);
+            h.Add((int)math.round(spec.thickness * 1000f));
+            h.Add((int)math.round(spec.spacing * 1000f));
+            h.Add((int)math.round(spec.angle * 10f));
+            h.Add((int)math.round(spec.rotation * 10f));
+            for (int i = 0; i < outline.Count; i++)
+            {
+                h.Add((int)math.round(outline[i].x * 100f));
+                h.Add((int)math.round(outline[i].y * 100f));
+                h.Add((int)math.round(outline[i].z * 100f));
+            }
+            return (uint)h.Value32;
         }
 
         private void TryGetStyleForEmission(int styleId, Entity solidEntity, EntityArchetype solidArchetype, out Entity prefabEntity, out EntityArchetype archetype)
@@ -504,7 +704,12 @@ namespace TownRoadLane.Systems.Emission
         {
             Entity e = ecb.CreateEntity(archetype);
             ecb.SetComponent(e, new PrefabRef(prefabEntity));
-            ecb.AddComponent(e, new Owner(hostNode));
+            // No Owner. Since 1.7 the game draws owned fills, and fills without a layer, 200
+            // priority steps lower (AreaBatchSystem.GetRendererPriority), which puts them under
+            // road wear and dirt. Only an unowned fill on the Above layer keeps the old order.
+            // The node link lives in TRLAreaLink; fills of a deleted node are removed by the
+            // next pass (see PassNeeded).
+            ecb.AddComponent(e, new GameAreas.SurfaceLayerData(GameAreas.SurfaceLayer.Above));
             ecb.AddComponent(e, new GameAreas.Area(GameAreas.AreaFlags.Complete));
             ecb.AddComponent(e, new TRLAreaLink { node = hostNode, areaIndex = areaIndex, pieceIndex = pieceIndex });
 
