@@ -19,9 +19,12 @@ Click any intersection and draw your own markings:
 - **Lines** between anchor dots — solid, dashed (short / normal / long), double solid, a vanilla yellow set (solid / dashed / double / solid + dashed), G87 white or yellow styles, and a curb line, with adjustable curvature and per-segment visibility.
 - **Anchor dots everywhere you need them** — on every lane boundary, on the carriageway edge (including past parking lanes), and in a second "setback" row 8 m before the junction, so you can draw the solid no-lane-change stretch in front of the stop line.
 - **Area fills** over any polygon you outline — junction box (yellow box), white/yellow hatching, green bike lane, red bus lane, concrete, grass, sand, pavement, tiles, asphalt patch.
+- **Roundabouts** — anchor dots on the ring's lane boundaries; lines follow the ring, entries and exits bend like the game's own lanes, area edges follow the ring.
+- **Adjustable pattern fills** — junction box, hatching and chevrons built as real bars, with per-area thickness, spacing, angle, rotation and paint opacity.
+- **Undo and redo** — `Ctrl+Z` / `Ctrl+Y`, up to 50 steps per junction.
 - **Hide vanilla markings** per intersection to start from a clean slate.
 - **Pin favourite styles** — star any entry in a style dropdown to keep it at the top of every list.
-- In-game panel (English + Russian) and hotkeys: `Ctrl+M` toggle tool, `Y` cycle line style, `A` area mode, `U` cycle area fill.
+- In-game panel (English, Russian, Brazilian Portuguese and Simplified Chinese) and hotkeys: `Ctrl+M` toggle tool, `Y` cycle line style, `A` area mode, `U` cycle area fill.
 
 ![Area mode: outlining a traffic island between anchor dots](src/TownRoadLane/Properties/Screenshots/TRL_a3fa8fbf.jpg)
 
@@ -51,7 +54,7 @@ Ordinary city roads with 3 m lanes get proper edge lane markings — the same wa
 
 - **The mod replaces the game's lane-marking generator.** The vanilla `SecondaryLaneSystem` — the system that paints lane lines and parking markings along roads — is switched off, and a copy of it runs in its place with the mod's additions: automatic edge lines, the US yellow left edge line and per-junction hiding of vanilla markings. Traffic is unaffected: vehicles drive on the game's primary lanes, which the mod does not touch.
 - **Compatibility.** Because of that replacement, a mod that patches or replaces the same vanilla system conflicts with this one. Mods that add markings as their own decals or net-lanes, such as the G87 packs, are not affected.
-- **Game updates.** After every game update the copy is compared with the new vanilla system before the next release. Update 1.6.2 required no changes.
+- **Game updates.** After every game update the copy is compared with the new vanilla system before the next release. Update 1.7.0f1 required no changes.
 - **Log.** A few dozen lines per session in `Logs/TownRoadLane.Mod.log` — attach it to bug reports. For a step-by-step log of what the tool and panel do, add `"VerboseLogging": true` to `TownRoadLane.coc` (next to the `Logs` folder) and restart the game.
 - **Development.** AI tools (Claude) are among the tools used to develop the mod. Every release is built from this repository and tested in-game on a real save before it is published; the full source is here — issues and code review are welcome.
 
@@ -101,6 +104,8 @@ The build compiles the C# systems, bundles the React UI via webpack, and deploys
 
 ## Credits
 
+- Co-author: **[Azzadeltta](https://github.com/Azzadeltta)** — roundabouts, adjustable pattern fills, undo/redo, the reworked panel and the game 1.7.0f1 fixes, from the [Town Road Lane - Reforged](https://github.com/Azzadeltta/town-road-lane-v2) fork.
+- Contributors: **[CrNet0](https://github.com/CrNet0)** — Brazilian Portuguese translation, fewer repeated log warnings; **[Beicxxxx](https://github.com/Beicxxxx)** — Simplified Chinese translation.
 - **G87** — the marking prefab packs this mod builds its styles on.
 - **TrafficToolEssentials** (ZessonsDE) — the UI build pipeline and several cohtml UI patterns are modelled on it.
 - Author: **mxerf**

@@ -79,7 +79,15 @@ namespace TownRoadLane.Localization
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.CycleAreaStyleBinding)), "Cycle area style (hotkey)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.CycleAreaStyleBinding)),
-                    "While the marking tool is active, cycles the fill style for the NEXT area you close (Solid → Junction Box → White Stripes → Yellow Stripes → Green Bike → Red Bus → back). Default U. G87 styles fall back to Solid when G87 isn't installed." },
+                    "While the marking tool is active, cycles through fill styles for the next area you close. Default U. If a required G87 pack is missing, its fills use concrete." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.UndoMarkingBinding)), "Undo marking edit (hotkey)" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.UndoMarkingBinding)),
+                    "While the marking tool is active, takes back the last change made to the selected junction: a drawn or removed line, a closed area, a style, curvature or pattern change, a delete or a reset. While an area is being drawn it removes the last placed point first. Up to 50 steps per junction; the history is not saved with the city. Default Ctrl+Z." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)), "Redo marking edit (hotkey)" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)),
+                    "While the marking tool is active, reapplies the change taken back by the last undo on the selected junction. Making a new change clears the redo steps. Default Ctrl+Y." },
 
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "White solid" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "White solid (thick)" },

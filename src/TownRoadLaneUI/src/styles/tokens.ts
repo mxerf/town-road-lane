@@ -23,6 +23,11 @@ export const tokens = {
   colorRowBg:          "rgba(255, 255, 255, 0.035)",
   colorRowBgHover:     "rgba(255, 255, 255, 0.08)",
   colorRowBgActive:    "rgba(70, 140, 255, 0.22)",
+  // Dark inset for fields (dropdown toggles) and the track behind the Lines / Areas tabs.
+  colorInset:          "rgba(8, 12, 18, 0.75)",
+  colorInsetHover:     "rgba(8, 12, 18, 0.95)",
+  colorTabTrack:       "rgba(8, 12, 18, 0.45)",
+  colorTabActive:      "rgba(70, 140, 255, 0.32)",
 
   // Filled rather than outlined buttons, so they read as native CS2 controls.
   colorBtnBg:          "rgba(255, 255, 255, 0.07)",
@@ -44,6 +49,9 @@ export const tokens = {
   colorTextPrimary:    "var(--normalTextColor)",
   colorTextMuted:      "var(--menuText2Normal)",
   colorTextDim:        "rgba(240, 251, 255, 0.4)",
+  // Icon colours are literals: they feed SVG stroke attributes, where var() does not resolve.
+  colorIcon:           "rgba(232, 234, 237, 0.92)",
+  colorIconMuted:      "rgba(232, 234, 237, 0.55)",
 
   // Accents. accentColorNormal follows the player's accent-color setting.
   // cohtml rejects var() inside shorthand declarations (background, border, border-color,
@@ -108,7 +116,7 @@ export const tokens = {
   // Layout. calc() does not work in cohtml, so the panel's max height is a fixed value
   // that leaves the bottom toolbar visible on most screens; the panel scrolls past it.
   panelWidth:     "300rem",
-  panelMaxHeight: "800rem",
+  panelMaxHeight: "680rem", // ends above the Chirper icon
 
   // Icon sizes.
   iconSizeXs: "10rem",

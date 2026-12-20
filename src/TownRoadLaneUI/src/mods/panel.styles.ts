@@ -21,15 +21,16 @@ import { tokens as T } from "../styles/tokens";
 
 // Main panel (GameTopRight).
 
-export const Panel = styled.div`
-  position: absolute;
+// $fixedHeader: the header block stays put and only PanelScroll below it scrolls. cohtml has
+// no position: sticky, so the panel becomes a column whose last child takes the scrolling.
+export const Panel = styled.div<{ $fixedHeader?: boolean; $docked?: boolean }>`
+  position: ${(p) => (p.$docked ? "relative" : "absolute")};
   // 56rem clears the game's top-right buttons (advisor, settings), which sit outside the
   // GameTopRight slot.
-  top: 56rem;
-  right: ${T.space2};
+  ${(p) => (p.$docked ? "" : `top: 56rem; right: ${T.space2};`)}
   width: ${T.panelWidth};
   max-height: ${T.panelMaxHeight};
-  overflow-y: auto;
+  ${(p) => (p.$fixedHeader ? "display: flex; flex-direction: column; overflow: hidden;" : "overflow-y: auto;")}
   background: ${T.colorPanelBg};
   backdrop-filter: ${T.backdropBlur};
   color: ${T.colorTextPrimary};
@@ -45,12 +46,22 @@ export const Panel = styled.div`
 // Header, status and drawing controls, divided from the lists below. Despite the name it
 // is not sticky (cohtml can't parse position: sticky); the whole panel scrolls as one.
 export const PanelStickyChrome = styled.div`
+  flex-shrink: 0;
   padding-bottom: ${T.space2};
   margin-bottom: ${T.space2};
   border-bottom: 1rem solid ${T.colorBorderSoft};
 `;
 
+// The scrolling part of a $fixedHeader panel: lists and node settings.
+export const PanelScroll = styled.div`
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+`;
+
 export const PanelTitle = styled.h3`
+  display: flex;
+  align-items: center;
   font-size: ${T.fontSizeXl};
   font-weight: ${T.fontWeightBold};
   margin: 0 0 ${T.space1} 0;
@@ -67,69 +78,196 @@ export const PanelHeaderRow = styled.div`
   }
 `;
 
-export const CloseBtn = styled.button`
+// Header icon button: close, undo, redo. $disabled dims it and drops the hover feedback; the
+// click itself is ignored in the handler, so the tooltip still shows.
+export const CloseBtn = styled.button<{ $disabled?: boolean }>`
   width: 22rem;
   height: 22rem;
   display: flex;
   align-items: center;
   justify-content: center;
+  margin-left: 2rem;
   background: transparent;
   color: ${T.colorTextMuted};
   border: 1rem solid transparent;
   border-radius: ${T.radiusSm};
-  cursor: pointer;
+  cursor: ${(p) => (p.$disabled ? "default" : "pointer")};
+  opacity: ${(p) => (p.$disabled ? 0.3 : 1)};
   pointer-events: auto;
   padding: 0;
-  transition: background ${T.transitionFast}, color ${T.transitionFast}, border-color ${T.transitionFast};
+  transition: background ${T.transitionFast}, color ${T.transitionFast}, border-color ${T.transitionFast}, opacity ${T.transitionFast};
 
   &:hover {
-    background: ${T.colorRowBgHover};
-    border-color: ${T.colorBorderMid};
-    color: ${T.colorTextPrimary};
+    background: ${(p) => (p.$disabled ? "transparent" : T.colorRowBgHover)};
+    border-color: ${(p) => (p.$disabled ? "transparent" : T.colorBorderMid)};
+    color: ${(p) => (p.$disabled ? T.colorTextMuted : T.colorTextPrimary)};
   }
 `;
 
-// Mode switch (Lines / Area).
-
-export const ModeRow = styled.div`
+// Lines / Areas tabs: a segmented control on a dark track. Each tab is wrapped in a Tooltip
+// span, so the track stretches the spans and the button fills its span.
+export const TabTrack = styled.div`
   display: flex;
   margin: ${T.space2} 0 0;
+  padding: 2rem;
+  background: ${T.colorTabTrack};
+  border: 1rem solid ${T.colorBorderSoft};
+  border-radius: ${T.radiusMd};
 
   > * {
     flex: 1;
-    margin-right: ${T.space1};
+    margin-right: 2rem;
   }
   > *:last-child {
     margin-right: 0;
   }
 `;
 
-// The active mode gets an accent fill with dark text, as the game marks selected toggles.
-export const ModeBtn = styled.button<{ $active?: boolean }>`
+export const TabBtn = styled.button<{ $active?: boolean }>`
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: ${T.space1} ${T.space2};
-  // background-color (longhand) — the active fill is a var()-based token.
-  background-color: ${(p) => (p.$active ? T.colorAccent : T.colorBtnBg)};
-  color: ${(p) => (p.$active ? T.colorTextOnAccent : T.colorTextMuted)};
-  border: 1rem solid transparent;
+  padding: 5rem ${T.space2};
+  background-color: ${(p) => (p.$active ? T.colorTabActive : "transparent")};
+  color: ${(p) => (p.$active ? T.colorTextPrimary : T.colorTextMuted)};
+  border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : "transparent")};
   border-radius: ${T.radiusSm};
-  font-size: ${T.fontSizeSm};
+  font-size: ${T.fontSizeMd};
   font-weight: ${T.fontWeightMedium};
   cursor: pointer;
   pointer-events: auto;
   transition: background-color ${T.transitionFast}, border-color ${T.transitionFast}, color ${T.transitionFast};
 
   > svg {
-    margin-right: ${T.space1};
+    display: block;
     flex-shrink: 0;
+    margin-right: 6rem;
   }
 
   &:hover {
-    background-color: ${(p) => (p.$active ? "var(--accentColorNormal-hover)" : T.colorBtnBgHover)};
-    color: ${(p) => (p.$active ? T.colorTextOnAccent : T.colorTextPrimary)};
+    background-color: ${(p) => (p.$active ? T.colorTabActive : T.colorRowBgHover)};
+    color: ${T.colorTextPrimary};
   }
+`;
+
+// Count pill inside a tab. display: flex because cohtml can't parse inline-block.
+export const TabCount = styled.span<{ $active?: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 18rem;
+  height: 16rem;
+  margin-left: 6rem;
+  padding: 0 5rem;
+  border-radius: 8rem;
+  background-color: ${(p) => (p.$active ? T.colorAccent : T.colorBtnBgHover)};
+  color: ${(p) => (p.$active ? T.colorTextOnAccent : T.colorTextMuted)};
+  font-size: ${T.fontSizeXs};
+  font-weight: ${T.fontWeightBold};
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+`;
+
+// Docks the side tabs and the panel together at the top right. The panel itself clips its
+// content (fixed header), so the tabs live beside it, not inside it.
+export const PanelDock = styled.div`
+  position: absolute;
+  top: 56rem;
+  right: ${T.space2};
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  pointer-events: none;
+`;
+
+// Column of square tabs on the panel's left edge. The top padding drops them below the
+// title row. Each tab is wrapped in a Tooltip span.
+export const SideTabs = styled.div`
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  padding-top: 44rem;
+
+  > * {
+    margin-bottom: 4rem;
+  }
+`;
+
+export const SideTab = styled.button<{ $active?: boolean; $tone?: "danger" | "confirm" }>`
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 48rem;
+  height: 48rem;
+  padding: 0;
+  // Opaque on purpose: the tabs sit over the map, where a translucent fill is hard to see.
+  background-color: ${(p) => (p.$tone === "danger" ? "rgb(74, 22, 26)" : p.$tone === "confirm" ? "rgb(196, 48, 40)" : p.$active ? "rgb(40, 74, 128)" : "rgb(30, 38, 52)")};
+  color: ${(p) => (p.$tone === "danger" ? "#ff6a55" : p.$tone === "confirm" || p.$active ? "#ffffff" : "rgba(240, 251, 255, 0.8)")};
+  border: 1rem solid ${(p) => (p.$tone === "danger" ? "rgba(233, 95, 74, 0.45)" : p.$tone === "confirm" ? "#ff9a8a" : p.$active ? T.colorAccentSoft : "rgba(158, 226, 252, 0.25)")};
+  border-right-width: 0;
+  ${(p) => (p.$tone ? "margin-top: 8rem;" : "")}
+  border-radius: ${T.radiusMd} 0 0 ${T.radiusMd};
+  font-size: ${T.fontSizeXs};
+  font-weight: ${T.fontWeightMedium};
+  line-height: 1.1;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color ${T.transitionFast}, border-color ${T.transitionFast}, color ${T.transitionFast};
+
+  > svg {
+    display: block;
+    flex-shrink: 0;
+    margin-bottom: 2rem;
+  }
+
+  &:hover {
+    color: #ffffff;
+  }
+`;
+
+// "Reset all markings here?" beside the reset square while it waits for the second click.
+export const SideTabAsk = styled.span`
+  position: absolute;
+  right: 54rem;
+  top: 10rem;
+  display: flex;
+  white-space: nowrap;
+  padding: 5rem 8rem;
+  background-color: rgb(74, 22, 26);
+  border: 1rem solid #ff9a8a;
+  border-radius: ${T.radiusSm};
+  color: #ffffff;
+  font-size: ${T.fontSizeXs};
+  font-weight: ${T.fontWeightMedium};
+  pointer-events: none;
+`;
+
+
+// Count bubble centred on a side tab's left edge, half over the tab and half over the map,
+// hence the solid fill. display: flex because cohtml can't parse inline-block.
+export const SideTabCount = styled.span<{ $active?: boolean }>`
+  position: absolute;
+  left: -11rem;
+  top: 50%;
+  margin-top: -10rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22rem;
+  height: 20rem;
+  padding: 0 5rem;
+  border-radius: 10rem;
+  border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : "rgba(255, 255, 255, 0.18)")};
+  background-color: ${(p) => (p.$active ? T.colorAccent : "rgb(40, 48, 60)")};
+  color: ${(p) => (p.$active ? T.colorTextOnAccent : T.colorTextPrimary)};
+  font-size: ${T.fontSizeXs};
+  font-weight: ${T.fontWeightBold};
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 `;
 
 // Area draft box, shown while AreaSelecting. Accent-tinted so the mode is hard to miss; it
@@ -193,8 +331,6 @@ export const StatusDot = styled.span`
   width: 6rem;
   height: 6rem;
   border-radius: 3rem;
-  // background-color, NOT background: the accent token is a var(), and cohtml
-  // drops var() inside shorthand declarations.
   background-color: ${T.colorAccent};
   margin-right: ${T.space2};
 `;
