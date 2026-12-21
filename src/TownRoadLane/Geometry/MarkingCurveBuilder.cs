@@ -73,7 +73,8 @@ namespace TownRoadLane.Geometry
 
         /// <summary>Starting curvature for a newly drawn line. A line straight across the lanes
         /// (stop line, crosswalk edge, a bar between two lane lines) starts straight: bending it
-        /// along the road at both ends would only make it bulge. Every other line starts with
+        /// along the road at both ends would only make it bulge. A line between two roads that
+        /// leave the node side by side is the exception and starts curved. Every other line starts with
         /// <see cref="AdaptivePullFactor(MarkingEndpoint, MarkingEndpoint)"/>. The panel's
         /// curvature stepper can still bend or straighten either kind afterwards.</summary>
         public static float DefaultPullFactor(MarkingEndpoint src, MarkingEndpoint dst)
@@ -85,8 +86,13 @@ namespace TownRoadLane.Geometry
             {
                 chord /= len;
                 float square = math.sin(kAcrossLanesToleranceRad);
-                bool sameHeading = math.abs(math.dot(ta, tb)) >= math.cos(kAcrossLanesToleranceRad);
-                if (sameHeading && math.abs(math.dot(ta, chord)) <= square && math.abs(math.dot(tb, chord)) <= square)
+                float heading = math.dot(ta, tb);
+                bool sameHeading = math.abs(heading) >= math.cos(kAcrossLanesToleranceRad);
+                // Two roads that leave the node side by side (a ramp splitting off) also have
+                // dots that face the same way with the line square across them, but that line
+                // is the nose of the gore between the roads and has to bend round it.
+                bool goreNose = src.edge != dst.edge && heading > 0f;
+                if (sameHeading && !goreNose && math.abs(math.dot(ta, chord)) <= square && math.abs(math.dot(tb, chord)) <= square)
                     return 0f;
             }
             return AdaptivePullFactor(src, dst);
