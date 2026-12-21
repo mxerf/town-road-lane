@@ -21,6 +21,15 @@ namespace TownRoadLane.Geometry
         public float angle;   // direction of the arm's mouth seen from the centre, radians
         public float3 left;   // the two ends of the arm's cap, where it meets the node
         public float3 right;
+        // Where the game's lanes from this road reach the ring lanes, and where its lanes to
+        // this road leave them, read from the lanes themselves (RingGeometry.ReadJoins). The
+        // sweeps are the lengths of the ring sections those lanes belong to, which is what the
+        // game shapes them by. A sweep of 0: the road has no such lanes (one-way), or they
+        // could not be read.
+        public float entryJoinAngle;
+        public float entrySweep;
+        public float exitJoinAngle;
+        public float exitSweep;
     }
 
     /// <summary>One anchor dot on the ring.</summary>
@@ -105,6 +114,11 @@ namespace TownRoadLane.Geometry
         public readonly List<RingDot> dots = new List<RingDot>(32);
         public int ringLaneCount;
         public int roundaboutLaneCount;
+        // Every piece of ring lane: x = start angle, y = end angle, in driving order.
+        private readonly List<float2> _sections = new List<float2>(16);
+        // Every other roundabout lane: start radius, start angle, end radius, end angle.
+        private readonly List<float4> _joinLaneEnds = new List<float4>(32);
+        private const float kSameJoinRad = 1.5f * math.PI / 180f;
 
         private readonly List<float3> _heightSamples = new List<float3>(64);
 
@@ -217,7 +231,12 @@ namespace TownRoadLane.Geometry
                 bool concentric = TryGetRingRadius(curve, ring.centre, out float r, out float rMin, out float rMax);
                 minSeen = math.min(minSeen, rMin);
                 maxSeen = math.max(maxSeen, rMax);
-                if (!concentric) continue;
+                if (!concentric)
+                {
+                    float2 ja = curve.a.xz - ring.centre.xz, jd = curve.d.xz - ring.centre.xz;
+                    ring._joinLaneEnds.Add(new float4(math.length(ja), math.atan2(ja.y, ja.x), math.length(jd), math.atan2(jd.y, jd.x)));
+                    continue;
+                }
 
                 // The width the game's marking code uses for this lane (see the notes above).
                 float width = 0f;
@@ -239,6 +258,7 @@ namespace TownRoadLane.Geometry
                 // Summed over the ring lanes, so left- and right-hand traffic need no special case.
                 float2 a = curve.a.xz - ring.centre.xz, d = curve.d.xz - ring.centre.xz;
                 travel += a.x * d.y - a.y * d.x;
+                ring._sections.Add(new float2(math.atan2(a.y, a.x), math.atan2(d.y, d.x)));
                 for (int s = 0; s <= 4; s++) ring._heightSamples.Add(MathUtils.Position(curve, s * 0.25f));
             }
 
@@ -286,8 +306,88 @@ namespace TownRoadLane.Geometry
             if (ring.arms.Count == 0) return null;
             ring.arms.Sort((x, y) => x.angle.CompareTo(y.angle));
 
+            ring.ReadJoins();
             ring.PlaceDots();
             return ring;
+        }
+
+        private bool OnRingLane(float radius)
+        {
+            for (int l = 0; l < laneRadii.Length; l++)
+                if (math.abs(radius - laneRadii[l]) < kSameLaneM) return true;
+            return false;
+        }
+
+        private static float AngleApart(float a, float b)
+        {
+            float d = Sweep(a, b, 1);
+            return d > math.PI ? 2f * math.PI - d : d;
+        }
+
+        /// <summary>The ring section that ends (or starts) at an angle, and how far round it
+        /// goes. The game cuts the ring between two roads into sections of at most 90 degrees
+        /// and shapes each entry and exit lane by the length of its own section.</summary>
+        private bool TryFindSection(float angle, bool atEnd, out float sweep)
+        {
+            for (int s = 0; s < _sections.Count; s++)
+            {
+                if (AngleApart(atEnd ? _sections[s].y : _sections[s].x, angle) > kSameJoinRad) continue;
+                sweep = Sweep(_sections[s].x, _sections[s].y, travelSign);
+                if (sweep > 1e-3f && sweep < math.PI) return true;
+            }
+            sweep = 0f;
+            return false;
+        }
+
+        private int NearestArm(float angle)
+        {
+            int best = 0;
+            for (int a = 1; a < arms.Count; a++)
+                if (AngleApart(arms[a].angle, angle) < AngleApart(arms[best].angle, angle)) best = a;
+            return best;
+        }
+
+        /// <summary>
+        /// Fills in each arm's entry and exit joins from the game's lanes. An entry lane starts
+        /// on a road and ends on a ring lane, at the end of a ring section; an exit lane starts
+        /// on a ring lane at the start of a section and ends on a road. Lanes that touch the
+        /// ring anywhere else (the outer turning lane, which only brushes the ring halfway
+        /// round) match no section and are left out.
+        /// </summary>
+        private void ReadJoins()
+        {
+            // Lane-change pieces run from one ring lane to the next over a whole section too.
+            for (int j = 0; j < _joinLaneEnds.Count; j++)
+            {
+                float4 lane = _joinLaneEnds[j];
+                if (OnRingLane(lane.x) && OnRingLane(lane.z)) _sections.Add(new float2(lane.y, lane.w));
+            }
+            for (int j = 0; j < _joinLaneEnds.Count; j++)
+            {
+                float4 lane = _joinLaneEnds[j];
+                bool startOn = OnRingLane(lane.x), endOn = OnRingLane(lane.z);
+                if (startOn == endOn) continue;
+                if (endOn)
+                {
+                    if (!TryFindSection(lane.w, atEnd: true, out float sweep)) continue;
+                    int a = NearestArm(lane.y);
+                    RingArm arm = arms[a];
+                    if (arm.entrySweep > 0f) continue;
+                    arm.entryJoinAngle = lane.w;
+                    arm.entrySweep = sweep;
+                    arms[a] = arm;
+                }
+                else
+                {
+                    if (!TryFindSection(lane.y, atEnd: false, out float sweep)) continue;
+                    int a = NearestArm(lane.w);
+                    RingArm arm = arms[a];
+                    if (arm.exitSweep > 0f) continue;
+                    arm.exitJoinAngle = lane.y;
+                    arm.exitSweep = sweep;
+                    arms[a] = arm;
+                }
+            }
         }
 
         /// <summary>True when the curve runs along a circle around <paramref name="centre"/>: its
