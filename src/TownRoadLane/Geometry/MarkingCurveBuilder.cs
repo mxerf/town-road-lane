@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Colossal.Mathematics;
+using Game.Net;
 using Unity.Entities;
 using Unity.Mathematics;
 using TownRoadLane.Components;
@@ -160,8 +161,9 @@ namespace TownRoadLane.Geometry
         ///
         /// The game's entry and exit lanes (LaneSystem.CreateRoundaboutCarLanes, PresetCurve)
         /// avoid that with unequal handles, and the same rule is used here:
-        ///  - at the road, 0.85 of the radial gap between the road dot and the ring boundary, so
-        ///    the control point stops short of the boundary circle;
+        ///  - at the road, 0.85 of the radial gap between the road dot and the ring boundary,
+        ///    or twice the handle of a curve fitted from the road to the middle of the piece,
+        ///    whichever is longer;
         ///  - at the ring, R * tan(sweep / 2) less 0.15 of that gap, which is where the tangent of
         ///    the boundary circle at the ring dot meets the radius through the road dot. The line
         ///    then runs along the outside of the circle and touches it at the ring dot.
@@ -190,12 +192,36 @@ namespace TownRoadLane.Geometry
             if (pullFactor <= kStraightPull) { bez = Straight(src.position, dst.position); return true; }
             ResolveTravelTangents(src.position, src.tangent, dst.position, dst.tangent, chord, src.isRing, dst.isRing, out float3 ta3, out float3 tb3);
 
+            if (TryBuildGameRingJoin(road, ring, src.isRing ? tb3 : ta3, new float2(centre.x, centre.y), radius, out Bezier4x3 path))
+            {
+                if (src.isRing) path = MathUtils.Invert(path);
+                // The curvature control scales both handles about the line's default, as below.
+                float own = AdaptivePullFactor(src, dst);
+                float k = own > 1e-4f ? math.clamp(pullFactor, 0f, kMaxPullFactor) / own : 1f;
+                bez = new Bezier4x3(path.a, path.a + (path.b - path.a) * k, path.d + (path.c - path.d) * k, path.d);
+                return true;
+            }
+
             float gap = math.max(0f, math.length(toRoad) - radius);
-            float roadHandle = kRingJoinRoadHandle * gap;
-            // Never shorter than the handle of a plain arc over the same sweep (the game has the
-            // same kind of floor), which matters only when the gap is large.
+            // PresetCurve's floors. It fits one curve from the road to the point of the ring
+            // boundary halfway round the piece, and one from there on to the ring dot, and
+            // makes neither handle shorter than twice the matching handle of those. On a
+            // 6-lane road at a 3-lane ring the floor is what sets the road handle (15.8 m
+            // where 0.85 of the gap is 11.7 m); without it the line leaves the road too soon
+            // and runs inside the game's own divider through the bend.
+            float3 roadDir = src.isRing ? tb3 : ta3;        // from the road dot into the bend
+            float3 ringOut = src.isRing ? -ta3 : -tb3;      // along the circle, on past the ring dot
+            float turn = toRoad.x * toRing.y - toRoad.y * toRing.x >= 0f ? 1f : -1f;
+            float midAngle = math.atan2(toRoad.y, toRoad.x) + turn * sweep * 0.5f;
+            float2 midDir = new float2(math.cos(midAngle), math.sin(midAngle));
+            float3 midPos = new float3(centre.x + midDir.x * radius, math.lerp(road.position.y, ring.position.y, 0.5f), centre.y + midDir.y * radius);
+            float3 midTangent = new float3(-midDir.y * turn, 0f, midDir.x * turn);
+            Bezier4x3 toMid = NetUtils.FitCurve(road.position, roadDir, midTangent, midPos);
+            Bezier4x3 fromMid = NetUtils.FitCurve(midPos, midTangent, ringOut, ring.position);
+
+            float roadHandle = math.max(kRingJoinRoadHandle * gap, 2f * math.distance(toMid.a.xz, toMid.b.xz));
             float ringHandle = math.max(radius * math.tan(sweep * 0.5f) - kRingJoinRingRelief * gap,
-                                        (4f / 3f) * math.tan(sweep * 0.25f) * radius);
+                                        2f * math.distance(fromMid.d.xz, fromMid.c.xz));
 
             float adaptive = AdaptivePullFactor(src, dst);
             float scale = adaptive > 1e-4f ? math.clamp(pullFactor, 0f, kMaxPullFactor) / adaptive : 1f;
@@ -206,6 +232,93 @@ namespace TownRoadLane.Geometry
             float handleB = dst.isRing ? ringHandle : roadHandle;
             bez = new Bezier4x3(src.position, src.position + ta3 * handleA, dst.position + tb3 * handleB, dst.position);
             return true;
+        }
+
+        // A line to a ring dot short of the join follows the game's path only if that path is
+        // already this close to the dot's boundary there. Nearer the road it is still on its
+        // way in, and the line keeps the plain entry shape.
+        private const float kRingJoinCutToleranceM = 0.6f;
+        private const float kRingJoinSameAngleRad = 2f * math.PI / 180f;
+
+        /// <summary>
+        /// The path the game gives a lane (and with it the painted divider beside the lane)
+        /// between a road and a ring boundary: LaneSystem.PresetCurve. It runs from the road
+        /// to the point of the boundary at <paramref name="joinAngle"/>, where the game's lanes
+        /// of that road join the ring, and is shaped by <paramref name="sectionSweep"/>, the
+        /// length of the ring section those lanes belong to, not by how far round the path
+        /// itself goes.
+        /// </summary>
+        public static Bezier4x3 RingJoinPath(float3 roadPos, float3 roadDir, float2 centre, float radius, float joinAngle, float sectionSweep, float ringY)
+        {
+            float2 toRoad = roadPos.xz - centre;
+            float2 joinDir = new float2(math.cos(joinAngle), math.sin(joinAngle));
+            float turn = toRoad.x * joinDir.y - toRoad.y * joinDir.x >= 0f ? 1f : -1f;
+            float3 joinPos = new float3(centre.x + joinDir.x * radius, ringY, centre.y + joinDir.y * radius);
+            float3 ringOut = new float3(-joinDir.y * turn, 0f, joinDir.x * turn);   // on along the circle
+
+            float midAngle = joinAngle - turn * sectionSweep * 0.5f;
+            float2 midDir = new float2(math.cos(midAngle), math.sin(midAngle));
+            float3 midPos = new float3(centre.x + midDir.x * radius, math.lerp(roadPos.y, ringY, 0.5f), centre.y + midDir.y * radius);
+            float3 midTangent = new float3(-midDir.y * turn, 0f, midDir.x * turn);
+            Bezier4x3 toMid = NetUtils.FitCurve(roadPos, roadDir, midTangent, midPos);
+            Bezier4x3 fromMid = NetUtils.FitCurve(midPos, midTangent, ringOut, joinPos);
+
+            float gap = math.max(0f, math.length(toRoad) - radius);
+            float roadHandle = math.max(kRingJoinRoadHandle * gap, 2f * math.distance(toMid.a.xz, toMid.b.xz));
+            float ringHandle = math.max(radius * math.tan(sectionSweep * 0.5f) - kRingJoinRingRelief * gap,
+                                        2f * math.distance(fromMid.d.xz, fromMid.c.xz));
+            return new Bezier4x3(roadPos, roadPos + roadDir * roadHandle, joinPos - ringOut * ringHandle, joinPos);
+        }
+
+        /// <summary>
+        /// A road-to-ring line along the game's own path. The game's divider does not stop at
+        /// the ring dot: it runs on to where the road's lanes join the ring (RingArm), coming
+        /// in at a shallow angle and lying on the boundary well before that. A line to a dot
+        /// on the way is therefore the first part of that path, not a curve of its own that
+        /// has to turn onto the circle by the dot. The cut end is moved the last few
+        /// centimetres onto the dot. Returns false when the road has no join on that side or
+        /// the path is not on the boundary yet at the dot; the caller then uses the plain
+        /// entry shape. Always built road to ring.
+        /// </summary>
+        private static bool TryBuildGameRingJoin(MarkingEndpoint road, MarkingEndpoint ring, float3 roadDir, float2 centre, float radius, out Bezier4x3 bez)
+        {
+            bez = default;
+            float2 toRoad = road.position.xz - centre;
+            float2 toRing = ring.position.xz - centre;
+            float offRing = math.atan2(toRoad.x * toRing.y - toRoad.y * toRing.x, math.dot(toRoad, toRing));
+            for (int c = 0; c < 2; c++)
+            {
+                float joinAngle = c == 0 ? road.ringJoin.x : road.ringJoin.z;
+                float sectionSweep = c == 0 ? road.ringJoin.y : road.ringJoin.w;
+                if (sectionSweep <= 1e-3f) continue;
+                float2 joinDir = new float2(math.cos(joinAngle), math.sin(joinAngle));
+                float offJoin = math.atan2(toRoad.x * joinDir.y - toRoad.y * joinDir.x, math.dot(toRoad, joinDir));
+                if (offJoin * offRing <= 0f) continue;                                           // the other way round
+                if (math.abs(offJoin) < math.abs(offRing) - kRingJoinSameAngleRad) continue;     // dot is past the join
+
+                Bezier4x3 path = RingJoinPath(road.position, roadDir, centre, radius, joinAngle, sectionSweep, ring.position.y);
+                if (math.abs(offJoin) - math.abs(offRing) > kRingJoinSameAngleRad)
+                {
+                    // Where the path passes the dot's angle. The angle grows along the path.
+                    float lo = 0f, hi = 1f;
+                    for (int i = 0; i < 24; i++)
+                    {
+                        float mid = (lo + hi) * 0.5f;
+                        float2 p = MathUtils.Position(path, mid).xz - centre;
+                        float off = math.abs(math.atan2(toRoad.x * p.y - toRoad.y * p.x, math.dot(toRoad, p)));
+                        if (off < math.abs(offRing)) lo = mid; else hi = mid;
+                    }
+                    float t = (lo + hi) * 0.5f;
+                    if (math.abs(math.distance(MathUtils.Position(path, t).xz, centre) - radius) > kRingJoinCutToleranceM) continue;
+                    path = MathUtils.Cut(path, new float2(0f, t));
+                }
+                float3 shift = ring.position - path.d;
+                path.c += shift;
+                path.d = ring.position;
+                bez = path;
+                return true;
+            }
+            return false;
         }
 
         /// <summary>Centre and radius of the circle a ring dot is on. A ring dot's tangent runs
