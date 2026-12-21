@@ -19,7 +19,8 @@ namespace TownRoadLane.Geometry
     /// given composition but renumbers when the road's lane layout changes. Two separate ranges
     /// keep the main set from being renumbered: parking-bay edges (the real kerb line on roads
     /// with parking) start at kExtendedGapBase, and setback anchors (the main row repeated
-    /// kSetbackDistanceM back along the road) start at kSetbackGapBase with the same gap numbers.
+    /// kSetbackDistanceM back along the road) start at kSetbackGapBase with the same gap numbers;
+    /// the parking-bay edges of that row start at kSetbackExtendedGapBase.
     ///
     /// On a roundabout node there is a fourth range: dots on the ring itself, starting at
     /// RingGeometry.kRingGapBase (see <see cref="RingGeometry"/>). They are not on a road, so
@@ -157,6 +158,11 @@ namespace TownRoadLane.Geometry
         // deformed cap of junctions stretched with Node Controller. gapIndex = kSetbackGapBase +
         // main gap.
         private const int kSetbackGapBase = 2000;
+        // The parking-bay edges repeated on the setback row, so the row reaches the real kerb
+        // like the row at the node does. gapIndex = kSetbackExtendedGapBase + (extended gap -
+        // kExtendedGapBase). Its own range below RingGeometry.kRingGapBase: 2000 + 1000 would
+        // land on the ring dots.
+        private const int kSetbackExtendedGapBase = 2500;
         private const float kSetbackDistanceM = 8f;
 
         /// <summary>
@@ -487,12 +493,14 @@ namespace TownRoadLane.Geometry
             // Setback row. Skipped when the cap-side geometry segment (about half the edge) is
             // shorter than the setback: a row past the edge midpoint would collide with the row
             // from the opposite node.
-            if (TryFindParamAtDistance(capLeftCurve, capRightCurve, nodeIsStart, kSetbackDistanceM, out float tSet))
+            bool hasSetback = TryFindParamAtDistance(capLeftCurve, capRightCurve, nodeIsStart, kSetbackDistanceM, out float tSet);
+            float3 setLeft = default, setRight = default, tanLeft = default, tanRight = default;
+            if (hasSetback)
             {
-                float3 setLeft = MathUtils.Position(capLeftCurve, tSet);
-                float3 setRight = MathUtils.Position(capRightCurve, tSet);
-                float3 tanLeft = MathUtils.Tangent(capLeftCurve, tSet);
-                float3 tanRight = MathUtils.Tangent(capRightCurve, tSet);
+                setLeft = MathUtils.Position(capLeftCurve, tSet);
+                setRight = MathUtils.Position(capRightCurve, tSet);
+                tanLeft = MathUtils.Tangent(capLeftCurve, tSet);
+                tanRight = MathUtils.Tangent(capRightCurve, tSet);
                 for (int i = 0; i < classicCount; i++)
                 {
                     float f = math.saturate((emittedX[i] + halfWidth) / math.max(0.001f, halfWidth * 2f));
@@ -540,6 +548,19 @@ namespace TownRoadLane.Geometry
                 if (duplicate) continue;
                 outList.Add(MakeEndpoint(edgeEntity, g, x, halfWidth, leftAtNode, rightAtNode, tIntoEdge));
                 emittedX.Add(x);
+                if (hasSetback)
+                {
+                    float f = math.saturate((x + halfWidth) / math.max(0.001f, halfWidth * 2f));
+                    float3 tan3 = math.lerp(tanLeft, tanRight, f);
+                    if (!nodeIsStart) tan3 = -tan3;
+                    outList.Add(new MarkingEndpoint
+                    {
+                        edge = edgeEntity,
+                        gapIndex = kSetbackExtendedGapBase + (g - kExtendedGapBase),
+                        position = math.lerp(setLeft, setRight, f),
+                        tangent = math.normalizesafe(tan3.xz),
+                    });
+                }
             }
         }
 
