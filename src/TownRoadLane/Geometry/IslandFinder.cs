@@ -218,17 +218,19 @@ namespace TownRoadLane.Geometry
             for (int i = 0; i < outgoing.Length; i++) outgoing[i] = new List<int>();
             for (int i = 0; i < _pieces.Count; i++) outgoing[_pieces[i].from].Add(i);
 
-            var deadEnds = new Stack<int>();
-            for (int i = 0; i < outgoing.Length; i++) if (outgoing[i].Count == 1) deadEnds.Push(i);
+            // Not Stack: with the game's assemblies the compiler finds two of them.
+            var deadEnds = new List<int>();
+            for (int i = 0; i < outgoing.Length; i++) if (outgoing[i].Count == 1) deadEnds.Add(i);
             while (deadEnds.Count > 0)
             {
-                int point = deadEnds.Pop();
+                int point = deadEnds[deadEnds.Count - 1];
+                deadEnds.RemoveAt(deadEnds.Count - 1);
                 if (outgoing[point].Count != 1) continue;
                 int piece = outgoing[point][0];
                 int other = _pieces[piece].to;
                 outgoing[point].Clear();
                 outgoing[other].Remove(piece ^ 1);
-                if (outgoing[other].Count == 1) deadEnds.Push(other);
+                if (outgoing[other].Count == 1) deadEnds.Add(other);
             }
 
             for (int point = 0; point < outgoing.Length; point++)
