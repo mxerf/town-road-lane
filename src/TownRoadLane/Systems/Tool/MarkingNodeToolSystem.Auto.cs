@@ -289,11 +289,12 @@ namespace TownRoadLane.Systems.Tool
         {
             // Where the stretches start, and whether there is traffic on them; they alternate.
             var starts = new List<float> { 0f };
-            bool firstCrossed = IsInsideLane(curve, 0.5f / kAutoStretchSteps, line, lanes);
+            bool[] crossedSteps = FindCrossedSteps(curve, line, lanes);
+            bool firstCrossed = crossedSteps[0];
             bool current = firstCrossed;
             for (int i = 1; i < kAutoStretchSteps; i++)
             {
-                bool next = IsInsideLane(curve, (i + 0.5f) / kAutoStretchSteps, line, lanes);
+                bool next = crossedSteps[i];
                 if (next == current) continue;
                 starts.Add(i / (float)kAutoStretchSteps);
                 current = next;
@@ -332,15 +333,33 @@ namespace TownRoadLane.Systems.Tool
         private static float LengthBetween(Bezier4x3 curve, float from, float to)
             => math.distance(MathUtils.Position(curve, from).xz, MathUtils.Position(curve, to).xz);
 
-        /// <summary>True when the point of the line is on the roadway of a lane the line is not a
-        /// border of.</summary>
-        private static bool IsInsideLane(Bezier4x3 curve, float t, AutoLine line, List<AutoLane> lanes)
+        /// <summary>Which steps of the line have traffic across them. A lane counts once the line
+        /// runs clearly inside it, and then from its very edge: stopping only at the depth that
+        /// proves the crossing leaves tails sticking out at the corners of the islands.</summary>
+        private static bool[] FindCrossedSteps(Bezier4x3 curve, AutoLine line, List<AutoLane> lanes)
+        {
+            var crossed = new bool[kAutoStretchSteps];
+            var touched = new bool[kAutoStretchSteps];
+            for (int i = 0; i < kAutoStretchSteps; i++)
+            {
+                float t = (i + 0.5f) / kAutoStretchSteps;
+                crossed[i] = IsInsideLane(curve, t, line, lanes, kAutoInsideLaneM);
+                touched[i] = crossed[i] || IsInsideLane(curve, t, line, lanes, 0f);
+            }
+            for (int i = 1; i < kAutoStretchSteps; i++) crossed[i] |= touched[i] && crossed[i - 1];
+            for (int i = kAutoStretchSteps - 2; i >= 0; i--) crossed[i] |= touched[i] && crossed[i + 1];
+            return crossed;
+        }
+
+        /// <summary>True when the point of the line is at least <paramref name="depth"/> metres
+        /// inside a lane the line is not a border of.</summary>
+        private static bool IsInsideLane(Bezier4x3 curve, float t, AutoLine line, List<AutoLane> lanes, float depth)
         {
             float2 point = MathUtils.Position(curve, t).xz;
             foreach (AutoLane lane in lanes)
             {
                 if (IsBorder(lane.fromLeft, lane.toLeft, line) || IsBorder(lane.fromRight, lane.toRight, line)) continue;
-                float reach = lane.halfWidth - kAutoInsideLaneM;
+                float reach = lane.halfWidth - depth;
                 for (int j = 0; j < kAutoCrossingSteps; j++)
                 {
                     float2 a = PointAt(lane.curve, j), b = PointAt(lane.curve, j + 1);
