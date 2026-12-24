@@ -27,15 +27,16 @@ article{background:var(--card);display:flex;flex-direction:column}
 article>button{all:unset;display:block;cursor:zoom-in}
 article>button:focus-visible{outline:3px solid #e0a100}
 svg{display:block;width:100%;aspect-ratio:4/3;background:var(--land)}
-article div{padding:10px 12px 12px}
+article>div{padding:10px 12px 12px}
 h3{margin:0;font-size:16px;line-height:1.25}
 p{margin:4px 0 0}
 .note{font-size:13px;color:var(--soft);overflow-wrap:anywhere}
 .bad{color:var(--bad);font-size:14px}
-.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px}
+.pair{display:grid;gap:2px}
 .pair figure{margin:0;position:relative}
 figcaption{position:absolute;left:8px;top:6px;font-size:13px;font-weight:700;color:#fff;background:#0009;padding:1px 7px}
 dialog{border:0;padding:0;width:min(1200px,96vw);max-height:94vh;background:var(--card);color:var(--ink)}
+dialog .pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 dialog::backdrop{background:#000a}
 dialog .top{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 14px}
 dialog svg{aspect-ratio:auto;height:min(72vh,90vw)}

@@ -29,6 +29,8 @@ namespace TownRoadLane.Systems.Auto
         private const float kAutoSlotToleranceM = 1.5f;
         // Movements that bend less than this count as going straight on.
         private const float kAutoTurnRad = 30f * math.PI / 180f;
+        // Lanes whose sideways shift differs less than this shift the same.
+        private const float kAutoSameShiftM = 0.1f;
         private const int kAutoCrossingSteps = 12;
         // Detailed level: how finely a line is checked for traffic, and how far inside a lane it
         // has to be. Lines and lanes are different curves, so one along the other's edge can dip
@@ -52,8 +54,8 @@ namespace TownRoadLane.Systems.Auto
             public Bezier4x3 curve;
             public float halfWidth;
             public bool isTurn, turnsRight;
-            // The spare lane where one side has more lanes than the other: cars squeeze into their
-            // neighbour's lane there. It gets no borders of its own.
+            // The spare lane where one side has more lanes than the other: a new lane starts, or
+            // one ends and cars squeeze into their neighbour's.
             public bool isMerging;
             // Right of way the game gives the lane: 1 main road, 0 equal roads, -1 yield, -2 stop.
             // The Traffic mod's priority signs set the same lane flags.
@@ -128,7 +130,44 @@ namespace TownRoadLane.Systems.Auto
                     turnsRight = math.dot(toLeft.tangent, new float2(heading.y, -heading.x)) > 0f,
                 });
             }
+            MarkMerging(junction.lanes);
             return junction;
+        }
+
+        /// <summary>The game says itself which lanes are spare, but connections made in Traffic
+        /// are all equal. Of the lanes that go straight on from one lane into several, or from
+        /// several into one, the one that shifts least goes on and the others are spare.</summary>
+        private static void MarkMerging(List<AutoLane> lanes)
+        {
+            for (int i = 0; i < lanes.Count; i++)
+            {
+                AutoLane lane = lanes[i];
+                if (lane.isTurn || lane.isMerging) continue;
+                float shift = ShiftOf(lane);
+                lane.isMerging = lanes.Exists(other => ForksWith(lane, other) && !other.isMerging
+                    && (ShiftOf(other) < shift - kAutoSameShiftM || (ShiftOf(other) < shift + kAutoSameShiftM && IsRightOf(lane, other))));
+                lanes[i] = lane;
+            }
+        }
+
+        /// <summary>True when two lanes join the same roads and share a lane on one of them only.
+        /// </summary>
+        private static bool ForksWith(AutoLane a, AutoLane b)
+            => !b.isTurn && a.fromLeft.edge == b.fromLeft.edge && a.toLeft.edge == b.toLeft.edge
+                && SameDot(a.fromLeft, b.fromLeft) != SameDot(a.toLeft, b.toLeft);
+
+        /// <summary>How far cars move sideways on the lane.</summary>
+        private static float ShiftOf(AutoLane lane)
+        {
+            float2 from = lane.curve.a.xz, to = lane.curve.d.xz, heading = -lane.fromLeft.tangent;
+            float ahead = math.max(0f, math.dot(heading, lane.toLeft.tangent)) * 0.5f * math.distance(from, to);
+            return math.distance(from + heading * ahead, to - lane.toLeft.tangent * ahead);
+        }
+
+        private static bool IsRightOf(AutoLane lane, AutoLane other)
+        {
+            float2 across = lane.curve.a.xz + lane.curve.d.xz - other.curve.a.xz - other.curve.d.xz;
+            return math.dot(across, new float2(-lane.fromLeft.tangent.y, lane.fromLeft.tangent.x)) > 0f;
         }
 
         /// <summary>Decides what to draw, next to the <paramref name="existing"/> lines of the
@@ -172,6 +211,14 @@ namespace TownRoadLane.Systems.Auto
             {
                 AddBorder(wanted, lanes, junction.traffic, junction.dots, lane, rightBorder: false, level);
                 AddBorder(wanted, lanes, junction.traffic, junction.dots, lane, rightBorder: true, level);
+            }
+            // Where a lane starts or ends, the edge of the road goes round it. Its border with the
+            // lane beside it is drawn above, and is dashed because cars cross it.
+            foreach (AutoLane lane in junction.lanes)
+            {
+                if (!lane.isMerging || lane.isTurn) continue;
+                int beside = lanes.FindIndex(other => ForksWith(lane, other));
+                if (beside >= 0) AddBorder(wanted, lanes, junction.traffic, junction.dots, lane, IsRightOf(lane, lanes[beside]), level);
             }
             wanted.RemoveAll(line => IsDrawn(existing, line.from, line.to));
             return wanted;
