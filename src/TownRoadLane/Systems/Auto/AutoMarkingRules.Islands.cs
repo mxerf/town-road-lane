@@ -13,6 +13,7 @@ namespace TownRoadLane.Systems.Auto
     {
         // For traffic that matches no pair of dots, so its width is unknown.
         private const float kAutoOtherLaneHalfWidthM = 1.4f;
+        private const float kAutoSameWidthM = 0.2f;
         // Follows the rounded nose of a median; 85% in the panel.
         private const float kAutoNoseCurvature = 0.85f * MarkingCurveBuilder.kMaxPullFactor;
 
@@ -68,9 +69,14 @@ namespace TownRoadLane.Systems.Auto
         }
 
         /// <summary>True when traffic enters the node on one side of the gap between two dots and
-        /// leaves it on the other.</summary>
+        /// leaves it on the other. A gap just as wide as the lane beside it is a lane that nobody
+        /// uses, and has no nose.</summary>
         private static bool IsMedian(MarkingEndpoint a, MarkingEndpoint b, List<AutoLane> lanes)
         {
+            float width = math.distance(a.position, b.position);
+            bool IsLikeGap(MarkingEndpoint left, MarkingEndpoint right) => (SameDot(left, a) || SameDot(left, b) || SameDot(right, a) || SameDot(right, b))
+                && math.abs(math.distance(left.position, right.position) - width) < kAutoSameWidthM;
+            if (lanes.Exists(lane => IsLikeGap(lane.fromLeft, lane.fromRight) || IsLikeGap(lane.toLeft, lane.toRight))) return false;
             bool Enters(MarkingEndpoint dot) => lanes.Exists(lane => SameDot(lane.fromLeft, dot) || SameDot(lane.fromRight, dot));
             bool Leaves(MarkingEndpoint dot) => lanes.Exists(lane => SameDot(lane.toLeft, dot) || SameDot(lane.toRight, dot));
             return (Enters(a) && Leaves(b)) || (Enters(b) && Leaves(a));
