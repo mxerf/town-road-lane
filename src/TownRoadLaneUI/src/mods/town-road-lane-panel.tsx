@@ -56,8 +56,6 @@ import {
   CloseBtn,
   StatusRow,
   StatusDot,
-  ToggleRow,
-  IconToggleBtn,
   FoldoutHeader,
   NodeIdText,
   PanelHint,
@@ -659,6 +657,16 @@ const TownRoadLanePanelInner = () => {
               <SideTabCount $active={tab === "areas"}>{state.areas.length}</SideTabCount>
             </SideTab>
           </Tooltip>
+          {/* A switch, not a tab: it never changes what the panel shows. Lit with an open
+              eye while the game's markings are shown, plain with a closed eye while hidden. */}
+          <Tooltip content={t("vanilla.tooltip")}>
+            <SideTab $active={!state.vanillaHidden} onClick={cmdToggleVanillaMarkings}>
+              {state.vanillaHidden
+                ? <EyeOff size={18} color={T.colorIconMuted} />
+                : <Eye size={18} color={T.colorIcon} />}
+              <span>{t("node.vanilla.short")}</span>
+            </SideTab>
+          </Tooltip>
           {(state.lines.length > 0 || state.areas.length > 0 || state.vanillaHidden) && <ResetNodeSquare />}
         </SideTabs>
       <Panel $fixedHeader $docked>
@@ -792,20 +800,7 @@ const TownRoadLanePanelInner = () => {
           </>
         )}
 
-        {/* Node settings sit at the bottom: the vanilla toggle is a setting, not an action,
-            and the full reset is rare and destructive. */}
         <SectionTitle>{t("section.node")}</SectionTitle>
-        <ToggleRow>
-          <FieldLabel>{t("node.vanilla.label")}</FieldLabel>
-          <Tooltip content={t("vanilla.tooltip")}>
-            <IconToggleBtn
-              $active={state.vanillaHidden}
-              onClick={cmdToggleVanillaMarkings}
-            >
-              {state.vanillaHidden ? <EyeOff size={14} /> : <Eye size={14} />}
-            </IconToggleBtn>
-          </Tooltip>
-        </ToggleRow>
         <NodeIdText>{t("panel.title", { n: state.selectedNodeIndex })}</NodeIdText>
 
         <HotkeysFoldout />

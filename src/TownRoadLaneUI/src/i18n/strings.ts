@@ -30,7 +30,7 @@ const enUS = {
   "section.node":             "Intersection",
 
   // Node block
-  "node.vanilla.label":       "Vanilla markings",
+  "node.vanilla.short":       "Vanilla",
 
   // Mode switch
   "mode.lines":               "Lines",
@@ -192,7 +192,7 @@ const ruRU: LocaleDict = {
   "section.node":             "Перекрёсток",
 
   // Node block
-  "node.vanilla.label":       "Ванильная разметка",
+  "node.vanilla.short":       "Ваниль",
 
   // Mode switch
   "mode.lines":               "Линии",
@@ -352,7 +352,7 @@ const ptBR: LocaleDict = {
   "section.node":             "Cruzamento",
 
   // Node block
-  "node.vanilla.label":       "Marcações do jogo",
+  "node.vanilla.short":       "Jogo",
 
   // Mode switch
   "mode.lines":               "Linhas",
@@ -512,7 +512,7 @@ const zhHANS: LocaleDict = {
   "section.node":             "路口",
 
   // Node block
-  "node.vanilla.label":       "原版标线",
+  "node.vanilla.short":       "原版",
 
   // Mode switch
   "mode.lines":               "线条",
