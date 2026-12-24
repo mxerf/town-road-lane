@@ -5,6 +5,7 @@ export { Check } from "./Check";
 export { Cross } from "./Cross";
 export { Eye, EyeOff } from "./Eye";
 export { Trash } from "./Trash";
+export { Warning } from "./Warning";
 export { Cycle } from "./Cycle";
 export { Plus } from "./Plus";
 export { Road } from "./Road";

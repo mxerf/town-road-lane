@@ -78,6 +78,8 @@ export interface ToolStateVM {
   // The selected node carries MarkingOverride{All}: its vanilla markings are hidden
   // regardless of user lines.
   vanillaHidden: boolean;
+  // The selected node is a roundabout. Optional: an older C# build does not send it.
+  isRoundabout?: boolean;
   lines: LineVM[];
   areas: AreaVM[];
   // Whether Undo / Redo have anything to act on. Optional: a C# build without the undo

@@ -40,7 +40,7 @@ import {
 } from "../hooks/usePinnedStyles";
 import { registerSegmentAnchor, setAnchorExpanded, segKey, areaKey } from "../hooks/positionRegistry";
 import { useConfirm, useKeyedConfirm, Confirm } from "../hooks/useConfirm";
-import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark } from "../components/icons";
+import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark, Warning } from "../components/icons";
 import { LineStylePreview, AreaStylePreview, isG87LineStyle } from "../components/stylePreviews";
 import { Dropdown, DropdownOption } from "../components/Dropdown";
 import { TooltipProvider, Tooltip } from "../components/Tooltip";
@@ -90,6 +90,10 @@ import {
   CurvUnit,
   CurvResetBtn,
   CurvStepBtn,
+  NoticeStrip,
+  NoticeBox,
+  NoticeIcon,
+  NoticeText,
   PopoverRoot,
   PopoverBtn,
   PopoverMarker,
@@ -336,6 +340,30 @@ const SegmentPopover = ({ seg }: { seg: SegmentVM }) => {
         </>
       )}
     </PopoverRoot>,
+    document.body,
+  );
+};
+
+// Shown at the top middle of the screen while a roundabout is selected, until dismissed.
+// Dismissing is per roundabout: selecting another one shows it again.
+const RoundaboutNotice = ({ nodeIndex }: { nodeIndex: number }) => {
+  const t = useT();
+  const [dismissedNode, setDismissedNode] = useState(-1);
+  if (nodeIndex < 0 || dismissedNode === nodeIndex) return null;
+  return createPortal(
+    <NoticeStrip>
+      <NoticeBox>
+        <NoticeIcon>
+          <Warning size={16} color={T.colorDanger} />
+        </NoticeIcon>
+        <NoticeText>{t("roundabout.notice")}</NoticeText>
+        <Tooltip content={t("roundabout.notice.dismiss")}>
+          <CloseBtn onClick={() => setDismissedNode(nodeIndex)}>
+            <Cross size={10} />
+          </CloseBtn>
+        </Tooltip>
+      </NoticeBox>
+    </NoticeStrip>,
     document.body,
   );
 };
@@ -643,6 +671,7 @@ const TownRoadLanePanelInner = () => {
 
   return (
     <>
+      {state.isRoundabout && <RoundaboutNotice nodeIndex={state.selectedNodeIndex} />}
       <PanelDock>
         <SideTabs>
           <Tooltip content={t("mode.lines.tooltip")}>

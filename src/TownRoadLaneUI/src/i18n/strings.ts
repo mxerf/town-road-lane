@@ -31,6 +31,8 @@ const enUS = {
 
   // Node block
   "node.vanilla.label":       "Vanilla markings",
+  "roundabout.notice":        "The roundabout feature works best with same road types. Odd angles and multiple lanes converging can cause anchor issues.",
+  "roundabout.notice.dismiss": "Dismiss",
 
   // Mode switch
   "mode.lines":               "Lines",
@@ -193,6 +195,8 @@ const ruRU: LocaleDict = {
 
   // Node block
   "node.vanilla.label":       "Ванильная разметка",
+  "roundabout.notice":        "Разметка на кольцах лучше всего работает с дорогами одного типа. Нестандартные углы и схождение нескольких полос могут вызывать проблемы с опорными точками.",
+  "roundabout.notice.dismiss": "Закрыть",
 
   // Mode switch
   "mode.lines":               "Линии",
@@ -353,6 +357,8 @@ const ptBR: LocaleDict = {
 
   // Node block
   "node.vanilla.label":       "Marcações do jogo",
+  "roundabout.notice":        "O recurso de rotatórias funciona melhor com vias do mesmo tipo. Ângulos incomuns e várias faixas convergindo podem causar problemas nos pontos-âncora.",
+  "roundabout.notice.dismiss": "Dispensar",
 
   // Mode switch
   "mode.lines":               "Linhas",
@@ -513,6 +519,8 @@ const zhHANS: LocaleDict = {
 
   // Node block
   "node.vanilla.label":       "原版标线",
+  "roundabout.notice":        "环岛功能在道路类型相同时效果最佳。不规则的角度和多条车道汇合可能导致锚点出现问题。",
+  "roundabout.notice.dismiss": "关闭",
 
   // Mode switch
   "mode.lines":               "线条",

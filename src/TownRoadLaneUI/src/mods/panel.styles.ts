@@ -606,6 +606,45 @@ export const CurvResetBtn = styled.button`
 
 // positionRegistry also writes the transform inline (translate plus distance scale); this
 // declaration only covers the frame before the first sync. Keep the translate in both.
+// Warning notice at the top middle of the screen (portalled to document.body). The strip spans the
+// viewport and centres the box with flex: cohtml has no calc(), and a percentage left with a
+// transform would centre on the box's own rounding. The strip lets clicks through.
+export const NoticeStrip = styled.div`
+  position: fixed;
+  top: 64rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 999997;
+`;
+
+export const NoticeBox = styled.div`
+  display: flex;
+  align-items: flex-start;
+  width: ${T.panelWidth};
+  padding: 8rem 8rem 8rem 10rem;
+  background: ${T.colorPanelBg};
+  backdrop-filter: ${T.backdropBlur};
+  border: 1rem solid ${T.colorDanger};
+  border-radius: ${T.radiusMd};
+  pointer-events: auto;
+`;
+
+export const NoticeIcon = styled.div`
+  display: flex;
+  margin: 1rem 8rem 0 0;
+`;
+
+export const NoticeText = styled.div`
+  flex: 1;
+  font-size: ${T.fontSizeSm};
+  line-height: 1.4;
+  color: ${T.colorTextPrimary};
+  margin-right: 8rem;
+`;
+
 export const PopoverRoot = styled.div`
   position: fixed;
   transform: translate(-50%, -120%);
