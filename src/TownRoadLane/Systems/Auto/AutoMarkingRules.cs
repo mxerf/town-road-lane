@@ -130,8 +130,24 @@ namespace TownRoadLane.Systems.Auto
                     turnsRight = math.dot(toLeft.tangent, new float2(heading.y, -heading.x)) > 0f,
                 });
             }
+            StraightenBend(junction);
             MarkMerging(junction.lanes);
             return junction;
+        }
+
+        /// <summary>Where only two roads meet there is no junction: it is one road, and however
+        /// sharply it bends, nobody turns off it.</summary>
+        private static void StraightenBend(Junction junction)
+        {
+            var roads = new HashSet<Entity>();
+            foreach (MarkingEndpoint dot in junction.dots) roads.Add(dot.edge);
+            if (roads.Count != 2) return;
+            for (int i = 0; i < junction.lanes.Count; i++)
+            {
+                AutoLane lane = junction.lanes[i];
+                lane.isTurn = false;
+                junction.lanes[i] = lane;
+            }
         }
 
         /// <summary>The game says itself which lanes are spare, but connections made in Traffic
@@ -401,7 +417,7 @@ namespace TownRoadLane.Systems.Auto
             int gap = -1;
             foreach (AutoLane lane in lanes)
             {
-                if (lane.fromLeft.edge != edge || lane.isMerging) continue;
+                if (lane.fromLeft.edge != edge) continue;
                 if (gap >= 0 && gap != lane.fromLeft.gapIndex) return false;
                 gap = lane.fromLeft.gapIndex;
             }
