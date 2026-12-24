@@ -67,6 +67,15 @@ export const PanelTitle = styled.h3`
   margin: 0 0 ${T.space1} 0;
 `;
 
+// Mod version beside the title, small and muted.
+export const PanelVersion = styled.span`
+  margin-left: ${T.space2};
+  padding-top: 3rem;
+  font-size: ${T.fontSizeXs};
+  font-weight: ${T.fontWeightMedium};
+  color: ${T.colorTextMuted};
+`;
+
 // Title on the left, close button on the right.
 export const PanelHeaderRow = styled.div`
   display: flex;

@@ -4,6 +4,7 @@ const MOD = require("./mod.json");
 const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const { CSSPresencePlugin } = require("./tools/css-presence");
 const TerserPlugin = require("terser-webpack-plugin");
+const { DefinePlugin } = require("webpack");
 const gray = (text) => `\x1b[90m${text}\x1b[0m`;
 
 // The csproj's BuildFrontend target copies dist/ into the C# OutDir, and Mod.targets deploys
@@ -83,6 +84,8 @@ module.exports = {
   },
   experiments: { outputModule: true },
   plugins: [
+    // The panel title shows the version; see types/mod-version.d.ts.
+    new DefinePlugin({ __MOD_VERSION__: JSON.stringify(MOD_VERSION) }),
     new MiniCssExtractPlugin(),
     new CSSPresencePlugin(),
     {
