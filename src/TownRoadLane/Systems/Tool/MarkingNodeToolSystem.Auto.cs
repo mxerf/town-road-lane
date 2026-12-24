@@ -89,6 +89,8 @@ namespace TownRoadLane.Systems.Tool
             public bool dashedInTraffic;
             public bool isTurn;
             public int priority;
+            // The lane line of a main road, drawn unbroken across the junction.
+            public bool keepWhole;
         }
 
         /// <summary>Marks the selected node, or moves its automatic marking on to the next level.
@@ -295,7 +297,11 @@ namespace TownRoadLane.Systems.Tool
                 priority = lane.priority,
                 dashedInTraffic = insideOfTurn || (divider && lane.isTurn),
                 splitByTraffic = level == AutoLevel.Detailed,
+                keepWhole = divider && !lane.isTurn && lane.priority > 0,
             };
+            // Lanes that turn together are kept apart by a solid line; it becomes dashed only
+            // where the turn leaves or joins other traffic.
+            if (level == AutoLevel.Detailed && divider && lane.isTurn) line.style = MarkingStyle.Solid;
             if (level != AutoLevel.Detailed && !(divider && lane.isTurn)
                 && IsCrossed(MarkingCurveBuilder.Build(dots, from, to, MarkingCurveBuilder.DefaultPullFactor(from, to)), traffic))
             {
@@ -309,6 +315,12 @@ namespace TownRoadLane.Systems.Tool
         /// stretch becomes one segment, so a dashed one keeps its rhythm from end to end.</summary>
         private static void AddStretches(DynamicBuffer<MarkingSegment> segments, int lineIndex, AutoLine line, Bezier4x3 curve, List<AutoLane> lanes)
         {
+            if (line.keepWhole)
+            {
+                segments.Add(new MarkingSegment { lineIndex = lineIndex, tStart = 0f, tEnd = 1f, visible = true, style = (int)line.style });
+                return;
+            }
+
             // Where the stretches start, and whether there is traffic on them; they alternate.
             var starts = new List<float> { 0f };
             bool[] crossedSteps = FindCrossedSteps(curve, line, lanes);
