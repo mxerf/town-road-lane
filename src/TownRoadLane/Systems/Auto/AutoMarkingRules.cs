@@ -42,6 +42,8 @@ namespace TownRoadLane.Systems.Auto
         private const float kAutoMinStretchM = 0.8f;
         // A piece between two gaps has to be longer than this to mean anything.
         private const float kAutoMinLoosePieceM = 4f;
+        // At level Auto: enough to clear the opening of a wide median.
+        private const float kAutoMinLoosePieceCalmM = 8f;
         private const float kAutoOnOutlineM = 0.3f;
         /// <summary>A car lane as the game has built it on the node.</summary>
         public struct GameLane
@@ -206,7 +208,9 @@ namespace TownRoadLane.Systems.Auto
         {
             List<AutoLine> wanted = CollectLines(junction, existing, level);
             if (level == AutoMarkingLevel.Auto) Lighten(wanted, junction, existing, maxLines);
-            return Draw(wanted, junction, existing, withIslands: level >= AutoMarkingLevel.Islands, maxLines);
+            Drawing drawing = Draw(wanted, junction, existing, withIslands: level >= AutoMarkingLevel.Islands, maxLines);
+            HideLoosePieces(junction, existing, drawing, level == AutoMarkingLevel.Auto ? kAutoMinLoosePieceCalmM : kAutoMinLoosePieceM);
+            return drawing;
         }
 
         private static Drawing Draw(List<AutoLine> wanted, Junction junction, List<MarkingLine> existing, bool withIslands, int maxLines)
@@ -226,13 +230,12 @@ namespace TownRoadLane.Systems.Auto
                         MarkingCurveBuilder.Build(junction.dots, line.from, line.to, added.curvature), junction.lanes);
             }
             if (withIslands) AddIslands(junction, existing, drawing, maxLines);
-            HideLoosePieces(junction, existing, drawing);
             return drawing;
         }
 
         /// <summary>Hides short pieces of a line between two gaps: paint that starts and ends
         /// nowhere. The edge of an island stays.</summary>
-        private static void HideLoosePieces(Junction junction, List<MarkingLine> existing, Drawing drawing)
+        private static void HideLoosePieces(Junction junction, List<MarkingLine> existing, Drawing drawing, float shortestM)
         {
             var lines = new List<MarkingLine>(existing);
             lines.AddRange(drawing.lines);
@@ -248,7 +251,7 @@ namespace TownRoadLane.Systems.Auto
                 if (!MarkingCurveBuilder.TryBuild(junction.dots, lines[segments[first].lineIndex], out Bezier4x3 curve)) continue;
                 float from = segments[first].tStart, to = segments[last].tEnd;
                 float3 middle = MathUtils.Position(curve, (from + to) * 0.5f);
-                if (LengthBetween(curve, from, to) >= kAutoMinLoosePieceM || islands.Exists(island => IsOnOutline(island, middle))) continue;
+                if (LengthBetween(curve, from, to) >= shortestM || islands.Exists(island => IsOnOutline(island, middle))) continue;
                 for (int i = first; i <= last; i++)
                 {
                     MarkingSegment segment = segments[i];
