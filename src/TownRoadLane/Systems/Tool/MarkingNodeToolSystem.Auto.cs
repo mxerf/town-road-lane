@@ -43,12 +43,6 @@ namespace TownRoadLane.Systems.Tool
         private const float kAutoInsideLaneM = 0.2f;
         // Stretches shorter than this are not drawn separately.
         private const float kAutoMinStretchM = 0.8f;
-        // Dashes through traffic are short pieces of a solid line. The game fits a whole number of
-        // dashes of its dashed meshes into each piece, so on a few metres they come out stretched.
-        private const float kAutoDashM = 1f;
-        private const float kAutoDashGapM = 0.8f;
-        // MarkingSegmentEmissionSystem draws at most 32 visible segments of a line.
-        private const int kAutoMaxDashes = 12;
 
         private enum AutoLevel
         {
@@ -311,7 +305,7 @@ namespace TownRoadLane.Systems.Tool
                 && IsCrossed(MarkingCurveBuilder.Build(dots, from, to, MarkingCurveBuilder.DefaultPullFactor(from, to)), traffic))
             {
                 if (level != AutoLevel.Guided || !insideOfTurn) return;
-                line.style = MarkingStyle.DashedDense;
+                line.style = MarkingStyle.DashedShort;
             }
             wanted.Add(line);
         }
@@ -359,10 +353,14 @@ namespace TownRoadLane.Systems.Tool
             {
                 bool crossed = firstCrossed ^ (i % 2 == 1);
                 float from = starts[i], to = starts[i + 1];
-                if (crossed && (line.dashedInTraffic || HasPriorityAt(curve, (from + to) * 0.5f, line, lanes)))
-                    AddDashes(segments, lineIndex, curve, from, to);
-                else
-                    segments.Add(new MarkingSegment { lineIndex = lineIndex, tStart = from, tEnd = to, visible = !crossed, style = (int)line.style });
+                segments.Add(new MarkingSegment
+                {
+                    lineIndex = lineIndex,
+                    tStart = from,
+                    tEnd = to,
+                    visible = !crossed || line.dashedInTraffic || HasPriorityAt(curve, (from + to) * 0.5f, line, lanes),
+                    style = (int)(crossed ? MarkingStyle.DashedShort : line.style),
+                });
             }
         }
 
@@ -376,25 +374,6 @@ namespace TownRoadLane.Systems.Tool
                     if (IsOnLane(curve, (i + 0.5f) / kAutoStretchSteps, line, lane, kAutoInsideLaneM)) return true;
             }
             return false;
-        }
-
-        /// <summary>Fills a stretch with short dashes, with a gap at both ends to set them apart
-        /// from the solid parts next to it.</summary>
-        private static void AddDashes(DynamicBuffer<MarkingSegment> segments, int lineIndex, Bezier4x3 curve, float from, float to)
-        {
-            float length = MathUtils.Length(MathUtils.Cut(curve, new float2(from, to)));
-            int dashes = math.clamp((int)math.round((length - kAutoDashGapM) / (kAutoDashM + kAutoDashGapM)), 1, kAutoMaxDashes);
-            // The whole pattern is scaled to the stretch, so dash and gap keep their proportion.
-            float perMetre = (to - from) / (dashes * kAutoDashM + (dashes + 1) * kAutoDashGapM);
-            float at = from;
-            for (int i = 0; i < dashes; i++)
-            {
-                float dashStart = at + kAutoDashGapM * perMetre, dashEnd = dashStart + kAutoDashM * perMetre;
-                segments.Add(new MarkingSegment { lineIndex = lineIndex, tStart = at, tEnd = dashStart, visible = false, style = (int)MarkingStyle.Solid });
-                segments.Add(new MarkingSegment { lineIndex = lineIndex, tStart = dashStart, tEnd = dashEnd, visible = true, style = (int)MarkingStyle.Solid });
-                at = dashEnd;
-            }
-            segments.Add(new MarkingSegment { lineIndex = lineIndex, tStart = at, tEnd = to, visible = false, style = (int)MarkingStyle.Solid });
         }
 
         /// <summary>True when every lane across this point has to give way to the line's lane. On

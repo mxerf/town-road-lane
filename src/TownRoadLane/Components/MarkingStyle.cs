@@ -38,6 +38,8 @@ namespace TownRoadLane.Components
         YellowDashed = 11,
         YellowDoubleSolid = 12,
         YellowSolidDashed = 13,
+        // Drawn as short pieces of the solid line (see ShortDashes); it has no mesh of its own.
+        DashedShort = 14,
     }
 
     public static class MarkingStyleExtensions

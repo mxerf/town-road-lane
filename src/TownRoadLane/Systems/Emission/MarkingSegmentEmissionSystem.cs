@@ -124,7 +124,7 @@ namespace TownRoadLane.Systems.Emission
             var ecb = new EntityCommandBuffer(Allocator.Temp);
 
             // Wanted sublanes, keyed like TRLSegmentLink, mapped to the segment's buffer index.
-            var wanted = new Dictionary<(Entity, int, int, int), int>();
+            var wanted = new Dictionary<(Entity, int, int, int), WantedPiece>();
             using (var nodes = _nodesWithLines.ToEntityArray(Allocator.Temp))
             {
                 for (int n = 0; n < nodes.Length; n++)
@@ -177,18 +177,24 @@ namespace TownRoadLane.Systems.Emission
                             continue;
                         }
 
-                        var seg = EntityManager.GetBuffer<MarkingSegment>(node, isReadOnly: true)[entry.Value];
+                        var seg = EntityManager.GetBuffer<MarkingSegment>(node, isReadOnly: true)[entry.Value.segment];
                         // Style belongs to the segment, so pieces of one line can differ.
                         var style = (MarkingStyle)seg.style;
                         if (!prefabByStyle.TryGetValue(style, out var pair))
                         {
-                            if (!TryResolveStylePrefab(style, isNA, out pair))
+                            if (style == MarkingStyle.DashedShort || !TryResolveStylePrefab(style, isNA, out pair))
                                 pair = solidPair;
                             prefabByStyle[style] = pair;
                         }
 
+                        float2 range = new float2(seg.tStart, seg.tEnd);
+                        if (entry.Value.dashCount > 0)
+                        {
+                            float2 dash = ShortDashes.Range(entry.Value.dash, entry.Value.dashCount);
+                            range = math.lerp(new float2(seg.tStart), new float2(seg.tEnd), dash);
+                        }
                         var spawned = SpawnSegmentSublane(ecb, node, lineIndex, segIdx, pass,
-                            curve, seg.tStart, seg.tEnd, pair.prefab, pair.arch);
+                            curve, range.x, range.y, pair.prefab, pair.arch);
                         if (spawned == Entity.Null) continue;
                         created++;
                         // Churn diagnostics: a small steady trickle of re-creations means
@@ -216,24 +222,52 @@ namespace TownRoadLane.Systems.Emission
             _subLaneCountAfterPass = _ourSubLanes.CalculateEntityCount();
         }
 
+        /// <summary>What to draw for one key: a segment of the node's buffer, or one dash of it.</summary>
+        private struct WantedPiece
+        {
+            public int segment;
+            public int dash;
+            public int dashCount;   // 0 = the whole segment
+        }
+
+        // Keys of one line, and with them PathNode slots, allow this many drawn segments with this
+        // many passes each (see SpawnSegmentSublane).
+        private const int kMaxDrawnSegments = 32;
+        private const int kPassSlots = 4;
+
         /// <summary>Adds a key per visible segment and draw pass. A sublane's segment index counts
-        /// only the visible segments of its line.</summary>
-        private void CollectWanted(Entity node, Dictionary<(Entity, int, int, int), int> wanted)
+        /// only the visible segments of its line. Dashes of a short-dashed segment take the pass
+        /// numbers, and as many further segment numbers as they need.</summary>
+        private void CollectWanted(Entity node, Dictionary<(Entity, int, int, int), WantedPiece> wanted)
         {
             if (!EntityManager.HasBuffer<MarkingSegment>(node) || !EntityManager.HasBuffer<MarkingLine>(node)) return;
             var segs = EntityManager.GetBuffer<MarkingSegment>(node, isReadOnly: true);
             int lineCount = EntityManager.GetBuffer<MarkingLine>(node, isReadOnly: true).Length;
             var visibleInLine = new int[lineCount];
+            Bezier4x3?[] curves = null;
             for (int s = 0; s < segs.Length; s++)
             {
                 var seg = segs[s];
                 if (!seg.visible) continue;
                 if (seg.lineIndex < 0 || seg.lineIndex >= lineCount) continue;
+                if ((MarkingStyle)seg.style == MarkingStyle.DashedShort)
+                {
+                    curves ??= BuildLineCurves(node);
+                    // Without a curve nothing is drawn yet; one key keeps the pass waiting for it.
+                    int room = math.max(1, (kMaxDrawnSegments - visibleInLine[seg.lineIndex]) * kPassSlots);
+                    int dashes = curves[seg.lineIndex] is Bezier4x3 curve
+                        ? ShortDashes.Count(MathUtils.Length(MathUtils.Cut(curve, new float2(seg.tStart, seg.tEnd))), room)
+                        : 1;
+                    for (int d = 0; d < dashes; d++)
+                        wanted[(node, seg.lineIndex, visibleInLine[seg.lineIndex] + d / kPassSlots, d % kPassSlots)] = new WantedPiece { segment = s, dash = d, dashCount = dashes };
+                    visibleInLine[seg.lineIndex] += (dashes + kPassSlots - 1) / kPassSlots;
+                    continue;
+                }
                 int segIdx = visibleInLine[seg.lineIndex]++;
                 // Multi-pass styles stack copies on the same curve to boost alpha.
                 int passes = ((MarkingStyle)seg.style).DrawPasses();
                 for (int p = 0; p < passes; p++)
-                    wanted[(node, seg.lineIndex, segIdx, p)] = s;
+                    wanted[(node, seg.lineIndex, segIdx, p)] = new WantedPiece { segment = s };
             }
         }
 
