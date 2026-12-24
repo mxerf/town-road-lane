@@ -11,9 +11,13 @@ namespace TownRoadLane.Systems.Tool
 {
     /// <summary>
     /// Automatic guide lines for an ordinary junction (proof of concept). Reads the lanes the
-    /// game has already built on the node and draws a dashed line between every two neighbouring
-    /// lanes that make the same movement: they leave one road side by side and arrive at another
-    /// side by side, like a double left turn.
+    /// game has already built on the node and marks the borders of each lane:
+    ///  - dashed between neighbouring lanes that make the same movement: they leave one road side
+    ///    by side and arrive at another side by side, like a double left turn;
+    ///  - double solid between opposite directions;
+    ///  - solid along the outer edge of a movement.
+    /// Only the dashed line of a turn may be crossed by other traffic; any other line that a lane
+    /// drives across is left out.
     ///
     /// Lane connections edited with the Traffic mod need no special case: it replaces the node's
     /// lanes with its own of the same kind, so the lanes read here already follow its settings.
@@ -37,8 +41,13 @@ namespace TownRoadLane.Systems.Tool
         private struct AutoLane
         {
             public MarkingEndpoint fromLeft, fromRight, toLeft, toRight;
-            public Bezier4x3 curve;
             public bool isTurn;
+        }
+
+        private struct AutoLine
+        {
+            public MarkingEndpoint from, to;
+            public MarkingStyle style;
         }
 
         /// <summary>Adds the guide lines to the selected node. Returns the number added.</summary>
@@ -54,20 +63,13 @@ namespace TownRoadLane.Systems.Tool
             }
 
             List<MarkingEndpoint> dots = MarkingEndpointExtractor.Extract(em, node, log: false);
-            List<AutoLane> lanes = ReadAutoLanes(em, node, dots, out int seen);
-            var wanted = new List<(MarkingEndpoint from, MarkingEndpoint to)>();
+            List<AutoLane> lanes = ReadAutoLanes(em, node, dots, out List<Bezier4x3> traffic);
+            var wanted = new List<AutoLine>();
             int crossed = 0;
-            for (int a = 0; a < lanes.Count; a++)
+            foreach (AutoLane lane in lanes)
             {
-                for (int b = 0; b < lanes.Count; b++)
-                {
-                    // b is the lane directly to the right of a, at both ends.
-                    if (a == b || !SameDot(lanes[a].fromRight, lanes[b].fromLeft) || !SameDot(lanes[a].toRight, lanes[b].toLeft)) continue;
-                    // A line straight on is only useful where nothing drives across it.
-                    if (!lanes[a].isTurn && IsCrossed(lanes, a, b)) { crossed++; continue; }
-                    MarkingEndpoint from = lanes[a].fromRight, to = lanes[a].toRight;
-                    if (!ContainsPair(wanted, from, to)) wanted.Add((from, to));
-                }
+                crossed += AddBorder(wanted, lanes, traffic, dots, lane, lane.fromLeft, lane.toLeft);
+                crossed += AddBorder(wanted, lanes, traffic, dots, lane, lane.fromRight, lane.toRight);
             }
 
             if (em.HasBuffer<MarkingLine>(node))
@@ -84,21 +86,22 @@ namespace TownRoadLane.Systems.Tool
             }
 
             // Info: the first in-game tests are read from this line.
-            log.Info($"auto: node #{node.Index}: {seen} car lane(s), {lanes.Count} matched to dots, {wanted.Count} line(s) to add, {crossed} straight one(s) skipped because traffic crosses them");
+            log.Info($"auto: node #{node.Index}: {traffic.Count} car lane(s), {lanes.Count} matched to dots, {wanted.Count} line(s) to add, {crossed} lane border(s) skipped because traffic crosses them");
             if (wanted.Count == 0) return 0;
 
             MarkingHistory.Record(em, node, MarkingEditKind.AutoMark);
             if (!em.HasBuffer<MarkingLine>(node)) em.AddBuffer<MarkingLine>(node);
             var lines = em.GetBuffer<MarkingLine>(node);
-            foreach ((MarkingEndpoint from, MarkingEndpoint to) in wanted)
+            foreach (AutoLine line in wanted)
             {
+                MarkingEndpoint from = line.from, to = line.to;
                 lines.Add(new MarkingLine
                 {
                     sourceEdge = from.edge,
                     sourceGapIndex = from.gapIndex,
                     targetEdge = to.edge,
                     targetGapIndex = to.gapIndex,
-                    style = (int)MarkingStyle.Dashed,
+                    style = (int)line.style,
                     curvature = MarkingCurveBuilder.DefaultPullFactor(from, to),
                 });
             }
@@ -106,11 +109,11 @@ namespace TownRoadLane.Systems.Tool
             return wanted.Count;
         }
 
-        private static List<AutoLane> ReadAutoLanes(EntityManager em, Entity node, List<MarkingEndpoint> dots, out int seen)
+        private static List<AutoLane> ReadAutoLanes(EntityManager em, Entity node, List<MarkingEndpoint> dots, out List<Bezier4x3> traffic)
         {
             const CarLaneFlags kSkipped = CarLaneFlags.Unsafe | CarLaneFlags.Forbidden | CarLaneFlags.UTurnLeft | CarLaneFlags.UTurnRight;
             var result = new List<AutoLane>();
-            seen = 0;
+            traffic = new List<Bezier4x3>();
             var subLanes = em.GetBuffer<Game.Net.SubLane>(node, isReadOnly: true);
             for (int i = 0; i < subLanes.Length; i++)
             {
@@ -119,9 +122,9 @@ namespace TownRoadLane.Systems.Tool
                 // A master lane is the container of a lane group; secondary lanes are markings.
                 if (em.HasComponent<MasterLane>(lane) || em.HasComponent<SecondaryLane>(lane)) continue;
                 if ((em.GetComponentData<CarLane>(lane).m_Flags & kSkipped) != 0) continue;
-                seen++;
 
                 Bezier4x3 curve = em.GetComponentData<Curve>(lane).m_Bezier;
+                traffic.Add(curve);
                 if (!TryFindSlot(dots, curve.a.xz, intoNode: true, out MarkingEndpoint fromLeft, out MarkingEndpoint fromRight)) continue;
                 if (!TryFindSlot(dots, curve.d.xz, intoNode: false, out MarkingEndpoint toLeft, out MarkingEndpoint toRight)) continue;
                 if (fromLeft.edge == toLeft.edge) continue;
@@ -129,7 +132,6 @@ namespace TownRoadLane.Systems.Tool
                 result.Add(new AutoLane
                 {
                     fromLeft = fromLeft, fromRight = fromRight, toLeft = toLeft, toRight = toRight,
-                    curve = curve,
                     isTurn = straightness < math.cos(kAutoTurnRad),
                 });
             }
@@ -159,38 +161,60 @@ namespace TownRoadLane.Systems.Tool
             return best < kAutoSlotToleranceM;
         }
 
-        /// <summary>True when any other lane crosses the line between lanes a and b.</summary>
-        private static bool IsCrossed(List<AutoLane> lanes, int a, int b)
+        /// <summary>Adds the line along one border of a lane, unless it is already there or
+        /// traffic crosses it. Returns 1 when it was left out because of traffic.</summary>
+        private static int AddBorder(List<AutoLine> wanted, List<AutoLane> lanes, List<Bezier4x3> traffic, List<MarkingEndpoint> dots,
+            AutoLane lane, MarkingEndpoint from, MarkingEndpoint to)
         {
-            for (int other = 0; other < lanes.Count; other++)
+            if (ContainsPair(wanted, from, to)) return 0;
+            bool laneOnRight = false, laneOnLeft = false, opposite = false;
+            foreach (AutoLane other in lanes)
             {
-                if (other == a || other == b) continue;
+                // The lane itself is one of the two sides. Sides are tracked rather than counted:
+                // two lanes on top of each other (bus and car) are not neighbours.
+                laneOnRight |= SameDot(other.fromLeft, from) && SameDot(other.toLeft, to);
+                laneOnLeft |= SameDot(other.fromRight, from) && SameDot(other.toRight, to);
+                if ((SameDot(other.fromLeft, to) && SameDot(other.toLeft, from)) || (SameDot(other.fromRight, to) && SameDot(other.toRight, from))) opposite = true;
+            }
+            bool divider = laneOnRight && laneOnLeft && !opposite;
+            if (!(divider && lane.isTurn) && IsCrossed(MarkingCurveBuilder.Build(dots, from, to, MarkingCurveBuilder.DefaultPullFactor(from, to)), traffic)) return 1;
+            wanted.Add(new AutoLine
+            {
+                from = from,
+                to = to,
+                style = opposite ? MarkingStyle.DoubleSolid : divider ? MarkingStyle.Dashed : MarkingStyle.Solid,
+            });
+            return 0;
+        }
+
+        /// <summary>True when the middle of any lane crosses the line.</summary>
+        private static bool IsCrossed(Bezier4x3 line, List<Bezier4x3> traffic)
+        {
+            foreach (Bezier4x3 lane in traffic)
+            {
                 for (int i = 0; i < kAutoCrossingSteps; i++)
                 {
-                    Line2.Segment line = new Line2.Segment(Between(lanes[a], lanes[b], i), Between(lanes[a], lanes[b], i + 1));
+                    var linePart = new Line2.Segment(PointAt(line, i), PointAt(line, i + 1));
                     for (int j = 0; j < kAutoCrossingSteps; j++)
                     {
-                        Line2.Segment lane = new Line2.Segment(OnLane(lanes[other], j), OnLane(lanes[other], j + 1));
-                        if (MathUtils.Intersect(line, lane, out float2 _)) return true;
+                        var lanePart = new Line2.Segment(PointAt(lane, j), PointAt(lane, j + 1));
+                        if (MathUtils.Intersect(linePart, lanePart, out float2 _)) return true;
                     }
                 }
             }
             return false;
         }
 
-        private static float2 OnLane(AutoLane lane, int step)
-            => MathUtils.Position(lane.curve, step / (float)kAutoCrossingSteps).xz;
-
-        private static float2 Between(AutoLane a, AutoLane b, int step)
-            => (OnLane(a, step) + OnLane(b, step)) * 0.5f;
+        private static float2 PointAt(Bezier4x3 curve, int step)
+            => MathUtils.Position(curve, step / (float)kAutoCrossingSteps).xz;
 
         private static bool SameDot(MarkingEndpoint a, MarkingEndpoint b)
             => a.edge == b.edge && a.gapIndex == b.gapIndex;
 
-        private static bool ContainsPair(List<(MarkingEndpoint from, MarkingEndpoint to)> pairs, MarkingEndpoint a, MarkingEndpoint b)
+        private static bool ContainsPair(List<AutoLine> lines, MarkingEndpoint a, MarkingEndpoint b)
         {
-            foreach ((MarkingEndpoint from, MarkingEndpoint to) in pairs)
-                if ((SameDot(from, a) && SameDot(to, b)) || (SameDot(from, b) && SameDot(to, a))) return true;
+            foreach (AutoLine line in lines)
+                if ((SameDot(line.from, a) && SameDot(line.to, b)) || (SameDot(line.from, b) && SameDot(line.to, a))) return true;
             return false;
         }
     }
