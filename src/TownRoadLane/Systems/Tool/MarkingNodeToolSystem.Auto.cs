@@ -89,6 +89,8 @@ namespace TownRoadLane.Systems.Tool
             public int priority;
             // Between lanes going straight on: turning traffic does not interrupt it.
             public bool isStraightDivider;
+            // Set where the usual shape of a new line does not fit.
+            public float? curvature;
         }
 
         /// <summary>Marks the selected node, or moves its automatic marking on to the next level.
@@ -177,7 +179,7 @@ namespace TownRoadLane.Systems.Tool
                 targetEdge = line.to.edge,
                 targetGapIndex = line.to.gapIndex,
                 style = (int)line.style,
-                curvature = MarkingCurveBuilder.DefaultPullFactor(line.from, line.to),
+                curvature = line.curvature ?? MarkingCurveBuilder.DefaultPullFactor(line.from, line.to),
             };
 
         /// <summary>Removes the lines the last press added to this node, as far as they are still

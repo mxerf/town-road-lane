@@ -15,6 +15,8 @@ namespace TownRoadLane.Systems.Tool
     {
         // For traffic that matches no pair of dots, so its width is unknown.
         private const float kAutoOtherLaneHalfWidthM = 1.4f;
+        // Follows the rounded nose of a median; 85% in the panel.
+        private const float kAutoNoseCurvature = 0.85f * MarkingCurveBuilder.kMaxPullFactor;
 
         /// <summary>Fills the islands between all lines of the node; returns how many were
         /// added. The lines that close them off go to <paramref name="addedLines"/> as well.</summary>
@@ -45,6 +47,7 @@ namespace TownRoadLane.Systems.Tool
             int added = 0;
             foreach (List<IslandFinder.Corner> island in islands)
             {
+                CloseOff(em, node, island, dots, lanes, addedLines);
                 MarkingAreaVertex[] outline = island.ConvertAll(corner => IslandVertex(corner, dots, crossings)).ToArray();
                 float3[] corners = System.Array.ConvertAll(outline, vertex => vertex.refPos);
                 if (FindArea(areas, vertices, corners) >= 0) continue;
@@ -58,15 +61,14 @@ namespace TownRoadLane.Systems.Tool
                 });
                 foreach (MarkingAreaVertex vertex in outline) vertices.Add(vertex);
                 _autoIslands.Add(corners);
-                CloseOff(em, node, island, dots, addedLines);
                 added++;
             }
             return added;
         }
 
-        /// <summary>Draws a solid line where the island ends at a road: at the nose of a median
-        /// its stripes would otherwise stop at nothing.</summary>
-        private static void CloseOff(EntityManager em, Entity node, List<IslandFinder.Corner> island, List<MarkingEndpoint> dots, List<AutoLine> addedLines)
+        /// <summary>Draws a solid line where the island ends at a road, and makes the outline
+        /// follow it: at the nose of a median the stripes would otherwise stop at nothing.</summary>
+        private static void CloseOff(EntityManager em, Entity node, List<IslandFinder.Corner> island, List<MarkingEndpoint> dots, List<AutoLane> lanes, List<AutoLine> addedLines)
         {
             var lines = em.GetBuffer<MarkingLine>(node);
             var segments = em.GetBuffer<MarkingSegment>(node);
@@ -75,11 +77,25 @@ namespace TownRoadLane.Systems.Tool
                 IslandFinder.Corner corner = island[i], next = island[(i + 1) % island.Count];
                 if (corner.followsLine || corner.dot < 0 || next.dot < 0) continue;
                 var line = new AutoLine { from = dots[corner.dot], to = dots[next.dot], style = MarkingStyle.Solid };
-                if (lines.Length >= kMaxLinesPerNode || LineExists(lines, line.from, line.to)) continue;
+                if (IsMedian(line.from, line.to, lanes)) line.curvature = kAutoNoseCurvature;
+                bool exists = LineExists(lines, line.from, line.to);
+                if (!exists && lines.Length >= kMaxLinesPerNode) continue;
+                corner.followsLine = true;
+                island[i] = corner;
+                if (exists) continue;
                 lines.Add(ToMarkingLine(line));
                 segments.Add(new MarkingSegment { lineIndex = lines.Length - 1, tStart = 0f, tEnd = 1f, visible = true, style = (int)line.style });
                 addedLines.Add(line);
             }
+        }
+
+        /// <summary>True when traffic enters the node on one side of the gap between two dots and
+        /// leaves it on the other.</summary>
+        private static bool IsMedian(MarkingEndpoint a, MarkingEndpoint b, List<AutoLane> lanes)
+        {
+            bool Enters(MarkingEndpoint dot) => lanes.Exists(lane => SameDot(lane.fromLeft, dot) || SameDot(lane.fromRight, dot));
+            bool Leaves(MarkingEndpoint dot) => lanes.Exists(lane => SameDot(lane.toLeft, dot) || SameDot(lane.toRight, dot));
+            return (Enters(a) && Leaves(b)) || (Enters(b) && Leaves(a));
         }
 
         /// <summary>Removes the fills the last press added to this node, as far as they are still
