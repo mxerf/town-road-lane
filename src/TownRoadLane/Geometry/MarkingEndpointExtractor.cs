@@ -37,6 +37,11 @@ namespace TownRoadLane.Geometry
         // into a road, and MarkingCurveBuilder aims curves from it accordingly. Not saved: lines
         // store only (edge, gapIndex), and this is recomputed on every extraction.
         public bool isRing;
+        // Road dot at a roundabout only: where the game's own lanes from this road join the
+        // ring and where its lanes to this road leave it (RingArm): x = entry join angle,
+        // y = entry section sweep, z = exit join angle, w = exit section sweep, radians. A
+        // sweep of 0 means not known. Not saved, like isRing.
+        public float4 ringJoin;
     }
 
     /// <summary>
@@ -351,6 +356,13 @@ namespace TownRoadLane.Geometry
             var ring = RingGeometry.TryRead(em, node, out string ringDiagnostic);
             if (ring != null)
             {
+                for (int i = 0; i < results.Count; i++)
+                {
+                    MarkingEndpoint ep = results[i];
+                    if (!ring.TryGetArm(ep.edge, out RingArm arm)) continue;
+                    ep.ringJoin = new float4(arm.entryJoinAngle, arm.entrySweep, arm.exitJoinAngle, arm.exitSweep);
+                    results[i] = ep;
+                }
                 for (int i = 0; i < ring.dots.Count; i++) results.Add(ring.dots[i].endpoint);
                 // `log` is true only when the user clicks a node with the tool, so this is one
                 // line per click. Info, not Debug: a first in-game test is read from it.
