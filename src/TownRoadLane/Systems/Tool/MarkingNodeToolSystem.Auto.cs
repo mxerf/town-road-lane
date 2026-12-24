@@ -54,12 +54,16 @@ namespace TownRoadLane.Systems.Tool
             // between lanes turning together are dashed, and so is the edge of a main road where
             // others have to give way to it; any other line has a gap.
             Detailed = 3,
+            // Detailed, with striped fills where the lines enclose a place nobody drives over.
+            Islands = 4,
         }
 
         // What the button added last, so that the next press can replace it. Not saved.
         private Entity _autoNode;
         private AutoLevel _autoLevel;
         private readonly List<AutoLine> _autoLines = new List<AutoLine>();
+        // Corner positions of each fill: indexes into the node's buffers shift with later edits.
+        private readonly List<float3[]> _autoIslands = new List<float3[]>();
 
         /// <summary>A lane across the node, by the dots on its borders. Left and right are as the
         /// driver sees them.</summary>
@@ -113,8 +117,10 @@ namespace TownRoadLane.Systems.Tool
             if (!em.HasBuffer<MarkingSegment>(node)) em.AddBuffer<MarkingSegment>(node);
 
             // Nothing left to replace (undone, reset, another node): start from the first level.
+            // Fills go first, while the lines their corners refer to are still there.
+            RemoveAutoIslands(em, node);
             int removed = RemoveAutoLines(em, node);
-            int level = removed > 0 ? (int)_autoLevel % (int)AutoLevel.Detailed + 1 : (int)AutoLevel.Simple;
+            int level = removed > 0 ? (int)_autoLevel % (int)AutoLevel.Islands + 1 : (int)AutoLevel.Simple;
 
             var lines = em.GetBuffer<MarkingLine>(node);
             List<AutoLine> wanted = CollectAutoLines(dots, lanes, traffic, lines, (AutoLevel)level);
@@ -148,13 +154,14 @@ namespace TownRoadLane.Systems.Tool
             // together, which moves these by a metre. When all lines are ours, tell it the segments
             // are up to date. It still rebuilds them after a load or a later edit, and the cuts then
             // become approximate; keeping them needs a mark in the saved segment.
-            bool exact = level == (int)AutoLevel.Detailed && wanted.Count > 0 && lines.Length == wanted.Count;
+            bool exact = level >= (int)AutoLevel.Detailed && wanted.Count > 0 && lines.Length == wanted.Count;
             if (exact)
             {
                 var state = new MarkingTopologyState { linesHash = MarkingTopologySystem.HashLines(lines) };
                 if (em.HasComponent<MarkingTopologyState>(node)) em.SetComponentData(node, state);
                 else em.AddComponentData(node, state);
             }
+            int islands = level == (int)AutoLevel.Islands ? AddIslands(em, node, dots, lanes, traffic) : 0;
             em.MarkUpdated(node);
 
             int main = 0, yielding = 0;
@@ -164,7 +171,7 @@ namespace TownRoadLane.Systems.Tool
                 if (lane.priority < 0) yielding++;
             }
             // Info: in-game tests are read from this line.
-            log.Info($"auto: node #{node.Index}: level {_autoLevel}, {traffic.Count} car lane(s), {lanes.Count} matched to dots ({main} main, {yielding} yielding), {removed} line(s) replaced, {wanted.Count} added{(exact ? ", exact cuts" : "")}");
+            log.Info($"auto: node #{node.Index}: level {_autoLevel}, {traffic.Count} car lane(s), {lanes.Count} matched to dots ({main} main, {yielding} yielding), {removed} line(s) replaced, {wanted.Count} added, {islands} island(s){(exact ? ", exact cuts" : "")}");
             return wanted.Count;
         }
 
@@ -295,13 +302,13 @@ namespace TownRoadLane.Systems.Tool
                 isTurn = lane.isTurn,
                 priority = priority,
                 dashedInTraffic = insideOfTurn || (divider && lane.isTurn),
-                splitByTraffic = level == AutoLevel.Detailed,
+                splitByTraffic = level >= AutoLevel.Detailed,
                 isStraightDivider = divider && !lane.isTurn,
             };
             // Lanes that turn together are kept apart by a solid line; it becomes dashed only
             // where the turn leaves or joins other traffic.
-            if (level == AutoLevel.Detailed && divider && lane.isTurn) line.style = MarkingStyle.Solid;
-            if (level != AutoLevel.Detailed && !(divider && lane.isTurn)
+            if (level >= AutoLevel.Detailed && divider && lane.isTurn) line.style = MarkingStyle.Solid;
+            if (level < AutoLevel.Detailed && !(divider && lane.isTurn)
                 && IsCrossed(MarkingCurveBuilder.Build(dots, from, to, MarkingCurveBuilder.DefaultPullFactor(from, to)), traffic))
             {
                 if (level != AutoLevel.Guided || !insideOfTurn) return;

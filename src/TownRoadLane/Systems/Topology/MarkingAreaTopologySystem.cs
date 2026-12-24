@@ -725,6 +725,32 @@ namespace TownRoadLane.Systems.Topology
             return defaultVisible;
         }
 
+        /// <summary>Removes an area and its vertices from the node's buffers and has the pieces,
+        /// which refer to areas by index, rebuilt against the shifted list.</summary>
+        internal static void RemoveArea(EntityManager em, Entity node, int areaIndex)
+        {
+            var areas = em.GetBuffer<MarkingArea>(node);
+            var removed = areas[areaIndex];
+            if (em.HasBuffer<MarkingAreaVertex>(node) && removed.vertexCount > 0)
+            {
+                var verts = em.GetBuffer<MarkingAreaVertex>(node);
+                if (removed.firstVertex >= 0 && removed.firstVertex + removed.vertexCount <= verts.Length)
+                    verts.RemoveRange(removed.firstVertex, removed.vertexCount);
+            }
+            areas.RemoveAt(areaIndex);
+            for (int a = 0; a < areas.Length; a++)
+            {
+                var other = areas[a];
+                if (other.firstVertex > removed.firstVertex)
+                {
+                    other.firstVertex -= removed.vertexCount;
+                    areas[a] = other;
+                }
+            }
+            if (em.HasComponent<MarkingAreaTopologyState>(node))
+                em.SetComponentData(node, new MarkingAreaTopologyState { combinedHash = 0 });
+        }
+
         private static int HashAreaAndLines(DynamicBuffer<MarkingArea> areas, DynamicBuffer<MarkingAreaVertex> verts, DynamicBuffer<MarkingLine>? lines)
         {
             // Bump kAlgoVersion whenever the ring built from the same input changes, so existing

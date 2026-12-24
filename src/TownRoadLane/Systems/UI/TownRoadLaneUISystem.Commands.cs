@@ -378,28 +378,7 @@ namespace TownRoadLane.Systems.UI
                 || !IsInRange(areas, areaIndex)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.DeleteArea);
-            var removed = areas[areaIndex];
-            if (EntityManager.HasBuffer<MarkingAreaVertex>(node) && removed.vertexCount > 0)
-            {
-                var verts = EntityManager.GetBuffer<MarkingAreaVertex>(node);
-                if (removed.firstVertex >= 0 && removed.firstVertex + removed.vertexCount <= verts.Length)
-                    verts.RemoveRange(removed.firstVertex, removed.vertexCount);
-            }
-            areas.RemoveAt(areaIndex);
-            for (int a = 0; a < areas.Length; a++)
-            {
-                var other = areas[a];
-                if (other.firstVertex > removed.firstVertex)
-                {
-                    other.firstVertex -= removed.vertexCount;
-                    areas[a] = other;
-                }
-            }
-
-            // Pieces refer to areas by index, so MarkingAreaTopologySystem has to rebuild them
-            // against the shifted list.
-            if (EntityManager.HasComponent<MarkingAreaTopologyState>(node))
-                EntityManager.SetComponentData(node, new MarkingAreaTopologyState { combinedHash = 0 });
+            MarkingAreaTopologySystem.RemoveArea(EntityManager, node, areaIndex);
             EntityManager.MarkUpdated(node);
             ClearUIHover();
             log.Debug($"UI: deleted area#{areaIndex} on node#{node.Index} ({areas.Length} remaining)");
