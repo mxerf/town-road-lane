@@ -89,8 +89,8 @@ namespace TownRoadLane.Systems.Tool
             public bool dashedInTraffic;
             public bool isTurn;
             public int priority;
-            // The lane line of a main road, drawn unbroken across the junction.
-            public bool keepWhole;
+            // Between lanes going straight on: turning traffic does not interrupt it.
+            public bool isStraightDivider;
         }
 
         /// <summary>Marks the selected node, or moves its automatic marking on to the next level.
@@ -276,12 +276,17 @@ namespace TownRoadLane.Systems.Tool
             MarkingEndpoint to = rightBorder ? lane.toRight : lane.toLeft;
             if (ContainsPair(wanted, from, to)) return;
             bool laneOnRight = false, laneOnLeft = false, opposite = false;
+            int priority = lane.priority;
             foreach (AutoLane other in lanes)
             {
                 // The lane itself is one of the two sides. Sides are tracked rather than counted:
                 // two lanes on top of each other (bus and car) are not neighbours.
-                laneOnRight |= SameDot(other.fromLeft, from) && SameDot(other.toLeft, to);
-                laneOnLeft |= SameDot(other.fromRight, from) && SameDot(other.toRight, to);
+                bool onRight = SameDot(other.fromLeft, from) && SameDot(other.toLeft, to);
+                bool onLeft = SameDot(other.fromRight, from) && SameDot(other.toRight, to);
+                laneOnRight |= onRight;
+                laneOnLeft |= onLeft;
+                // The game can mark the two lanes differently; the line goes with the higher one.
+                if (onRight || onLeft) priority = math.max(priority, other.priority);
                 opposite |= (SameDot(other.fromLeft, to) && SameDot(other.toLeft, from)) || (SameDot(other.fromRight, to) && SameDot(other.toRight, from));
             }
             bool divider = laneOnRight && laneOnLeft && !opposite;
@@ -294,10 +299,10 @@ namespace TownRoadLane.Systems.Tool
                 to = to,
                 style = opposite ? CentreLineStyle(lanes, from.edge, to.edge) : divider ? MarkingStyle.Dashed : MarkingStyle.Solid,
                 isTurn = lane.isTurn,
-                priority = lane.priority,
+                priority = priority,
                 dashedInTraffic = insideOfTurn || (divider && lane.isTurn),
                 splitByTraffic = level == AutoLevel.Detailed,
-                keepWhole = divider && !lane.isTurn && lane.priority > 0,
+                isStraightDivider = divider && !lane.isTurn,
             };
             // Lanes that turn together are kept apart by a solid line; it becomes dashed only
             // where the turn leaves or joins other traffic.
@@ -315,7 +320,7 @@ namespace TownRoadLane.Systems.Tool
         /// stretch becomes one segment, so a dashed one keeps its rhythm from end to end.</summary>
         private static void AddStretches(DynamicBuffer<MarkingSegment> segments, int lineIndex, AutoLine line, Bezier4x3 curve, List<AutoLane> lanes)
         {
-            if (line.keepWhole)
+            if (line.isStraightDivider && !IsCutByStraightTraffic(curve, line, lanes))
             {
                 segments.Add(new MarkingSegment { lineIndex = lineIndex, tStart = 0f, tEnd = 1f, visible = true, style = (int)line.style });
                 return;
@@ -359,6 +364,18 @@ namespace TownRoadLane.Systems.Tool
                 else
                     segments.Add(new MarkingSegment { lineIndex = lineIndex, tStart = from, tEnd = to, visible = !crossed, style = (int)line.style });
             }
+        }
+
+        /// <summary>True when a lane going straight on crosses the line without giving way.</summary>
+        private static bool IsCutByStraightTraffic(Bezier4x3 curve, AutoLine line, List<AutoLane> lanes)
+        {
+            foreach (AutoLane lane in lanes)
+            {
+                if (lane.isTurn || lane.priority < line.priority) continue;
+                for (int i = 0; i < kAutoStretchSteps; i++)
+                    if (IsOnLane(curve, (i + 0.5f) / kAutoStretchSteps, line, lane, kAutoInsideLaneM)) return true;
+            }
+            return false;
         }
 
         /// <summary>Fills a stretch with short dashes, with a gap at both ends to set them apart
