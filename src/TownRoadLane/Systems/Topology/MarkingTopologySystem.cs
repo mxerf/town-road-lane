@@ -438,7 +438,7 @@ namespace TownRoadLane.Systems.Topology
             }
         }
 
-        private static int HashLines(DynamicBuffer<MarkingLine> lines)
+        internal static int HashLines(DynamicBuffer<MarkingLine> lines)
         {
             var h = Fnv1a.Create();
             AddLines(ref h, lines);

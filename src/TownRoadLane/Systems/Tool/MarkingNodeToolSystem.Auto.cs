@@ -39,8 +39,10 @@ namespace TownRoadLane.Systems.Tool
         // Detailed level: how finely a line is checked for traffic, and how far inside a lane it
         // has to be. Lines and lanes are different curves, so one along the other's edge can dip
         // into it a little.
-        private const int kAutoStretchSteps = 48;
-        private const float kAutoInsideLaneM = 0.4f;
+        private const int kAutoStretchSteps = 120;
+        private const float kAutoInsideLaneM = 0.2f;
+        // Stretches shorter than this are not drawn separately.
+        private const float kAutoMinStretchM = 0.8f;
 
         private enum AutoLevel
         {
@@ -134,10 +136,21 @@ namespace TownRoadLane.Systems.Tool
             _autoLevel = (AutoLevel)level;
             _autoLines.Clear();
             _autoLines.AddRange(wanted);
+            // MarkingTopologySystem cuts lines only where they cross and merges cuts that are close
+            // together, which moves these by a metre. When all lines are ours, tell it the segments
+            // are up to date. It still rebuilds them after a load or a later edit, and the cuts then
+            // become approximate; keeping them needs a mark in the saved segment.
+            bool exact = level == (int)AutoLevel.Detailed && wanted.Count > 0 && lines.Length == wanted.Count;
+            if (exact)
+            {
+                var state = new MarkingTopologyState { linesHash = MarkingTopologySystem.HashLines(lines) };
+                if (em.HasComponent<MarkingTopologyState>(node)) em.SetComponentData(node, state);
+                else em.AddComponentData(node, state);
+            }
             em.MarkUpdated(node);
 
             // Info: in-game tests are read from this line.
-            log.Info($"auto: node #{node.Index}: level {_autoLevel}, {traffic.Count} car lane(s), {lanes.Count} matched to dots, {removed} line(s) replaced, {wanted.Count} added");
+            log.Info($"auto: node #{node.Index}: level {_autoLevel}, {traffic.Count} car lane(s), {lanes.Count} matched to dots, {removed} line(s) replaced, {wanted.Count} added{(exact ? ", exact cuts" : "")}");
             return wanted.Count;
         }
 
@@ -270,32 +283,54 @@ namespace TownRoadLane.Systems.Tool
             wanted.Add(line);
         }
 
-        /// <summary>Splits a new line into stretches with and without traffic across it.
-        /// MarkingTopologySystem then cuts the line where other lines cross it, and each piece
-        /// takes over the look of the stretch its middle falls in.</summary>
+        /// <summary>Splits a new line into stretches with and without traffic across it. Each
+        /// stretch becomes one segment, so a dashed one keeps its rhythm from end to end.</summary>
         private static void AddStretches(DynamicBuffer<MarkingSegment> segments, int lineIndex, AutoLine line, Bezier4x3 curve, List<AutoLane> lanes)
         {
-            float start = 0f;
-            bool current = IsInsideLane(curve, 0.5f / kAutoStretchSteps, line, lanes);
-            for (int i = 1; i <= kAutoStretchSteps; i++)
+            // Where the stretches start, and whether there is traffic on them; they alternate.
+            var starts = new List<float> { 0f };
+            bool firstCrossed = IsInsideLane(curve, 0.5f / kAutoStretchSteps, line, lanes);
+            bool current = firstCrossed;
+            for (int i = 1; i < kAutoStretchSteps; i++)
             {
-                bool last = i == kAutoStretchSteps;
-                bool next = !last && IsInsideLane(curve, (i + 0.5f) / kAutoStretchSteps, line, lanes);
-                if (!last && next == current) continue;
-                float end = i / (float)kAutoStretchSteps;
+                bool next = IsInsideLane(curve, (i + 0.5f) / kAutoStretchSteps, line, lanes);
+                if (next == current) continue;
+                starts.Add(i / (float)kAutoStretchSteps);
+                current = next;
+            }
+            starts.Add(1f);
+
+            // A scrap in the middle joins the stretches on both sides of it, which look the same.
+            for (int i = 1; i + 2 < starts.Count; i++)
+            {
+                if (LengthBetween(curve, starts[i], starts[i + 1]) >= kAutoMinStretchM) continue;
+                starts.RemoveRange(i, 2);
+                i = 0;
+            }
+            // A scrap at an end takes the look of its only neighbour.
+            if (starts.Count > 2 && LengthBetween(curve, starts[0], starts[1]) < kAutoMinStretchM)
+            {
+                starts.RemoveAt(1);
+                firstCrossed = !firstCrossed;
+            }
+            if (starts.Count > 2 && LengthBetween(curve, starts[starts.Count - 2], 1f) < kAutoMinStretchM) starts.RemoveAt(starts.Count - 2);
+
+            for (int i = 0; i + 1 < starts.Count; i++)
+            {
+                bool crossed = firstCrossed ^ (i % 2 == 1);
                 segments.Add(new MarkingSegment
                 {
                     lineIndex = lineIndex,
-                    tStart = start,
-                    tEnd = end,
-                    visible = !current || line.dashedInTraffic,
-                    // Short dashes: other lines cut the crossed part into pieces of a few metres.
-                    style = (int)(current ? MarkingStyle.DashedDense : line.style),
+                    tStart = starts[i],
+                    tEnd = starts[i + 1],
+                    visible = !crossed || line.dashedInTraffic,
+                    style = (int)(crossed ? MarkingStyle.DashedDense : line.style),
                 });
-                start = end;
-                current = next;
             }
         }
+
+        private static float LengthBetween(Bezier4x3 curve, float from, float to)
+            => math.distance(MathUtils.Position(curve, from).xz, MathUtils.Position(curve, to).xz);
 
         /// <summary>True when the point of the line is on the roadway of a lane the line is not a
         /// border of.</summary>
