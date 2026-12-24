@@ -167,7 +167,9 @@ namespace TownRoadLane.Geometry
         ///  - at the ring, R * tan(sweep / 2) less 0.15 of that gap, which is where the tangent of
         ///    the boundary circle at the ring dot meets the radius through the road dot. The line
         ///    then runs along the outside of the circle and touches it at the ring dot.
-        /// With these the piece stays within about 0.15 m of the outside of its boundary.
+        /// The road handle's floor can carry the piece inside its boundary on the way, usually by
+        /// less than 0.7 m. The game's own lanes do the same, and without the floor the line
+        /// strays further from the game's divider.
         ///
         /// The centre and radius of the ring are not in a dot; they are worked out from two ring
         /// dots of the list. <paramref name="pullFactor"/> scales both handles relative to the
@@ -235,8 +237,8 @@ namespace TownRoadLane.Geometry
         }
 
         // A line to a ring dot short of the join follows the game's path only if that path is
-        // already this close to the dot's boundary there. Nearer the road it is still on its
-        // way in, and the line keeps the plain entry shape.
+        // already this close to the dot's boundary there. Otherwise it is still on its way in,
+        // or cuts inside the boundary, and the line keeps the plain entry shape.
         private const float kRingJoinCutToleranceM = 0.6f;
         private const float kRingJoinSameAngleRad = 2f * math.PI / 180f;
 
@@ -275,10 +277,12 @@ namespace TownRoadLane.Geometry
         /// the ring dot: it runs on to where the road's lanes join the ring (RingArm), coming
         /// in at a shallow angle and lying on the boundary well before that. A line to a dot
         /// on the way is therefore the first part of that path, not a curve of its own that
-        /// has to turn onto the circle by the dot. The cut end is moved the last few
-        /// centimetres onto the dot. Returns false when the road has no join on that side or
-        /// the path is not on the boundary yet at the dot; the caller then uses the plain
-        /// entry shape. Always built road to ring.
+        /// has to turn onto the circle by the dot. The cut end is moved onto the dot (at most
+        /// kRingJoinCutToleranceM off the boundary) and turned along the circle there, so the
+        /// line meets the arc on the other side of the dot without a corner. Returns false when
+        /// the road has no join on that side or the path is too far from the boundary at the
+        /// dot, on either side of it; the caller then uses the plain entry shape. Always built
+        /// road to ring.
         /// </summary>
         private static bool TryBuildGameRingJoin(MarkingEndpoint road, MarkingEndpoint ring, float3 roadDir, float2 centre, float radius, out Bezier4x3 bez)
         {
@@ -312,8 +316,12 @@ namespace TownRoadLane.Geometry
                     if (math.abs(math.distance(MathUtils.Position(path, t).xz, centre) - radius) > kRingJoinCutToleranceM) continue;
                     path = MathUtils.Cut(path, new float2(0f, t));
                 }
-                float3 shift = ring.position - path.d;
-                path.c += shift;
+                // The path crosses the boundary at an angle where it is cut. Left like that, the
+                // line would have a corner at the dot, up to 45 degrees at a dot near the road.
+                float2 ringOut = math.normalizesafe(new float2(-toRing.y, toRing.x)) * (offRing >= 0f ? 1f : -1f);
+                float ringHandle = math.distance(path.c.xz, path.d.xz);
+                float controlY = path.c.y + ring.position.y - path.d.y;
+                path.c = new float3(ring.position.x - ringOut.x * ringHandle, controlY, ring.position.z - ringOut.y * ringHandle);
                 path.d = ring.position;
                 bez = path;
                 return true;
