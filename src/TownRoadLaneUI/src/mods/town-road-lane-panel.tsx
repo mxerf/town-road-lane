@@ -28,6 +28,12 @@ import {
   cmdResetNode,
   cmdUndo,
   cmdAutoMark,
+  cmdSetAutoLevel,
+  cmdRemoveAutoMarking,
+  cmdToggleAutoUpdates,
+  AUTO_LEVELS,
+  AutoLevel,
+  ToolStateVM,
   cmdRedo,
   TOOL_STATE,
   LineVM,
@@ -41,7 +47,7 @@ import {
 } from "../hooks/usePinnedStyles";
 import { registerSegmentAnchor, setAnchorExpanded, segKey, areaKey } from "../hooks/positionRegistry";
 import { useConfirm, useKeyedConfirm, Confirm } from "../hooks/useConfirm";
-import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark, AutoMark } from "../components/icons";
+import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark, AutoMark, Check } from "../components/icons";
 import { LineStylePreview, AreaStylePreview, isG87LineStyle } from "../components/stylePreviews";
 import { Dropdown, DropdownOption } from "../components/Dropdown";
 import { TooltipProvider, Tooltip } from "../components/Tooltip";
@@ -57,6 +63,8 @@ import {
   CloseBtn,
   StatusRow,
   StatusDot,
+  TabTrack,
+  TabBtn,
   ToggleRow,
   IconToggleBtn,
   FoldoutHeader,
@@ -428,20 +436,13 @@ const HotkeysFoldout = ({ defaultOpen = false }: { defaultOpen?: boolean }) => {
 // Title, undo / redo and close button, the same on both panel states. Undo and redo only
 // send the command: the Ctrl+Z / Ctrl+Y keys are handled in C#. A button with nothing to act
 // on is dimmed and ignores clicks, but keeps its tooltip.
-const PanelHeader = ({ canUndo, canRedo, canAutoMark = false }: { canUndo: boolean; canRedo: boolean; canAutoMark?: boolean }) => {
+const PanelHeader = ({ canUndo, canRedo }: { canUndo: boolean; canRedo: boolean }) => {
   const t = useT();
   return (
     <PanelHeaderRow>
       <PanelTitle>
         <span>{t("panel.appTitle")}</span>
       </PanelTitle>
-      {canAutoMark && (
-        <Tooltip content={t("panel.autoMark.tooltip")}>
-          <CloseBtn onClick={() => cmdAutoMark()}>
-            <AutoMark size={12} />
-          </CloseBtn>
-        </Tooltip>
-      )}
       <Tooltip content={t("panel.undo.tooltip")}>
         <CloseBtn $disabled={!canUndo} onClick={() => { if (canUndo) cmdUndo(); }}>
           <Undo size={12} />
@@ -458,6 +459,77 @@ const PanelHeader = ({ canUndo, canRedo, canAutoMark = false }: { canUndo: boole
         </CloseBtn>
       </Tooltip>
     </PanelHeaderRow>
+  );
+};
+
+const AUTO_LEVEL_KEYS: Record<AutoLevel, { name: StringKey; tooltip: StringKey }> = {
+  1: { name: "auto.level.1", tooltip: "auto.level.1.tooltip" },
+  2: { name: "auto.level.2", tooltip: "auto.level.2.tooltip" },
+  3: { name: "auto.level.3", tooltip: "auto.level.3.tooltip" },
+  4: { name: "auto.level.4", tooltip: "auto.level.4.tooltip" },
+};
+
+// Automatic marking of the selected junction: one button until it has any, then the level,
+// whether it follows the lanes, and a way back after manual changes.
+const AutoMarkingBlock = ({ state }: { state: ToolStateVM }) => {
+  const t = useT();
+  const current = AUTO_LEVELS.find((level) => level === state.autoLevel);
+
+  if (current === undefined) {
+    return (
+      <Tooltip content={t("auto.mark.tooltip")}>
+        <Btn $full onClick={cmdAutoMark}>
+          <AutoMark size={12} />
+          <span>{t("auto.mark")}</span>
+        </Btn>
+      </Tooltip>
+    );
+  }
+
+  const updates = state.autoUpdates && state.autoUpdatesAllowed;
+  return (
+    <>
+      <ToggleRow>
+        <FieldLabel>{`${t("auto.title")}: ${t(AUTO_LEVEL_KEYS[current].name)}`}</FieldLabel>
+        <Tooltip content={t("auto.remove.tooltip")}>
+          <CloseBtn onClick={cmdRemoveAutoMarking}>
+            <Trash size={12} />
+          </CloseBtn>
+        </Tooltip>
+      </ToggleRow>
+      <TabTrack>
+        {AUTO_LEVELS.map((level) => (
+          <Tooltip key={level} content={t(AUTO_LEVEL_KEYS[level].tooltip)}>
+            <TabBtn $active={level === current} onClick={() => cmdSetAutoLevel(level)}>
+              <span>{level}</span>
+            </TabBtn>
+          </Tooltip>
+        ))}
+      </TabTrack>
+      {state.autoEdited ? (
+        <>
+          <PanelHint>{t("auto.edited")}</PanelHint>
+          <Tooltip content={t("auto.restore.tooltip")}>
+            <Btn $full onClick={() => cmdSetAutoLevel(current)}>
+              <Cycle size={12} />
+              <span>{t("auto.restore")}</span>
+            </Btn>
+          </Tooltip>
+        </>
+      ) : (
+        <ToggleRow>
+          <FieldLabel>{t("auto.updates")}</FieldLabel>
+          <Tooltip content={t(state.autoUpdatesAllowed ? "auto.updates.tooltip" : "auto.updates.off")}>
+            <IconToggleBtn
+              $active={updates}
+              onClick={() => { if (state.autoUpdatesAllowed) cmdToggleAutoUpdates(); }}
+            >
+              {updates ? <Check size={12} /> : <Cross size={10} />}
+            </IconToggleBtn>
+          </Tooltip>
+        </ToggleRow>
+      )}
+    </>
   );
 };
 
@@ -673,11 +745,13 @@ const TownRoadLanePanelInner = () => {
         </SideTabs>
       <Panel $fixedHeader $docked>
         <PanelStickyChrome>
-          <PanelHeader canUndo={canUndo} canRedo={canRedo} canAutoMark />
+          <PanelHeader canUndo={canUndo} canRedo={canRedo} />
           <StatusRow>
             <StatusDot />
             <span>{toolStatus(t, state)}</span>
           </StatusRow>
+
+          <AutoMarkingBlock state={state} />
 
           {tab === "areas" ? (
             <>

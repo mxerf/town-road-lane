@@ -78,13 +78,21 @@ namespace TownRoadLane.Systems.Auto
             public float? curvature;
         }
 
-        /// <summary>Marks the node at the given level, replacing its earlier automatic marking.
-        /// With <paramref name="skipEmpty"/> a level that has nothing to draw here gives way to the
-        /// next one. Returns the number of lines added.</summary>
-        public static int Draw(EntityManager em, Entity node, AutoMarkingLevel level, bool skipEmpty)
+        /// <summary>Marks the node at the given level, replacing its earlier automatic marking
+        /// together with what the user changed in it.</summary>
+        public static void Draw(EntityManager em, Entity node, AutoMarkingLevel level)
         {
-            if (!TryReadNode(em, node, out List<MarkingEndpoint> dots, out List<AutoLane> lanes, out List<Bezier4x3> traffic)) return 0;
-            return Draw(em, node, level, skipEmpty, dots, lanes, traffic);
+            if (TryReadNode(em, node, out List<MarkingEndpoint> dots, out List<AutoLane> lanes, out List<Bezier4x3> traffic))
+                Draw(em, node, level, dots, lanes, traffic);
+        }
+
+        /// <summary>Takes the automatic marking off the node.</summary>
+        public static void Remove(EntityManager em, Entity node)
+        {
+            if (!em.HasComponent<AutoMarking>(node)) return;
+            RemoveOwn(em, node);
+            Forget(em, node);
+            em.MarkUpdated(node);
         }
 
         /// <summary>Draws the marking again if the lanes are no longer the ones it was drawn for.
@@ -97,7 +105,7 @@ namespace TownRoadLane.Systems.Auto
             if (!TryReadNode(em, node, out List<MarkingEndpoint> dots, out List<AutoLane> lanes, out List<Bezier4x3> traffic)) return;
             if (HashLanes(dots, lanes, traffic) == marking.lanesHash && OwnLinesHaveDots(em, node, dots)) return;
             log.Info($"auto: node #{node.Index}: lanes changed, redrawing");
-            Draw(em, node, marking.level, skipEmpty: false, dots, lanes, traffic);
+            Draw(em, node, marking.level, dots, lanes, traffic);
         }
 
         /// <summary>False when a line starts or ends at a road that has been replaced: the new one
@@ -133,7 +141,7 @@ namespace TownRoadLane.Systems.Auto
             return false;
         }
 
-        private static int Draw(EntityManager em, Entity node, AutoMarkingLevel level, bool skipEmpty,
+        private static void Draw(EntityManager em, Entity node, AutoMarkingLevel level,
             List<MarkingEndpoint> dots, List<AutoLane> lanes, List<Bezier4x3> traffic)
         {
             if (!em.HasBuffer<MarkingLine>(node)) em.AddBuffer<MarkingLine>(node);
@@ -142,12 +150,6 @@ namespace TownRoadLane.Systems.Auto
 
             var lines = em.GetBuffer<MarkingLine>(node);
             List<AutoLine> wanted = CollectAutoLines(dots, lanes, traffic, lines, level);
-            while (skipEmpty && wanted.Count == 0 && level < AutoMarkingLevel.Detailed)
-            {
-                level++;
-                wanted = CollectAutoLines(dots, lanes, traffic, lines, level);
-            }
-
             var segments = em.GetBuffer<MarkingSegment>(node);
             foreach (AutoLine line in wanted)
             {
@@ -169,7 +171,6 @@ namespace TownRoadLane.Systems.Auto
             }
             // Info: in-game tests are read from this line.
             log.Info($"auto: node #{node.Index}: level {level}, {traffic.Count} car lane(s), {lanes.Count} matched to dots ({main} main, {yielding} yielding), {removed} line(s) replaced, {wanted.Count} added, {islands.Count} island(s)");
-            return wanted.Count;
         }
 
         private static void Remember(EntityManager em, Entity node, AutoMarkingLevel level, List<AutoLine> lines, List<int> islands, int lanesHash)

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Colossal;
+using TownRoadLane.Components;
 
 namespace TownRoadLane.Localization
 {
@@ -45,6 +46,10 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)), "Parking end-tick style" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)),
                     "The short perpendicular tick at the start and end of a parking block. \"None\" disables the ticks. \"G87\" options require the [G87] Road Markings mod. Changes take effect after the game is restarted." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.AutoMarkingDefaultLevel)), "Default level" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.AutoMarkingDefaultLevel)),
+                    "Level used by the “Mark junction” button in the panel. Any junction can be switched to another level there. The city is never marked by itself." },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)), "Redraw when lanes change" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)),
@@ -93,6 +98,11 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)), "Redo marking edit (hotkey)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)),
                     "While the marking tool is active, reapplies the change taken back by the last undo on the selected junction. Making a new change clears the redo steps. Default Ctrl+Y." },
+
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Simple), "Simple" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Guided), "With guides" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Detailed), "Detailed" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Islands), "With islands" },
 
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "White solid" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "White solid (thick)" },

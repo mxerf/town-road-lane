@@ -530,18 +530,6 @@ namespace TownRoadLane.Systems.Tool
                 + $"dst(edge=#{dst.edge.Index} gap={dst.gapIndex})");
         }
 
-        /// <summary>Marks the selected node automatically, or moves its automatic marking on to
-        /// the next level. One undo step.</summary>
-        public void AutoMark()
-        {
-            if (_selectedNode == Entity.Null || !EntityManager.Exists(_selectedNode)) return;
-            var level = AutoMarkingLevel.Simple;
-            if (EntityManager.HasComponent<AutoMarking>(_selectedNode))
-                level = (AutoMarkingLevel)((int)EntityManager.GetComponentData<AutoMarking>(_selectedNode).level % (int)AutoMarkingLevel.Islands + 1);
-            MarkingHistory.Record(EntityManager, _selectedNode, MarkingEditKind.AutoMark);
-            AutoMarker.Draw(EntityManager, _selectedNode, level, skipEmpty: true);
-        }
-
         internal static bool LineStartsAt(MarkingLine line, MarkingEndpoint ep)
             => line.sourceEdge == ep.edge && line.sourceGapIndex == ep.gapIndex;
 

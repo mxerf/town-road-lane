@@ -14,7 +14,6 @@ const enUS = {
   "panel.appTitle":           "Road Markings",
   "panel.title":              "Node #{n}",
   "panel.close.tooltip":      "Close the marking tool",
-  "panel.autoMark.tooltip":   "Auto marking. Click again for the next level: simple, guided, detailed, with islands",
   "panel.undo.tooltip":       "Undo (Ctrl+Z)",
   "panel.redo.tooltip":       "Redo (Ctrl+Y)",
   "panel.hint.selectNode":    "Click an intersection on the map to edit its markings.",
@@ -29,6 +28,26 @@ const enUS = {
   // Section headers
   "section.drawing":          "Drawing",
   "section.node":             "Intersection",
+
+  // Automatic marking
+  "auto.mark":                "Mark junction",
+  "auto.mark.tooltip":        "Automatic marking by the lanes of the junction. The level comes from the mod settings; your own lines and areas are kept.",
+  "auto.title":               "Auto",
+  "auto.remove.tooltip":      "Remove the automatic marking. Your own lines and areas are kept.",
+  "auto.level.1":             "simple",
+  "auto.level.1.tooltip":     "Simple: only lines no traffic crosses",
+  "auto.level.2":             "with guides",
+  "auto.level.2.tooltip":     "With guides: also a dashed line along turns that cross other traffic",
+  "auto.level.3":             "detailed",
+  "auto.level.3.tooltip":     "Detailed: every lane border, dashed or interrupted where traffic crosses it",
+  "auto.level.4":             "with islands",
+  "auto.level.4.tooltip":     "With islands: detailed, plus striped fills where nobody drives",
+  "auto.edited":              "Changed by hand: no longer redrawn when the lanes change.",
+  "auto.restore":             "Restore automatic",
+  "auto.restore.tooltip":     "Draws the marking again and drops your changes to it. Lines and areas you added yourself are kept.",
+  "auto.updates":             "Redraw when lanes change",
+  "auto.updates.tooltip":     "Redraw this junction after its road or lane connections change",
+  "auto.updates.off":         "Turned off for all junctions in the mod settings",
 
   // Node block
   "node.vanilla.label":       "Vanilla markings",
@@ -179,7 +198,6 @@ const ruRU: LocaleDict = {
   "panel.appTitle":           "Дорожная разметка",
   "panel.title":              "Узел #{n}",
   "panel.close.tooltip":      "Закрыть инструмент разметки",
-  "panel.autoMark.tooltip":   "Авторазметка. Повторный клик — следующий уровень: простой, с направляющими, подробный, с островками",
   "panel.undo.tooltip":       "Отменить (Ctrl+Z)",
   "panel.redo.tooltip":       "Повторить (Ctrl+Y)",
   "panel.hint.selectNode":    "Кликните по перекрёстку на карте, чтобы редактировать его разметку.",
@@ -194,6 +212,26 @@ const ruRU: LocaleDict = {
   // Section headers
   "section.drawing":          "Рисование",
   "section.node":             "Перекрёсток",
+
+  // Automatic marking
+  "auto.mark":                "Разметить перекрёсток",
+  "auto.mark.tooltip":        "Авторазметка по полосам перекрёстка. Уровень берётся из настроек мода, твои линии и области остаются.",
+  "auto.title":               "Авторазметка",
+  "auto.remove.tooltip":      "Убрать авторазметку. Твои линии и области останутся.",
+  "auto.level.1":             "простая",
+  "auto.level.1.tooltip":     "Простая: только линии, которые никто не пересекает",
+  "auto.level.2":             "с направляющими",
+  "auto.level.2.tooltip":     "С направляющими: ещё пунктир вдоль поворотов через чужой поток",
+  "auto.level.3":             "подробная",
+  "auto.level.3.tooltip":     "Подробная: границы всех полос, через чужой поток пунктир или разрыв",
+  "auto.level.4":             "с островками",
+  "auto.level.4.tooltip":     "С островками: подробная и штриховка там, где никто не едет",
+  "auto.edited":              "Изменена вручную: при смене полос не перерисовывается.",
+  "auto.restore":             "Вернуть авто",
+  "auto.restore.tooltip":     "Нарисует авторазметку заново, твои правки в ней пропадут. Линии и области, добавленные тобой, останутся.",
+  "auto.updates":             "Обновлять самой",
+  "auto.updates.tooltip":     "Перерисовывать этот перекрёсток, когда меняется дорога или соединения полос",
+  "auto.updates.off":         "Выключено для всех перекрёстков в настройках мода",
 
   // Node block
   "node.vanilla.label":       "Ванильная разметка",
@@ -342,7 +380,6 @@ const ptBR: LocaleDict = {
   "panel.appTitle":           "Marcações viárias",
   "panel.title":              "Nó #{n}",
   "panel.close.tooltip":      "Fechar a ferramenta de marcação",
-  "panel.autoMark.tooltip":   "Marcação automática. Clique de novo para o próximo nível: simples, com guias, detalhado, com ilhas",
   "panel.undo.tooltip":       "Desfazer (Ctrl+Z)",
   "panel.redo.tooltip":       "Refazer (Ctrl+Y)",
   "panel.hint.selectNode":    "Clique em um cruzamento no mapa para editar as marcações.",
@@ -357,6 +394,26 @@ const ptBR: LocaleDict = {
   // Section headers
   "section.drawing":          "Desenho",
   "section.node":             "Cruzamento",
+
+  // Automatic marking
+  "auto.mark":                "Marcar cruzamento",
+  "auto.mark.tooltip":        "Marcação automática pelas faixas do cruzamento. O nível vem das configurações do mod; suas linhas e áreas são mantidas.",
+  "auto.title":               "Automática",
+  "auto.remove.tooltip":      "Remover a marcação automática. Suas linhas e áreas são mantidas.",
+  "auto.level.1":             "simples",
+  "auto.level.1.tooltip":     "Simples: só linhas que nenhum tráfego cruza",
+  "auto.level.2":             "com guias",
+  "auto.level.2.tooltip":     "Com guias: também uma linha tracejada nas conversões que cruzam outro tráfego",
+  "auto.level.3":             "detalhada",
+  "auto.level.3.tooltip":     "Detalhada: todos os limites de faixa, tracejados ou interrompidos onde o tráfego cruza",
+  "auto.level.4":             "com ilhas",
+  "auto.level.4.tooltip":     "Com ilhas: detalhada, mais áreas listradas onde ninguém passa",
+  "auto.edited":              "Alterada à mão: não é mais redesenhada quando as faixas mudam.",
+  "auto.restore":             "Restaurar automática",
+  "auto.restore.tooltip":     "Desenha a marcação de novo e descarta suas alterações nela. Linhas e áreas que você adicionou são mantidas.",
+  "auto.updates":             "Redesenhar ao mudar faixas",
+  "auto.updates.tooltip":     "Redesenhar este cruzamento quando a via ou as conexões de faixas mudarem",
+  "auto.updates.off":         "Desativado para todos os cruzamentos nas configurações do mod",
 
   // Node block
   "node.vanilla.label":       "Marcações do jogo",
@@ -505,7 +562,6 @@ const zhHANS: LocaleDict = {
   "panel.appTitle":           "道路标线",
   "panel.title":              "路口 #{n}",
   "panel.close.tooltip":      "关闭标线工具",
-  "panel.autoMark.tooltip":   "自动标线。再次点击切换级别：简单、引导、详细、含导流岛",
   "panel.undo.tooltip":       "撤销（Ctrl+Z）",
   "panel.redo.tooltip":       "重做（Ctrl+Y）",
   "panel.hint.selectNode":    "点击地图上的路口以编辑其标线。",
@@ -520,6 +576,26 @@ const zhHANS: LocaleDict = {
   // Section headers
   "section.drawing":          "绘制",
   "section.node":             "路口",
+
+  // Automatic marking
+  "auto.mark":                "标注路口",
+  "auto.mark.tooltip":        "根据路口车道自动标线。级别取自模组设置；你自己的线和区域会保留。",
+  "auto.title":               "自动标线",
+  "auto.remove.tooltip":      "移除自动标线。你自己的线和区域会保留。",
+  "auto.level.1":             "简单",
+  "auto.level.1.tooltip":     "简单：只画没有车流穿过的线",
+  "auto.level.2":             "带引导线",
+  "auto.level.2.tooltip":     "带引导线：在穿过其他车流的转弯处再加一条虚线",
+  "auto.level.3":             "详细",
+  "auto.level.3.tooltip":     "详细：所有车道边界，有车流穿过处为虚线或断开",
+  "auto.level.4":             "带导流岛",
+  "auto.level.4.tooltip":     "带导流岛：详细标线，并在无车经过处填充斜线",
+  "auto.edited":              "已手动修改：车道变化时不再重新绘制。",
+  "auto.restore":             "恢复自动",
+  "auto.restore.tooltip":     "重新绘制自动标线，并放弃你对它的修改。你自己添加的线和区域会保留。",
+  "auto.updates":             "车道变化时更新",
+  "auto.updates.tooltip":     "当道路或车道连接变化时重新绘制此路口",
+  "auto.updates.off":         "已在模组设置中对所有路口关闭",
 
   // Node block
   "node.vanilla.label":       "原版标线",

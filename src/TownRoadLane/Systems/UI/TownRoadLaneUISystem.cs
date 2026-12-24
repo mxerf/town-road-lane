@@ -101,7 +101,8 @@ namespace TownRoadLane.Systems.UI
             CreateTrigger<int>("ToggleAreaVisible", OnToggleAreaVisible);
             CreateTrigger<int>("DeleteArea", OnDeleteArea);
             CreateTrigger("ResetNode", OnResetNode);
-            CreateTrigger("AutoMark", OnAutoMark);
+            CreateTrigger<int>("SetAutoMarking", OnSetAutoMarking);
+            CreateTrigger("ToggleAutoMarkingUpdates", OnToggleAutoMarkingUpdates);
             CreateTrigger("Undo", OnUndo);
             CreateTrigger("Redo", OnRedo);
             CreateTrigger<int>("SetHoveredLine", OnSetHoveredLine);
@@ -175,6 +176,11 @@ namespace TownRoadLane.Systems.UI
             h.Add(_tool.HoveredAreaInGame);
             h.Add(isActive && _tool.CanUndo);
             h.Add(isActive && _tool.CanRedo);
+            var auto = GetAutoMarking(node);
+            h.Add((int)auto.level);
+            h.Add(auto.edited);
+            h.Add(auto.keepUpdated);
+            h.Add(Mod.Settings.AutoMarkingSync);
 
             if (node != Entity.Null && EntityManager.HasBuffer<MarkingLine>(node))
             {
@@ -231,8 +237,13 @@ namespace TownRoadLane.Systems.UI
             return h.Value;
         }
 
+        /// <summary>The node's automatic marking; level 0 when it has none.</summary>
+        private AutoMarking GetAutoMarking(Entity node)
+            => node != Entity.Null && EntityManager.HasComponent<AutoMarking>(node) ? EntityManager.GetComponentData<AutoMarking>(node) : default;
+
         private PanelStateVM BuildPanelState(bool isActive, Entity node)
         {
+            var auto = GetAutoMarking(node);
             var vm = new PanelStateVM
             {
                 isActive = isActive,
@@ -250,6 +261,10 @@ namespace TownRoadLane.Systems.UI
                 hoveredAreaInGame = _tool.HoveredAreaInGame,
                 canUndo = isActive && _tool.CanUndo,
                 canRedo = isActive && _tool.CanRedo,
+                autoLevel = (int)auto.level,
+                autoEdited = auto.edited,
+                autoUpdates = auto.keepUpdated,
+                autoUpdatesAllowed = Mod.Settings.AutoMarkingSync,
             };
 
             if (node != Entity.Null && EntityManager.HasBuffer<MarkingLine>(node))

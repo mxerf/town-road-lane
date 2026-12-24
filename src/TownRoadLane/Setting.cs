@@ -5,6 +5,7 @@ using Game.Input;
 using Game.Modding;
 using Game.Settings;
 using Game.UI;
+using TownRoadLane.Components;
 using TownRoadLane.Systems.Prefabs;
 using TownRoadLane.Systems.Tool;
 using TownRoadLane.Systems.Topology;
@@ -145,6 +146,9 @@ namespace TownRoadLane
         // Automatic junction marking. Applies at once (see AutoMarkingSyncSystem).
 
         [SettingsUISection(kSection, kAutoGroup)]
+        public AutoMarkingLevel AutoMarkingDefaultLevel { get; set; } = AutoMarkingLevel.Islands;
+
+        [SettingsUISection(kSection, kAutoGroup)]
         public bool AutoMarkingSync { get; set; } = true;
 
         // Segment-splitting thresholds for MarkingTopologySystem. Unlike the styles above, these
@@ -250,6 +254,7 @@ namespace TownRoadLane
             ParkingMarkingsEnabled = true;
             ParkingLineStyle = ParkingLineStyleEnum.WhiteDashed_G87;
             ParkingEndStyle = ParkingEndStyleEnum.WhiteSolid;
+            AutoMarkingDefaultLevel = AutoMarkingLevel.Islands;
             AutoMarkingSync = true;
             SegmentMinLengthM = MarkingTopologySystem.kDefaultMinSegmentLengthM;
             SegmentAnchorDeadZoneM = MarkingTopologySystem.kDefaultEndpointMarginM;

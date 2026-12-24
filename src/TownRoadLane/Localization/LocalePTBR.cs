@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Colossal;
+using TownRoadLane.Components;
 
 namespace TownRoadLane.Localization
 {
@@ -45,6 +46,10 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)), "Estilo do traço final do estacionamento" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)),
                     "Traço curto perpendicular no início e no fim de um quarteirão de estacionamento. \"Nenhum\" desliga os traços. As opções \"G87\" exigem o mod [G87] Road Markings. As alterações passam a valer depois de reiniciar o jogo." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.AutoMarkingDefaultLevel)), "Nível padrão" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.AutoMarkingDefaultLevel)),
+                    "Nível usado pelo botão “Marcar cruzamento” no painel. Ali mesmo é possível mudar qualquer cruzamento para outro nível. A cidade nunca é marcada sozinha." },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)), "Redesenhar quando as faixas mudarem" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)),
@@ -93,6 +98,11 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)), "Refazer edição de marcação (atalho)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)),
                     "Com a ferramenta ativa, reaplica a alteração desfeita pela última ação de desfazer no cruzamento selecionado. Fazer uma nova alteração apaga os passos de refazer. Padrão: Ctrl+Y." },
+
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Simple), "Simples" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Guided), "Com guias" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Detailed), "Detalhada" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Islands), "Com ilhas" },
 
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "Branca contínua" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "Branca contínua (larga)" },

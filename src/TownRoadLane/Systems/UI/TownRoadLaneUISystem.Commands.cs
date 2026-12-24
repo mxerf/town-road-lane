@@ -409,9 +409,27 @@ namespace TownRoadLane.Systems.UI
             _tool.Redo();
         }
 
-        private void OnAutoMark()
+        /// <summary>Marks the selected node automatically at an <see cref="AutoMarkingLevel"/>.
+        /// 0 takes the marking off, a negative value stands for the level from the settings.</summary>
+        private void OnSetAutoMarking(int level)
         {
-            _tool.AutoMark();
+            if (!TryGetSelectedNode("SetAutoMarking", out var node)) return;
+            if (level > (int)AutoMarkingLevel.Islands) return;
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.AutoMark);
+            if (level == 0) AutoMarker.Remove(EntityManager, node);
+            else AutoMarker.Draw(EntityManager, node, level < 0 ? Mod.Settings.AutoMarkingDefaultLevel : (AutoMarkingLevel)level);
+            ClearUIHover();
+        }
+
+        private void OnToggleAutoMarkingUpdates()
+        {
+            if (!TryGetSelectedNode("ToggleAutoMarkingUpdates", out var node) || !EntityManager.HasComponent<AutoMarking>(node)) return;
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.AutoMark);
+            var marking = EntityManager.GetComponentData<AutoMarking>(node);
+            marking.keepUpdated = !marking.keepUpdated;
+            EntityManager.SetComponentData(node, marking);
+            // Catch up with what changed while it was off.
+            if (Mod.Settings.AutoMarkingSync) AutoMarker.Redraw(EntityManager, node);
         }
 
         /// <summary>Removes every line, segment, area and the vanilla override from the selected

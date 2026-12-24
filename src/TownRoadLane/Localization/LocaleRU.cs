@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Colossal;
+using TownRoadLane.Components;
 
 namespace TownRoadLane.Localization
 {
@@ -45,6 +46,10 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)), "Стиль концевой черты парковки" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)),
                     "Короткая поперечная черта в начале и конце парковочного квартала. «Нет» отключает черты. Варианты «G87» требуют мод [G87] Road Markings. Изменения вступают в силу после перезапуска игры." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.AutoMarkingDefaultLevel)), "Уровень по умолчанию" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.AutoMarkingDefaultLevel)),
+                    "С этим уровнем размечает кнопка «Разметить перекрёсток» в панели. Там же любой перекрёсток можно переключить на другой уровень. Сам по себе город не размечается." },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)), "Перерисовывать при изменении полос" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)),
@@ -93,6 +98,11 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)), "Повторить правку разметки (клавиша)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)),
                     "При активном инструменте возвращает изменение, отменённое последней отменой на выбранном перекрёстке. Новое изменение очищает шаги повтора. По умолчанию Ctrl+Y." },
+
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Simple), "Простая" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Guided), "С направляющими" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Detailed), "Подробная" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Islands), "С островками" },
 
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "Белая сплошная" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "Белая сплошная (толстая)" },

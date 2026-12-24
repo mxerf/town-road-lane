@@ -30,6 +30,12 @@ namespace TownRoadLane.Systems.UI
         // Whether the Undo / Redo triggers would do anything right now.
         public bool canUndo;
         public bool canRedo;
+        // Automatic marking of the node: AutoMarkingLevel or 0 for none, whether the user has
+        // changed it since, and whether it follows the lanes here and in the mod settings.
+        public int autoLevel;
+        public bool autoEdited;
+        public bool autoUpdates;
+        public bool autoUpdatesAllowed;
         public LineVM[] lines = Array.Empty<LineVM>();
         public AreaVM[] areas = Array.Empty<AreaVM>();
     }

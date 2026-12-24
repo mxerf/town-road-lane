@@ -84,7 +84,18 @@ export interface ToolStateVM {
   // stack does not send them, so read them as `!!state.canUndo`.
   canUndo?: boolean;
   canRedo?: boolean;
+  // Automatic marking of the node: an AUTO_LEVELS value, or 0 for none.
+  autoLevel: number;
+  // The user has changed something the marking drew, so it is no longer redrawn.
+  autoEdited: boolean;
+  // Redraw when the lanes change: the choice for this node, and the switch in the settings.
+  autoUpdates: boolean;
+  autoUpdatesAllowed: boolean;
 }
+
+// Mirrors the C# AutoMarkingLevel.
+export const AUTO_LEVELS = [1, 2, 3, 4] as const;
+export type AutoLevel = (typeof AUTO_LEVELS)[number];
 
 const EMPTY: ToolStateVM = {
   isActive: false,
@@ -102,6 +113,10 @@ const EMPTY: ToolStateVM = {
   areas: [],
   canUndo: false,
   canRedo: false,
+  autoLevel: 0,
+  autoEdited: false,
+  autoUpdates: false,
+  autoUpdatesAllowed: true,
 };
 
 const STATE_BINDING = bindValue<ToolStateVM>(BINDING_GROUP, "GetPanelState", EMPTY);
@@ -219,9 +234,23 @@ export const cmdRedo = () => {
   trigger(BINDING_GROUP, "Redo");
 };
 
-// Draws guide lines between neighbouring lanes of the selected junction, as one undo step.
+// Marks the selected junction automatically, as one undo step, replacing its earlier
+// automatic marking.
+export const cmdSetAutoLevel = (level: AutoLevel) => {
+  trigger(BINDING_GROUP, "SetAutoMarking", level);
+};
+
+// The same at the level chosen in the mod settings: C# takes a negative value for it.
 export const cmdAutoMark = () => {
-  trigger(BINDING_GROUP, "AutoMark");
+  trigger(BINDING_GROUP, "SetAutoMarking", -1);
+};
+
+export const cmdRemoveAutoMarking = () => {
+  trigger(BINDING_GROUP, "SetAutoMarking", 0);
+};
+
+export const cmdToggleAutoUpdates = () => {
+  trigger(BINDING_GROUP, "ToggleAutoMarkingUpdates");
 };
 
 // Line row hovered in the panel; MarkingOverlaySystem draws that line thicker and brighter
