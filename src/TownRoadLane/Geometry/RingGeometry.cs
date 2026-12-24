@@ -387,11 +387,25 @@ namespace TownRoadLane.Geometry
             return false;
         }
 
-        private int NearestArm(float angle)
+        /// <summary>
+        /// The road a lane end belongs to, given as (distance from the centre, angle). A lane
+        /// starts or ends on its own road's cap, so the road is the one whose cap is nearest.
+        /// The angle of the arm's mouth is not enough: it is taken at the middle of the cap,
+        /// and an outer lane of a wide road can be closer in angle to a narrow road next to it.
+        /// </summary>
+        private int NearestArm(float radius, float angle)
         {
+            float2 point = centre.xz + new float2(math.cos(angle), math.sin(angle)) * radius;
             int best = 0;
-            for (int a = 1; a < arms.Count; a++)
-                if (AngleApart(arms[a].angle, angle) < AngleApart(arms[best].angle, angle)) best = a;
+            float bestDistance = float.MaxValue;
+            for (int a = 0; a < arms.Count; a++)
+            {
+                float2 capStart = arms[a].left.xz, cap = arms[a].right.xz - capStart;
+                float capLengthSq = math.lengthsq(cap);
+                float t = capLengthSq > 1e-6f ? math.saturate(math.dot(point - capStart, cap) / capLengthSq) : 0f;
+                float distance = math.distancesq(point, capStart + cap * t);
+                if (distance < bestDistance) { bestDistance = distance; best = a; }
+            }
             return best;
         }
 
@@ -418,7 +432,7 @@ namespace TownRoadLane.Geometry
                 if (endOn)
                 {
                     if (!TryFindSection(lane.w, atEnd: true, out float sweep)) continue;
-                    int a = NearestArm(lane.y);
+                    int a = NearestArm(lane.x, lane.y);
                     RingArm arm = arms[a];
                     if (arm.entrySweep > 0f) continue;
                     arm.entryJoinAngle = lane.w;
@@ -428,7 +442,7 @@ namespace TownRoadLane.Geometry
                 else
                 {
                     if (!TryFindSection(lane.y, atEnd: false, out float sweep)) continue;
-                    int a = NearestArm(lane.w);
+                    int a = NearestArm(lane.z, lane.w);
                     RingArm arm = arms[a];
                     if (arm.exitSweep > 0f) continue;
                     arm.exitJoinAngle = lane.y;
