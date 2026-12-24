@@ -738,6 +738,19 @@ namespace TownRoadLane.Systems.Topology
                     verts.RemoveRange(removed.firstVertex, removed.vertexCount);
             }
             areas.RemoveAt(areaIndex);
+            // Pieces are the fallback shape of an area, so they have to stay with theirs.
+            if (em.HasBuffer<MarkingAreaPiece>(node))
+            {
+                var pieces = em.GetBuffer<MarkingAreaPiece>(node);
+                for (int p = pieces.Length - 1; p >= 0; p--)
+                {
+                    var piece = pieces[p];
+                    if (piece.areaIndex == areaIndex) { pieces.RemoveAt(p); continue; }
+                    if (piece.areaIndex < areaIndex) continue;
+                    piece.areaIndex--;
+                    pieces[p] = piece;
+                }
+            }
             for (int a = 0; a < areas.Length; a++)
             {
                 var other = areas[a];

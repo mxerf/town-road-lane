@@ -79,6 +79,7 @@ namespace TownRoadLane.Systems.Tool
             public bool hasAuto;
             public AutoMarking auto;
             public AutoMarkingLine[] autoLines;
+            public AutoMarkingCut[] autoCuts;
             public AutoMarkingArea[] autoAreas;
         }
 
@@ -201,7 +202,17 @@ namespace TownRoadLane.Systems.Tool
                 s_Nodes.Remove(node);
                 return;
             }
-            if (SameUserData(before, Capture(em, node))) return;
+            Snapshot now = Capture(em, node);
+            if (SameUserData(before, now))
+            {
+                // Same style picked again and the like: the marking was not changed by hand.
+                if (now.hasAuto && now.auto.edited && !before.auto.edited)
+                {
+                    now.auto.edited = false;
+                    em.SetComponentData(node, now.auto);
+                }
+                return;
+            }
 
             if (!s_Nodes.TryGetValue(node, out var history))
             {
@@ -293,6 +304,7 @@ namespace TownRoadLane.Systems.Tool
                 hasOverride = em.HasComponent<MarkingOverride>(node),
                 hasAuto = em.HasComponent<AutoMarking>(node),
                 autoLines = Copy<AutoMarkingLine>(em, node),
+                autoCuts = Copy<AutoMarkingCut>(em, node),
                 autoAreas = Copy<AutoMarkingArea>(em, node),
             };
             if (snapshot.hasAuto) snapshot.auto = em.GetComponentData<AutoMarking>(node);
@@ -326,6 +338,7 @@ namespace TownRoadLane.Systems.Tool
             Write(em, node, snapshot.pieces);
             Write(em, node, snapshot.pieceVertices);
             Write(em, node, snapshot.autoLines);
+            Write(em, node, snapshot.autoCuts);
             Write(em, node, snapshot.autoAreas);
             if (!snapshot.hasAuto) AutoMarker.Forget(em, node);
             else if (em.HasComponent<AutoMarking>(node)) em.SetComponentData(node, snapshot.auto);

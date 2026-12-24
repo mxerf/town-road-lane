@@ -507,7 +507,7 @@ namespace TownRoadLane.Systems.Tool
                 if (sameDirection || swappedSides)
                 {
                     log.Debug($"tool: toggled OFF line #{i} on node #{_selectedNode.Index}");
-                    AutoMarker.NoteLineEdit(EntityManager, _selectedNode, i);
+                    AutoMarker.NoteLineEdit(EntityManager, _selectedNode, i, isDeleted: true);
                     buf.RemoveAt(i);
                     MarkingTopologySystem.OnLineRemoved(EntityManager, _selectedNode, i);
                     EntityManager.MarkUpdated(_selectedNode);

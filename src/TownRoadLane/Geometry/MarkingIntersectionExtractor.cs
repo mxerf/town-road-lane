@@ -58,6 +58,10 @@ namespace TownRoadLane.Geometry
             hitIndex = packed & 0xFF;
         }
 
+        /// <summary>Reference of a corner whose crossing is gone. It never resolves, so the area
+        /// keeps its last shape.</summary>
+        public const int kNoCrossing = 0x7FFFFFFF;
+
         /// <summary>All intersection anchors of the node's current line set, in deterministic
         /// order (pair-major, then by tA).</summary>
         public static List<MarkingIntersectionAnchor> ExtractAll(EntityManager em, Entity node)

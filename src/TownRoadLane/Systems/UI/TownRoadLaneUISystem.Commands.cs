@@ -197,7 +197,7 @@ namespace TownRoadLane.Systems.UI
                 || !IsInRange(lines, lineIndex)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.DeleteLine);
-            AutoMarker.NoteLineEdit(EntityManager, node, lineIndex);
+            AutoMarker.NoteLineEdit(EntityManager, node, lineIndex, isDeleted: true);
             lines.RemoveAt(lineIndex);
             // Reindex rather than rebuild, so the other lines keep their segment overrides and
             // area anchors follow the shifted indices.
@@ -390,7 +390,7 @@ namespace TownRoadLane.Systems.UI
                 || !IsInRange(areas, areaIndex)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.DeleteArea);
-            AutoMarker.NoteAreaEdit(EntityManager, node, areaIndex);
+            AutoMarker.NoteAreaEdit(EntityManager, node, areaIndex, isDeleted: true);
             MarkingAreaTopologySystem.RemoveArea(EntityManager, node, areaIndex);
             EntityManager.MarkUpdated(node);
             ClearUIHover();

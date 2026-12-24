@@ -133,8 +133,8 @@ namespace TownRoadLane
             // Modification1 runs before LaneSystem (4), SecondaryLaneSystem (4B) and
             // SecondaryLaneReferencesSystem (5), which adds the emitted sublanes to the node's
             // SubLane buffer. Ordering inside Modification1 comes from [UpdateBefore]/[UpdateAfter]
-            // on the classes: migration, line topology, line emission; line topology, area
-            // topology, area emission.
+            // on the classes: migration, line topology, line emission; automatic marking before line
+            // topology; line topology, area topology, area emission.
             updateSystem.UpdateAt<MarkingPairMigrationSystem>(SystemUpdatePhase.Modification1);
             updateSystem.UpdateAt<AutoMarkingSyncSystem>(SystemUpdatePhase.Modification1);
             updateSystem.UpdateAt<MarkingTopologySystem>(SystemUpdatePhase.Modification1);

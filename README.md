@@ -43,7 +43,7 @@ Ordinary city roads with 3 m lanes get proper edge lane markings — the same wa
 
 ## Known limitations
 
-- **The mod is purely visual.** Markings never affect how vehicles actually drive. To change real lane behavior use [Traffic](https://github.com/krzychu124/Traffic) — set up lane connections and directions there first, then draw your markings to match. The two mods don't sync automatically.
+- **The mod is purely visual.** Markings never affect how vehicles actually drive. To change real lane behavior use [Traffic](https://github.com/krzychu124/Traffic) — set up lane connections and directions there first, then draw your markings to match. Automatic junction marking follows the lanes and is redrawn when they change; markings you draw yourself stay as they are.
 - **Everything snaps to anchor dots — by design.** The dots sit on real road geometry (lane boundaries, carriageway edges, kerb corners, line crossings, plus the setback row 8 m before the junction), which is why markings land exactly on the lanes in a few clicks. There is no freehand placement: for fully freehand markings place the G87 packs' decals and net-lanes by hand — this mod is the fast-and-precise layer for junctions on top of them.
 - **Nearly-tangent line contacts** (well under ~8°) are treated as a graze rather than a crossing — no anchor dot appears at such touch points (by design; prevents jittery duplicate anchors).
 - **Stretched junction connections** — highway ramps/merges and other junctions where the road/junction boundary is not perpendicular to the road — can misplace the anchor dots relative to the painted lines: the paint ends square to each lane, while the dots sit on the skewed boundary. Fix: normalize the junction with the **Node Controller** mod so the connection cross-lines run perpendicular to the road (strongly recommended). The setback dot row 8 m before the junction also stays usable.
@@ -96,6 +96,7 @@ The build compiles the C# systems, bundles the React UI via webpack, and deploys
   - `Components/` — saved marking data (lines, segments, areas, per-node overrides);
   - `Geometry/` — curve building, intersections, polygon splitting;
   - `Systems/Topology/` — how lines split at crossings and area outlines, rebuilt when lines or areas change;
+  - `Systems/Auto/` — automatic junction marking and its redraw when lanes change;
   - `Systems/Emission/` — turns marking data into game lanes and area fills, incl. the replacement lane generator;
   - `Systems/Prefabs/` — marking and surface prefabs cloned from vanilla and G87 packs;
   - `Systems/Tool/`, `Systems/UI/` — the in-game tool, its overlay and the panel bindings;

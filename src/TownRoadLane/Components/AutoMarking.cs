@@ -63,7 +63,7 @@ namespace TownRoadLane.Components
     }
 
     /// <summary>A line drawn by the automatic marking, by its two dots (see
-    /// <see cref="MarkingLine"/>). The line itself may be gone.</summary>
+    /// <see cref="MarkingLine"/>). An entry without roads is of a line the user has deleted.</summary>
     [InternalBufferCapacity(0)]
     public struct AutoMarkingLine : IBufferElementData, ISerializable
     {
@@ -71,11 +71,14 @@ namespace TownRoadLane.Components
         public int sourceGapIndex;
         public Entity targetEdge;
         public int targetGapIndex;
+        // The marking has cut the line where traffic crosses it, see AutoMarkingCut.
+        public bool isCut;
 
-        private const int kVersion = 1;
+        private const int kVersion = 2;
 
-        public AutoMarkingLine(MarkingLine line)
+        public AutoMarkingLine(MarkingLine line, bool isCut)
         {
+            this.isCut = isCut;
             sourceEdge = line.sourceEdge;
             sourceGapIndex = line.sourceGapIndex;
             targetEdge = line.targetEdge;
@@ -86,6 +89,12 @@ namespace TownRoadLane.Components
             => line.sourceEdge == sourceEdge && line.sourceGapIndex == sourceGapIndex
             && line.targetEdge == targetEdge && line.targetGapIndex == targetGapIndex;
 
+        /// <summary>The same two dots, in either direction.</summary>
+        public bool Joins(MarkingLine line)
+            => Matches(line)
+            || (line.targetEdge == sourceEdge && line.targetGapIndex == sourceGapIndex
+                && line.sourceEdge == targetEdge && line.sourceGapIndex == targetGapIndex);
+
         public void Serialize<TWriter>(TWriter writer) where TWriter : IWriter
         {
             writer.Write(kVersion);
@@ -93,15 +102,44 @@ namespace TownRoadLane.Components
             writer.Write(sourceGapIndex);
             writer.Write(targetEdge);
             writer.Write(targetGapIndex);
+            writer.Write(isCut);
+        }
+
+        public void Deserialize<TReader>(TReader reader) where TReader : IReader
+        {
+            reader.Read(out int version);
+            reader.Read(out sourceEdge);
+            reader.Read(out sourceGapIndex);
+            reader.Read(out targetEdge);
+            reader.Read(out targetGapIndex);
+            if (version >= 2) reader.Read(out isCut); else isCut = false;
+        }
+    }
+
+    /// <summary>A cut in a line drawn by the automatic marking. Kept apart from the line's
+    /// segments, which are also split by crossings with the user's lines.</summary>
+    [InternalBufferCapacity(0)]
+    public struct AutoMarkingCut : IBufferElementData, ISerializable
+    {
+        // Index in the node's AutoMarkingLine buffer.
+        public int line;
+        // Position on the line's Bezier curve, between 0 and 1.
+        public float t;
+
+        private const int kVersion = 1;
+
+        public void Serialize<TWriter>(TWriter writer) where TWriter : IWriter
+        {
+            writer.Write(kVersion);
+            writer.Write(line);
+            writer.Write(t);
         }
 
         public void Deserialize<TReader>(TReader reader) where TReader : IReader
         {
             reader.Read(out int _);
-            reader.Read(out sourceEdge);
-            reader.Read(out sourceGapIndex);
-            reader.Read(out targetEdge);
-            reader.Read(out targetGapIndex);
+            reader.Read(out line);
+            reader.Read(out t);
         }
     }
 

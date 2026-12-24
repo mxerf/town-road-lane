@@ -90,7 +90,10 @@ namespace TownRoadLane.Systems.Auto
         public static void Remove(EntityManager em, Entity node)
         {
             if (!em.HasComponent<AutoMarking>(node)) return;
-            RemoveOwn(em, node);
+            RemoveOwnAreas(em, node);
+            List<HeldCorner> held = HoldCorners(em, node);
+            RemoveOwnLines(em, node);
+            RestoreCorners(em, node, held);
             Forget(em, node);
             em.MarkUpdated(node);
         }
@@ -117,6 +120,7 @@ namespace TownRoadLane.Systems.Auto
             for (int i = 0; i < own.Length; i++)
             {
                 AutoMarkingLine line = own[i];
+                if (line.sourceEdge == Entity.Null) continue;
                 if (!dots.Exists(dot => dot.edge == line.sourceEdge && dot.gapIndex == line.sourceGapIndex)
                     || !dots.Exists(dot => dot.edge == line.targetEdge && dot.gapIndex == line.targetGapIndex)) return false;
             }
@@ -146,9 +150,12 @@ namespace TownRoadLane.Systems.Auto
         {
             if (!em.HasBuffer<MarkingLine>(node)) em.AddBuffer<MarkingLine>(node);
             if (!em.HasBuffer<MarkingSegment>(node)) em.AddBuffer<MarkingSegment>(node);
-            int removed = RemoveOwn(em, node);
+            RemoveOwnAreas(em, node);
+            List<HeldCorner> held = HoldCorners(em, node);
+            int removed = RemoveOwnLines(em, node);
 
             var lines = em.GetBuffer<MarkingLine>(node);
+            int firstLine = lines.Length;
             List<AutoLine> wanted = CollectAutoLines(dots, lanes, traffic, lines, level);
             var segments = em.GetBuffer<MarkingSegment>(node);
             foreach (AutoLine line in wanted)
@@ -160,7 +167,8 @@ namespace TownRoadLane.Systems.Auto
             }
             var islands = new List<int>();
             if (level == AutoMarkingLevel.Islands) AddIslands(em, node, dots, lanes, traffic, wanted, islands);
-            Remember(em, node, level, wanted, islands, HashLanes(dots, lanes, traffic));
+            RestoreCorners(em, node, held);
+            Remember(em, node, level, firstLine, wanted, islands, HashLanes(dots, lanes, traffic));
             em.MarkUpdated(node);
 
             int main = 0, yielding = 0;
@@ -173,7 +181,9 @@ namespace TownRoadLane.Systems.Auto
             log.Info($"auto: node #{node.Index}: level {level}, {traffic.Count} car lane(s), {lanes.Count} matched to dots ({main} main, {yielding} yielding), {removed} line(s) replaced, {wanted.Count} added, {islands.Count} island(s)");
         }
 
-        private static void Remember(EntityManager em, Entity node, AutoMarkingLevel level, List<AutoLine> lines, List<int> islands, int lanesHash)
+        /// <summary><paramref name="lines"/> are the node's lines from <paramref name="firstLine"/>
+        /// on.</summary>
+        private static void Remember(EntityManager em, Entity node, AutoMarkingLevel level, int firstLine, List<AutoLine> lines, List<int> islands, int lanesHash)
         {
             bool known = em.HasComponent<AutoMarking>(node);
             AutoMarking marking = known ? em.GetComponentData<AutoMarking>(node) : new AutoMarking { keepUpdated = true };
@@ -183,8 +193,19 @@ namespace TownRoadLane.Systems.Auto
             if (known) em.SetComponentData(node, marking);
             else em.AddComponentData(node, marking);
 
+            EmptyBuffer<AutoMarkingCut>(em, node);
             var ownLines = EmptyBuffer<AutoMarkingLine>(em, node);
-            foreach (AutoLine line in lines) ownLines.Add(new AutoMarkingLine(ToMarkingLine(line)));
+            foreach (AutoLine line in lines) ownLines.Add(new AutoMarkingLine(ToMarkingLine(line), isCut: false));
+            // A line has segments at this point only if the marking has cut it.
+            var cuts = em.GetBuffer<AutoMarkingCut>(node);
+            var segments = em.GetBuffer<MarkingSegment>(node, isReadOnly: true);
+            for (int i = 0; i < segments.Length; i++)
+            {
+                int index = segments[i].lineIndex - firstLine;
+                if (index < 0 || index >= ownLines.Length) continue;
+                ownLines.ElementAt(index).isCut = true;
+                if (segments[i].tStart > 0f) cuts.Add(new AutoMarkingCut { line = index, t = segments[i].tStart });
+            }
             var ownAreas = EmptyBuffer<AutoMarkingArea>(em, node);
             foreach (int hash in islands) ownAreas.Add(new AutoMarkingArea { cornersHash = hash });
         }
@@ -196,13 +217,14 @@ namespace TownRoadLane.Systems.Auto
             return buffer;
         }
 
-        /// <summary>Fingerprint of everything the marking depends on. The order of the lanes and
-        /// the entities behind them do not count, and positions are rounded: a rebuild that
+        /// <summary>Fingerprint of everything the marking depends on, including the numbers of the
+        /// dots: turning a road around changes nothing else. The order of the lanes and the
+        /// entities behind them do not count, and positions are rounded: a rebuild that
         /// changes nothing, or a load, must give the same value.</summary>
         private static int HashLanes(List<MarkingEndpoint> dots, List<AutoLane> lanes, List<Bezier4x3> traffic)
         {
             ulong sum = 0;
-            foreach (MarkingEndpoint dot in dots) sum += HashOf(1, 0, dot.position);
+            foreach (MarkingEndpoint dot in dots) sum += HashOf(1, dot.gapIndex, dot.position);
             foreach (AutoLane lane in lanes)
                 sum += HashOf(2, lane.priority, lane.fromLeft.position, lane.fromRight.position, lane.toLeft.position, lane.toRight.position);
             foreach (Bezier4x3 lane in traffic) sum += HashOf(3, 0, lane.a, lane.d);

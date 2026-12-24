@@ -27,7 +27,10 @@ namespace TownRoadLane.Systems.Auto
         private EntityQuery _markedNodes;
         private bool _wasOn = true;
         private readonly HashSet<Entity> _updated = new HashSet<Entity>();
-        private readonly List<Entity> _waiting = new List<Entity>();
+        // Nodes with roads that are not ready yet, and for how many frames.
+        private readonly Dictionary<Entity, int> _waiting = new Dictionary<Entity, int>();
+        // Some custom roads never become ready.
+        private const int kMaxWaitFrames = 600;
 
         public void Add(Entity node) => _updated.Add(node);
 
@@ -51,19 +54,29 @@ namespace TownRoadLane.Systems.Auto
                 foreach (Entity node in nodes) _updated.Add(node);
             }
             _wasOn = isOn;
-            if (!isOn) _updated.Clear();
+            if (!isOn)
+            {
+                _updated.Clear();
+                _waiting.Clear();
+            }
+            foreach (Entity node in _waiting.Keys) _updated.Add(node);
             if (_updated.Count == 0) return;
 
             foreach (Entity node in _updated)
             {
+                _waiting.TryGetValue(node, out int waited);
+                _waiting.Remove(node);
                 if (!EntityManager.Exists(node) || EntityManager.HasComponent<Deleted>(node) || EntityManager.HasComponent<Temp>(node)
                     || !EntityManager.HasComponent<AutoMarking>(node)) continue;
-                if (!HasReadyRoads(node)) { _waiting.Add(node); continue; }
+                if (!HasReadyRoads(node))
+                {
+                    if (waited < kMaxWaitFrames) _waiting[node] = waited + 1;
+                    else Mod.log.Warn($"auto: node #{node.Index} has a road without a shape, its marking is not redrawn");
+                    continue;
+                }
                 AutoMarker.Redraw(EntityManager, node);
             }
             _updated.Clear();
-            foreach (Entity node in _waiting) _updated.Add(node);
-            _waiting.Clear();
         }
 
         // Right after a load the shape of the roads is not there yet; the marking would be drawn
