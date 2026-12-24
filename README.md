@@ -16,11 +16,12 @@ A road-marking mod for **Cities: Skylines II**: a manual marking editor for inte
 ### Marking editor
 Click any intersection and draw your own markings:
 
-- **Lines** between anchor dots — solid, dashed (short / normal / long), double solid, a vanilla yellow set (solid / dashed / double / solid + dashed), G87 white or yellow styles, and a curb line, with adjustable curvature and per-segment visibility.
+- **Lines** between anchor dots — solid, dashed (short / dense / normal / long), double solid, a vanilla yellow set (solid / dashed / double / solid + dashed), G87 white or yellow styles, and a curb line, with adjustable curvature and per-segment visibility.
 - **Anchor dots everywhere you need them** — on every lane boundary, on the carriageway edge (including past parking lanes), and in a second "setback" row 8 m before the junction, so you can draw the solid no-lane-change stretch in front of the stop line.
 - **Area fills** over any polygon you outline — junction box (yellow box), white/yellow hatching, green bike lane, red bus lane, concrete, grass, sand, pavement, tiles, asphalt patch.
 - **Roundabouts** — anchor dots on the ring's lane boundaries; lines follow the ring, entries and exits bend like the game's own lanes, area edges follow the ring.
 - **Adjustable pattern fills** — junction box, hatching and chevrons built as real bars, with per-area thickness, spacing, angle, rotation and paint opacity.
+- **Automatic junction marking** — one button draws the lines from the junction's lanes, including connections set up in Traffic. Five levels, up to dashed guide lines and striped islands, the last one a test that keeps complicated junctions calm; redrawn when the lanes change. Everything it draws can be edited like your own lines. Roundabouts are not supported yet.
 - **Undo and redo** — `Ctrl+Z` / `Ctrl+Y`, up to 50 steps per junction.
 - **Hide vanilla markings** per intersection to start from a clean slate.
 - **Pin favourite styles** — star any entry in a style dropdown to keep it at the top of every list.
@@ -43,7 +44,7 @@ Ordinary city roads with 3 m lanes get proper edge lane markings — the same wa
 
 ## Known limitations
 
-- **The mod is purely visual.** Markings never affect how vehicles actually drive. To change real lane behavior use [Traffic](https://github.com/krzychu124/Traffic) — set up lane connections and directions there first, then draw your markings to match. The two mods don't sync automatically.
+- **The mod is purely visual.** Markings never affect how vehicles actually drive. To change real lane behavior use [Traffic](https://github.com/krzychu124/Traffic) — set up lane connections and directions there first, then draw your markings to match. Automatic junction marking follows the lanes and is redrawn when they change; markings you draw yourself stay as they are.
 - **Everything snaps to anchor dots — by design.** The dots sit on real road geometry (lane boundaries, carriageway edges, kerb corners, line crossings, plus the setback row 8 m before the junction), which is why markings land exactly on the lanes in a few clicks. There is no freehand placement: for fully freehand markings place the G87 packs' decals and net-lanes by hand — this mod is the fast-and-precise layer for junctions on top of them.
 - **Nearly-tangent line contacts** (well under ~8°) are treated as a graze rather than a crossing — no anchor dot appears at such touch points (by design; prevents jittery duplicate anchors).
 - **Stretched junction connections** — highway ramps/merges and other junctions where the road/junction boundary is not perpendicular to the road — can misplace the anchor dots relative to the painted lines: the paint ends square to each lane, while the dots sit on the skewed boundary. Fix: normalize the junction with the **Node Controller** mod so the connection cross-lines run perpendicular to the road (strongly recommended). The setback dot row 8 m before the junction also stays usable.
@@ -96,11 +97,13 @@ The build compiles the C# systems, bundles the React UI via webpack, and deploys
   - `Components/` — saved marking data (lines, segments, areas, per-node overrides);
   - `Geometry/` — curve building, intersections, polygon splitting;
   - `Systems/Topology/` — how lines split at crossings and area outlines, rebuilt when lines or areas change;
+  - `Systems/Auto/` — automatic junction marking and its redraw when lanes change;
   - `Systems/Emission/` — turns marking data into game lanes and area fills, incl. the replacement lane generator;
   - `Systems/Prefabs/` — marking and surface prefabs cloned from vanilla and G87 packs;
   - `Systems/Tool/`, `Systems/UI/` — the in-game tool, its overlay and the panel bindings;
-  - `Diagnostics/` — developer-only dumps, Debug builds only.
+  - `Diagnostics/` — developer-only dumps: Debug builds, or `-p:ExportNodes=true` for the junction export.
 - `src/TownRoadLaneUI/` — React (cohtml) UI: tool panel, toolbar button, localization.
+- `tools/marking-bench/` — draws the automatic marking without the game, to work on its rules.
 
 ## Credits
 

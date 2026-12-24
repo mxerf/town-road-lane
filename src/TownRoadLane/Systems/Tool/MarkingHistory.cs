@@ -4,6 +4,7 @@ using System.Diagnostics;
 using Game.Common;
 using Unity.Entities;
 using TownRoadLane.Components;
+using TownRoadLane.Systems.Auto;
 using TownRoadLane.Systems.Topology;
 using TownRoadLane.Utilities;
 
@@ -32,6 +33,7 @@ namespace TownRoadLane.Systems.Tool
         ToggleAreaVisible,
         DeleteArea,
         ResetNode,
+        AutoMark,
     }
 
     /// <summary>
@@ -47,6 +49,7 @@ namespace TownRoadLane.Systems.Tool
     ///   - <see cref="MarkingAreaPiece"/> and <see cref="MarkingAreaPieceVertex"/>: rebuilt from
     ///     the areas, but they carry per-piece visibility and are the fallback outline of an area
     ///     whose anchors no longer resolve.
+    ///   - <see cref="AutoMarking"/> and its lists: which of these the automatic marking drew.
     /// The two topology hashes are not copied; a restore resets them so both rebuilds run.
     ///
     /// Kept in memory only and never saved. Everything is dropped on a game load, and a node's
@@ -73,6 +76,11 @@ namespace TownRoadLane.Systems.Tool
             public MarkingAreaPieceVertex[] pieceVertices;
             public bool hasOverride;
             public MarkingOverride overrideValue;
+            public bool hasAuto;
+            public AutoMarking auto;
+            public AutoMarkingLine[] autoLines;
+            public AutoMarkingCut[] autoCuts;
+            public AutoMarkingArea[] autoAreas;
         }
 
         private sealed class NodeHistory
@@ -194,7 +202,17 @@ namespace TownRoadLane.Systems.Tool
                 s_Nodes.Remove(node);
                 return;
             }
-            if (SameUserData(before, Capture(em, node))) return;
+            Snapshot now = Capture(em, node);
+            if (SameUserData(before, now))
+            {
+                // Same style picked again and the like: the marking was not changed by hand.
+                if (now.hasAuto && now.auto.edited && !before.auto.edited)
+                {
+                    now.auto.edited = false;
+                    em.SetComponentData(node, now.auto);
+                }
+                return;
+            }
 
             if (!s_Nodes.TryGetValue(node, out var history))
             {
@@ -284,7 +302,12 @@ namespace TownRoadLane.Systems.Tool
                 pieces = Copy<MarkingAreaPiece>(em, node),
                 pieceVertices = Copy<MarkingAreaPieceVertex>(em, node),
                 hasOverride = em.HasComponent<MarkingOverride>(node),
+                hasAuto = em.HasComponent<AutoMarking>(node),
+                autoLines = Copy<AutoMarkingLine>(em, node),
+                autoCuts = Copy<AutoMarkingCut>(em, node),
+                autoAreas = Copy<AutoMarkingArea>(em, node),
             };
+            if (snapshot.hasAuto) snapshot.auto = em.GetComponentData<AutoMarking>(node);
             if (snapshot.hasOverride) snapshot.overrideValue = em.GetComponentData<MarkingOverride>(node);
             return snapshot;
         }
@@ -314,6 +337,12 @@ namespace TownRoadLane.Systems.Tool
             Write(em, node, snapshot.areaVertices);
             Write(em, node, snapshot.pieces);
             Write(em, node, snapshot.pieceVertices);
+            Write(em, node, snapshot.autoLines);
+            Write(em, node, snapshot.autoCuts);
+            Write(em, node, snapshot.autoAreas);
+            if (!snapshot.hasAuto) AutoMarker.Forget(em, node);
+            else if (em.HasComponent<AutoMarking>(node)) em.SetComponentData(node, snapshot.auto);
+            else em.AddComponentData(node, snapshot.auto);
 
             bool hasOverride = em.HasComponent<MarkingOverride>(node);
             if (snapshot.hasOverride)
@@ -375,6 +404,8 @@ namespace TownRoadLane.Systems.Tool
         {
             if (a.hasOverride != b.hasOverride) return false;
             if (a.hasOverride && a.overrideValue.hide != b.overrideValue.hide) return false;
+            if (a.hasAuto != b.hasAuto) return false;
+            if (a.hasAuto && (a.auto.level != b.auto.level || a.auto.look != b.auto.look || a.auto.keepUpdated != b.auto.keepUpdated)) return false;
             if (!SameItems(a.lines, b.lines) || !SameItems(a.segments, b.segments) || !SameItems(a.areas, b.areas)) return false;
 
             if (a.areaVertices.Length != b.areaVertices.Length) return false;

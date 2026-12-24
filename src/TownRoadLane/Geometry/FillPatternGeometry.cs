@@ -140,9 +140,9 @@ namespace TownRoadLane.Geometry
                 for (int k = First(period); k < end && bars.Count < kMaxBars; k++)
                 {
                     float lo = k * period;
-                    var bar = ClipAbove(_outline, _origin, _normal, lo);
-                    bar = ClipAbove(bar, _origin, -_normal, -(lo + _thickness));
-                    AddIfVisible(bar, bars);
+                    foreach (List<float3> above in SplitAbove(_outline, _origin, _normal, lo))
+                        foreach (List<float3> bar in SplitAbove(above, _origin, -_normal, -(lo + _thickness)))
+                            AddIfVisible(bar, bars);
                 }
             }
         }
@@ -217,6 +217,74 @@ namespace TownRoadLane.Geometry
                 prevD = curD;
             }
             return result;
+        }
+
+        /// <summary>Like <see cref="ClipAbove"/>, but a concave ring that falls apart comes back as
+        /// separate parts. A stripe with a zero-width bridge in it cannot be triangulated.
+        /// </summary>
+        private static List<List<float3>> SplitAbove(List<float3> ring, float2 origin, float2 direction, float offset)
+        {
+            var parts = new List<List<float3>>();
+            var chains = new List<List<float3>>();
+            int n = ring.Count;
+            int first = -1;
+            for (int i = 0; i < n && first < 0; i++)
+                if (Depth(i) >= 0f && Depth(i + n - 1) < 0f) first = i;
+            if (first < 0)
+            {
+                // Nothing to cut: all of it is on one side.
+                if (n >= 3 && Depth(0) >= 0f) parts.Add(ring);
+                return parts;
+            }
+
+            // Each chain runs along the outline from where it comes above the line to where it
+            // goes below again.
+            for (int i = first; i < first + n; i++)
+            {
+                if (Depth(i) < 0f) continue;
+                if (Depth(i + n - 1) < 0f) chains.Add(new List<float3> { CutAt(i + n - 1, i) });
+                chains[chains.Count - 1].Add(ring[i % n]);
+                if (Depth(i + 1) < 0f) chains[chains.Count - 1].Add(CutAt(i, i + 1));
+            }
+
+            // Sorted along the line, the ends of the chains bound the pieces of the line inside
+            // the ring two by two, and those pieces close the parts.
+            var ends = new List<(float along, int chain, bool isStart)>();
+            var side = new float2(-direction.y, direction.x);
+            for (int c = 0; c < chains.Count; c++)
+            {
+                ends.Add((math.dot(chains[c][0].xz - origin, side), c, true));
+                ends.Add((math.dot(chains[c][chains[c].Count - 1].xz - origin, side), c, false));
+            }
+            ends.Sort((a, b) => a.along.CompareTo(b.along));
+            var next = new int[chains.Count];
+            for (int e = 0; e < ends.Count; e += 2)
+            {
+                if (ends[e].isStart == ends[e + 1].isStart)
+                {
+                    // Two ends in one place came out in the wrong order.
+                    parts.Add(ClipAbove(ring, origin, direction, offset));
+                    return parts;
+                }
+                var (from, to) = ends[e].isStart ? (ends[e + 1], ends[e]) : (ends[e], ends[e + 1]);
+                next[from.chain] = to.chain;
+            }
+            var used = new bool[chains.Count];
+            for (int c = 0; c < chains.Count; c++)
+            {
+                if (used[c]) continue;
+                var part = new List<float3>();
+                for (int k = c; !used[k]; k = next[k])
+                {
+                    used[k] = true;
+                    part.AddRange(chains[k]);
+                }
+                parts.Add(part);
+            }
+            return parts;
+
+            float Depth(int i) => math.dot(ring[i % n].xz - origin, direction) - offset;
+            float3 CutAt(int a, int b) => math.lerp(ring[a % n], ring[b % n], Depth(a) / (Depth(a) - Depth(b)));
         }
 
         private static void AddIfVisible(List<float3> bar, List<List<float3>> bars)

@@ -10,6 +10,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using TownRoadLane.Components;
 using TownRoadLane.Geometry;
+using TownRoadLane.Systems.Auto;
 using TownRoadLane.Systems.Emission;
 using TownRoadLane.Utilities;
 using static TownRoadLane.Geometry.PolygonUtils;
@@ -19,8 +20,8 @@ namespace TownRoadLane.Systems.Topology
     /// <summary>
     /// Splits each node's <see cref="MarkingLine"/>s into <see cref="MarkingSegment"/>s at
     /// their mutual crossings. When a node's lines change, it builds every line's Bezier,
-    /// intersects all pairs, filters out false crossings, and rewrites the segment buffer. A new
-    /// segment takes visibility and style from the old segment that contained its midpoint, so
+    /// intersects all pairs (except two lines the automatic marking has cut itself), filters
+    /// out false crossings, and rewrites the segment buffer. A new segment takes visibility and style from the old segment that contained its midpoint, so
     /// adding a line does not undo the user's per-segment edits. The node is then tagged
     /// Updated for <see cref="MarkingSegmentEmissionSystem"/>.
     ///
@@ -44,7 +45,8 @@ namespace TownRoadLane.Systems.Topology
 
         // Defaults of the four split-filter thresholds, which are user settings. They are read on
         // every node rebuild, so a change reaches a junction when its lines are next edited, and
-        // every junction after a load (MarkingTopologyState is not saved).
+        // every junction after a load (MarkingTopologyState is not saved). The cuts of the automatic
+        // marking do not depend on them.
 
         // Crossings within this distance of any line endpoint are ignored. Two lines leaving the
         // same dot overlap for the first metres and report a string of false hits there. 2 m is
@@ -185,13 +187,19 @@ namespace TownRoadLane.Systems.Topology
                 }
             }
 
-            // Split parameters per line, starting with the ends 0 and 1.
+            // Split parameters per line, starting with the ends 0 and 1. A line the automatic
+            // marking has cut where traffic crosses it keeps exactly those cuts, and only
+            // crossings with other lines are added to them.
             var boundaries = new List<List<float>>(lineCount);
+            var isPrecut = new bool[lineCount];
+            var addedCuts = new List<float>[lineCount];
             for (int i = 0; i < lineCount; i++)
             {
                 var b = new List<float>(4);
                 b.Add(0f); b.Add(1f);
+                isPrecut[i] = AutoMarker.TryGetCuts(EntityManager, node, linesSnapshot[i], b);
                 boundaries.Add(b);
+                addedCuts[i] = isPrecut[i] ? new List<float>() : b;
             }
             // Settings is null only during early startup, before any node can have lines.
             var st = Mod.Settings;
@@ -206,7 +214,7 @@ namespace TownRoadLane.Systems.Topology
                 if (!bezierValid[i]) continue;
                 for (int j = i + 1; j < lineCount; j++)
                 {
-                    if (!bezierValid[j]) continue;
+                    if (!bezierValid[j] || (isPrecut[i] && isPrecut[j])) continue;
                     var hits = BezierIntersection.Intersect(beziers[i], beziers[j]);
 
                     // Drop hits near an endpoint and shallow grazes, then keep only the first hit
@@ -233,8 +241,8 @@ namespace TownRoadLane.Systems.Topology
                             continue;
                         lastPoint = hit.point;
                         haveLast = true;
-                        if (hit.tA > 0.01f && hit.tA < 0.99f) boundaries[i].Add(hit.tA);
-                        if (hit.tB > 0.01f && hit.tB < 0.99f) boundaries[j].Add(hit.tB);
+                        if (hit.tA > 0.01f && hit.tA < 0.99f) addedCuts[i].Add(hit.tA);
+                        if (hit.tB > 0.01f && hit.tB < 0.99f) addedCuts[j].Add(hit.tB);
                     }
                 }
             }
@@ -249,7 +257,8 @@ namespace TownRoadLane.Systems.Topology
             for (int i = 0; i < lineCount; i++)
             {
                 if (!bezierValid[i]) continue;
-                EnforceMinSegmentLength(boundaries[i], beziers[i], minSegmentLengthM);
+                if (isPrecut[i]) AddWhereRoom(boundaries[i], addedCuts[i], beziers[i], minSegmentLengthM);
+                else EnforceMinSegmentLength(boundaries[i], beziers[i], minSegmentLengthM);
             }
 
             var newSegments = new List<MarkingSegment>(lineCount * 2);
@@ -341,9 +350,9 @@ namespace TownRoadLane.Systems.Topology
         /// MarkingLine buffer. Drops that line's segments and shifts the lineIndex of the rest,
         /// so the other lines keep their per-segment edits. Also reindexes area vertices anchored
         /// on line crossings (they store line indices) and resets both topology hashes so the
-        /// next tick rebuilds. Vertices on the removed line are left as they are: they stop
+        /// next tick rebuilds. Vertices on the removed line lose their crossing: they stop
         /// resolving and the area keeps its cached pieces, which is better than snapping to the
-        /// wrong crossing.</summary>
+        /// crossing of whichever line takes the freed index.</summary>
         public static void OnLineRemoved(EntityManager em, Entity node, int lineIndex)
         {
             if (em.HasBuffer<MarkingSegment>(node))
@@ -367,12 +376,13 @@ namespace TownRoadLane.Systems.Topology
                 for (int v = 0; v < averts.Length; v++)
                 {
                     var av = averts[v];
-                    if (av.kind != AreaAnchorKind.LineIntersection) continue;
+                    if (av.kind != AreaAnchorKind.LineIntersection || av.refIndex == MarkingIntersectionExtractor.kNoCrossing) continue;
                     MarkingIntersectionExtractor.Unpack(av.refIndex, out int a, out int b, out int k);
-                    if (a == lineIndex || b == lineIndex) continue;
                     if (a > lineIndex) a--;
+                    else if (a == lineIndex) a = -1;
                     if (b > lineIndex) b--;
-                    av.refIndex = MarkingIntersectionExtractor.Pack(a, b, k);
+                    else if (b == lineIndex) b = -1;
+                    av.refIndex = a < 0 || b < 0 ? MarkingIntersectionExtractor.kNoCrossing : MarkingIntersectionExtractor.Pack(a, b, k);
                     averts[v] = av;
                 }
                 if (em.HasComponent<MarkingAreaTopologyState>(node))
@@ -421,6 +431,20 @@ namespace TownRoadLane.Systems.Topology
                 float3 pEnd = MathUtils.Position(curve, boundaries[lastIdx]);
                 if (DistSqXZ(pPrev, pEnd) < minSq) boundaries.RemoveAt(lastIdx - 1);
             }
+        }
+
+        /// <summary>Adds the cuts that leave segments of at least <paramref name="minLengthM"/> on
+        /// both sides. The boundaries already there are not touched.</summary>
+        private static void AddWhereRoom(List<float> boundaries, List<float> cuts, Bezier4x3 curve, float minLengthM)
+        {
+            cuts.Sort();
+            foreach (float t in cuts)
+            {
+                float3 point = MathUtils.Position(curve, t);
+                if (boundaries.Exists(b => DistSqXZ(MathUtils.Position(curve, b), point) < minLengthM * minLengthM)) continue;
+                boundaries.Add(t);
+            }
+            boundaries.Sort();
         }
 
         /// <summary>Endpoints and curvature of every line, in order: reordering lines changes the

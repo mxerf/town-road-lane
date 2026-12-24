@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Colossal;
+using TownRoadLane.Components;
 
 namespace TownRoadLane.Localization
 {
@@ -17,6 +18,7 @@ namespace TownRoadLane.Localization
 
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kEdgeGroup), "Краевая линия у бордюра" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kParkingGroup), "Разметка параллельной парковки" },
+                { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kAutoGroup), "Авторазметка перекрёстков" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kSegmentGroup), "Редактор разметки — разрезание на сегменты" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kSegmentDevGroup), "Разрезание сегментов — тонкая настройка" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kKeybindGroup), "Горячие клавиши" },
@@ -44,6 +46,14 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)), "Стиль концевой черты парковки" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)),
                     "Короткая поперечная черта в начале и конце парковочного квартала. «Нет» отключает черты. Варианты «G87» требуют мод [G87] Road Markings. Изменения вступают в силу после перезапуска игры." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.AutoMarkingDefaultLevel)), "Уровень по умолчанию" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.AutoMarkingDefaultLevel)),
+                    "С этим уровнем размечает кнопка «Разметить перекрёсток» в панели. Там же любой перекрёсток можно переключить на другой уровень. Сам по себе город не размечается." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)), "Перерисовывать при изменении полос" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)),
+                    "Перекрёстки, размеченные кнопкой авторазметки, перерисовываются, когда меняются их полосы: после перестройки дороги или правки соединений и приоритетов в моде Traffic. Без Traffic тоже работает. Перекрёстки, где авторазметка исправлена вручную, не трогаются. После повторного включения обновится всё, что изменилось за это время." },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.SegmentMinLengthM)), "Минимальная длина сегмента (м)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.SegmentMinLengthM)),
@@ -89,6 +99,12 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)),
                     "При активном инструменте возвращает изменение, отменённое последней отменой на выбранном перекрёстке. Новое изменение очищает шаги повтора. По умолчанию Ctrl+Y." },
 
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Simple), "Простая" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Guided), "С направляющими" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Detailed), "Подробная" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Islands), "С островками" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Auto), "Авто (тест)" },
+
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "Белая сплошная" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "Белая сплошная (толстая)" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteDashed), "Белый пунктир" },
@@ -108,6 +124,8 @@ namespace TownRoadLane.Localization
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingLineStyleEnum.YellowDashed_G87), "Жёлтый пунктир (G87)" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingLineStyleEnum.BlueSolid_G87), "Синяя сплошная (G87)" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingLineStyleEnum.BlueDashed_G87), "Синий пунктир (G87)" },
+                { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingLineStyleEnum.WhiteDashedShort), "Белый пунктир, короткий" },
+                { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingLineStyleEnum.YellowDashedShort), "Жёлтый пунктир, короткий" },
 
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingEndStyleEnum.None), "Нет" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingEndStyleEnum.WhiteSolid), "Белая сплошная" },

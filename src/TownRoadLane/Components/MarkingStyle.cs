@@ -38,10 +38,24 @@ namespace TownRoadLane.Components
         YellowDashed = 11,
         YellowDoubleSolid = 12,
         YellowSolidDashed = 13,
+        // Drawn as short pieces of the solid line (see ShortDashes); it has no mesh of its own.
+        DashedShort = 14,
+        YellowDashedShort = 15,
     }
 
     public static class MarkingStyleExtensions
     {
+        public static bool IsShortDashed(this MarkingStyle style)
+            => style == MarkingStyle.DashedShort || style == MarkingStyle.YellowDashedShort;
+
+        /// <summary>The style whose mesh draws this one: short dashes are pieces of a solid line.</summary>
+        public static MarkingStyle MeshStyle(this MarkingStyle style) => style switch
+        {
+            MarkingStyle.DashedShort => MarkingStyle.Solid,
+            MarkingStyle.YellowDashedShort => MarkingStyle.YellowSolid,
+            _ => style,
+        };
+
         /// <summary>
         /// Number of overlapping copies drawn for a style. G87 decals are semi-transparent; in
         /// parking markings vanilla draws them once from each neighbouring lane, so a single

@@ -5,12 +5,13 @@ using Game.Modding;
 using Game.Net;
 using Game.SceneFlow;
 using TownRoadLane.Localization;
+using TownRoadLane.Systems.Auto;
 using TownRoadLane.Systems.Emission;
 using TownRoadLane.Systems.Prefabs;
 using TownRoadLane.Systems.Tool;
 using TownRoadLane.Systems.Topology;
 using TownRoadLane.Systems.UI;
-#if DEBUG
+#if DEBUG || EXPORT_NODES
 using TownRoadLane.Diagnostics;
 #endif
 
@@ -77,6 +78,9 @@ namespace TownRoadLane
             // after loading.
             VanillaSurfaceLateClone.Register(updateSystem.World);
 
+#if EXPORT_NODES
+            updateSystem.UpdateAt<NodeExportSystem>(SystemUpdatePhase.ModificationEnd);
+#endif
 #if DEBUG
             // Developer prefab surveys. Debug builds only, and even there off unless the hidden
             // DiagnosticDumps setting is on: they write tens of thousands of lines per boot.
@@ -132,9 +136,10 @@ namespace TownRoadLane
             // Modification1 runs before LaneSystem (4), SecondaryLaneSystem (4B) and
             // SecondaryLaneReferencesSystem (5), which adds the emitted sublanes to the node's
             // SubLane buffer. Ordering inside Modification1 comes from [UpdateBefore]/[UpdateAfter]
-            // on the classes: migration, line topology, line emission; line topology, area
-            // topology, area emission.
+            // on the classes: migration, line topology, line emission; automatic marking before line
+            // topology; line topology, area topology, area emission.
             updateSystem.UpdateAt<MarkingPairMigrationSystem>(SystemUpdatePhase.Modification1);
+            updateSystem.UpdateAt<AutoMarkingSyncSystem>(SystemUpdatePhase.Modification1);
             updateSystem.UpdateAt<MarkingTopologySystem>(SystemUpdatePhase.Modification1);
             updateSystem.UpdateAt<MarkingSegmentEmissionSystem>(SystemUpdatePhase.Modification1);
             updateSystem.UpdateAt<MarkingAreaTopologySystem>(SystemUpdatePhase.Modification1);
@@ -143,6 +148,8 @@ namespace TownRoadLane
             // shrink-and-budget ear clipping, which can leave fills invisible, with a full
             // triangulation of the real outline.
             updateSystem.UpdateAt<MarkingAreaTriangulationSystem>(SystemUpdatePhase.Modification2B);
+
+            updateSystem.UpdateAt<AutoMarkingWatchSystem>(SystemUpdatePhase.ModificationEnd);
 
             updateSystem.UpdateAt<TownRoadLaneUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<WhatsNewSystem>(SystemUpdatePhase.UIUpdate);

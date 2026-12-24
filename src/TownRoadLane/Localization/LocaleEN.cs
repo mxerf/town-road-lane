@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Colossal;
+using TownRoadLane.Components;
 
 namespace TownRoadLane.Localization
 {
@@ -17,6 +18,7 @@ namespace TownRoadLane.Localization
 
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kEdgeGroup), "Curb-side edge line" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kParkingGroup), "Parallel parking markings" },
+                { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kAutoGroup), "Automatic junction marking" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kSegmentGroup), "Marking editor — segment splitting" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kSegmentDevGroup), "Segment splitting — fine tuning" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kKeybindGroup), "Keybinds" },
@@ -44,6 +46,14 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)), "Parking end-tick style" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)),
                     "The short perpendicular tick at the start and end of a parking block. \"None\" disables the ticks. \"G87\" options require the [G87] Road Markings mod. Changes take effect after the game is restarted." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.AutoMarkingDefaultLevel)), "Default level" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.AutoMarkingDefaultLevel)),
+                    "Level used by the “Mark junction” button in the panel. Any junction can be switched to another level there. The city is never marked by itself." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)), "Redraw when lanes change" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)),
+                    "Junctions marked with the automatic marking button are redrawn when their lanes change: after a road is rebuilt, or after lane connections and priorities are edited in the Traffic mod. Works without Traffic too. Junctions where you changed the automatic marking by hand are left alone. When turned back on, junctions changed in the meantime catch up." },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.SegmentMinLengthM)), "Minimum segment length (m)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.SegmentMinLengthM)),
@@ -89,6 +99,12 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)),
                     "While the marking tool is active, reapplies the change taken back by the last undo on the selected junction. Making a new change clears the redo steps. Default Ctrl+Y." },
 
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Simple), "Simple" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Guided), "With guides" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Detailed), "Detailed" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Islands), "With islands" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Auto), "Auto (test)" },
+
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "White solid" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "White solid (thick)" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteDashed), "White dashed" },
@@ -108,6 +124,8 @@ namespace TownRoadLane.Localization
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingLineStyleEnum.YellowDashed_G87), "Yellow dashed (G87)" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingLineStyleEnum.BlueSolid_G87), "Blue solid (G87)" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingLineStyleEnum.BlueDashed_G87), "Blue dashed (G87)" },
+                { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingLineStyleEnum.WhiteDashedShort), "White dashed, short" },
+                { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingLineStyleEnum.YellowDashedShort), "Yellow dashed, short" },
 
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingEndStyleEnum.None), "None" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingEndStyleEnum.WhiteSolid), "White solid" },

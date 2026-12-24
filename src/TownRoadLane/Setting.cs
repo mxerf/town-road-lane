@@ -5,6 +5,8 @@ using Game.Input;
 using Game.Modding;
 using Game.Settings;
 using Game.UI;
+using TownRoadLane.Components;
+using TownRoadLane.Systems.Prefabs;
 using TownRoadLane.Systems.Tool;
 using TownRoadLane.Systems.Topology;
 
@@ -18,8 +20,8 @@ namespace TownRoadLane
     /// keybind group).
     /// </summary>
     [FileLocation(nameof(TownRoadLane))]
-    [SettingsUIGroupOrder(kEdgeGroup, kParkingGroup, kSegmentGroup, kSegmentDevGroup, kKeybindGroup)]
-    [SettingsUIShowGroupName(kEdgeGroup, kParkingGroup, kSegmentGroup, kSegmentDevGroup, kKeybindGroup)]
+    [SettingsUIGroupOrder(kEdgeGroup, kParkingGroup, kAutoGroup, kSegmentGroup, kSegmentDevGroup, kKeybindGroup)]
+    [SettingsUIShowGroupName(kEdgeGroup, kParkingGroup, kAutoGroup, kSegmentGroup, kSegmentDevGroup, kKeybindGroup)]
     [SettingsUIKeyboardAction(ToggleMarkingTool, Usages.kDefaultUsage, Usages.kEditorUsage, Usages.kToolUsage)]
     [SettingsUIKeyboardAction(CycleMarkingStyle, Usages.kToolUsage)]
     [SettingsUIKeyboardAction(EnterAreaMode, Usages.kToolUsage)]
@@ -36,6 +38,7 @@ namespace TownRoadLane
         public const string kSection = "Main";
         public const string kEdgeGroup = "EdgeLine";
         public const string kParkingGroup = "ParkingMarkings";
+        public const string kAutoGroup = "AutoMarking";
         public const string kSegmentGroup = "SegmentSplit";
         public const string kSegmentDevGroup = "SegmentSplitDev";
         public const string kKeybindGroup = "Keybinds";
@@ -140,6 +143,14 @@ namespace TownRoadLane
         [SettingsUIDisableByCondition(typeof(TownRoadLaneSetting), nameof(IsParkingDisabled))]
         public ParkingEndStyleEnum ParkingEndStyle { get; set; } = ParkingEndStyleEnum.WhiteSolid;
 
+        // Automatic junction marking. Applies at once (see AutoMarkingSyncSystem).
+
+        [SettingsUISection(kSection, kAutoGroup)]
+        public AutoMarkingLevel AutoMarkingDefaultLevel { get; set; } = AutoMarkingLevel.Islands;
+
+        [SettingsUISection(kSection, kAutoGroup)]
+        public bool AutoMarkingSync { get; set; } = true;
+
         // Segment-splitting thresholds for MarkingTopologySystem. Unlike the styles above, these
         // need no restart: a junction re-segments the next time its lines change, and every
         // junction re-segments on save load because the topology hash isn't saved.
@@ -243,6 +254,8 @@ namespace TownRoadLane
             ParkingMarkingsEnabled = true;
             ParkingLineStyle = ParkingLineStyleEnum.WhiteDashed_G87;
             ParkingEndStyle = ParkingEndStyleEnum.WhiteSolid;
+            AutoMarkingDefaultLevel = AutoMarkingLevel.Islands;
+            AutoMarkingSync = true;
             SegmentMinLengthM = MarkingTopologySystem.kDefaultMinSegmentLengthM;
             SegmentAnchorDeadZoneM = MarkingTopologySystem.kDefaultEndpointMarginM;
             SegmentMinCrossingAngleDeg = MarkingTopologySystem.kDefaultMinCrossingAngleDeg;
@@ -277,6 +290,8 @@ namespace TownRoadLane
         {
             ParkingLineStyleEnum.WhiteDashedDense => "White Dashed Line Mesh - Dense",
             ParkingLineStyleEnum.WhiteDashed => "White Dashed Line Mesh",
+            ParkingLineStyleEnum.WhiteDashedShort => ShortDashMeshes.kWhite,
+            ParkingLineStyleEnum.YellowDashedShort => ShortDashMeshes.kYellow,
             ParkingLineStyleEnum.WhiteSolid => "White Solid Line Mesh",
             ParkingLineStyleEnum.YellowDashed => "Yellow Dashed Line Mesh - Long",
             ParkingLineStyleEnum.YellowSolid => "Yellow Solid Line Mesh",
@@ -325,6 +340,8 @@ namespace TownRoadLane
             YellowDashed_G87,
             BlueSolid_G87,
             BlueDashed_G87,
+            WhiteDashedShort,
+            YellowDashedShort,
         }
 
         public enum ParkingEndStyleEnum

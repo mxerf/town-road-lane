@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Colossal;
+using TownRoadLane.Components;
 
 namespace TownRoadLane.Localization
 {
@@ -18,6 +19,7 @@ namespace TownRoadLane.Localization
 
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kEdgeGroup), "路缘侧边线" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kParkingGroup), "路边停车标线" },
+                { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kAutoGroup), "路口自动标线" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kSegmentGroup), "标线编辑器——线段拆分" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kSegmentDevGroup), "线段拆分——微调" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kKeybindGroup), "快捷键" },
@@ -39,6 +41,14 @@ namespace TownRoadLane.Localization
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)), "停车区端线样式" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)), "停车区起点和终点的垂直短线。“无”表示不画端线。“G87”选项需要 [G87] Road Markings mod。重启游戏后生效。" },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.AutoMarkingDefaultLevel)), "默认级别" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.AutoMarkingDefaultLevel)),
+                    "面板中“标注路口”按钮使用的级别。任何路口都可以在面板中切换到其他级别。城市不会被自动标注。" },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)), "车道变化时重新绘制" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)),
+                    "用自动标线按钮标注的路口，在车道发生变化时会重新绘制：例如重建道路，或在 Traffic 模组中修改车道连接和优先级之后。没有 Traffic 也能使用。手动修改过自动标线的路口不会被改动。重新开启后，期间变化过的路口会一并更新。" },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.SegmentMinLengthM)), "最小线段长度（米）" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.SegmentMinLengthM)), "画出的线相交时会被拆分成线段（每段可单独隐藏或改样式）。短于此值的线段会并入相邻线段。数值越低，密集标线拆得越细；越高，擦边线产生的碎段越少。默认 1.0 米。路口下次编辑标线时生效，重新载入存档后全部生效。" },
@@ -73,6 +83,12 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)), "重做标线编辑（快捷键）" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.RedoMarkingBinding)), "标线工具启用时，重新应用所选路口上最近一次撤销的更改。做出新的更改会清空可重做的步骤。默认 Ctrl+Y。" },
 
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Simple), "简单" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Guided), "带引导线" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Detailed), "详细" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Islands), "带导流岛" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Auto), "自动（测试）" },
+
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "白色实线" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "白色实线（粗）" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteDashed), "白色虚线" },
@@ -92,6 +108,8 @@ namespace TownRoadLane.Localization
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingLineStyleEnum.YellowDashed_G87), "黄色虚线（G87）" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingLineStyleEnum.BlueSolid_G87), "蓝色实线（G87）" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingLineStyleEnum.BlueDashed_G87), "蓝色虚线（G87）" },
+                { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingLineStyleEnum.WhiteDashedShort), "白色短虚线" },
+                { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingLineStyleEnum.YellowDashedShort), "黄色短虚线" },
 
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingEndStyleEnum.None), "无" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.ParkingEndStyleEnum.WhiteSolid), "白色实线" },

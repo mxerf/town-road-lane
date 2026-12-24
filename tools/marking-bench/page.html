@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Marking bench</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d9ddd2,#1d211c);--ink:light-dark(#1b1e19,#eceee6);--soft:light-dark(#555c4e,#a9b0a0);--land:light-dark(#aebb98,#38432f);--road:light-dark(#4a4c4e,#4a4c4e);--card:light-dark(#eef0e8,#262b24);--on:light-dark(#1b1e19,#f4f5ef);--onink:light-dark(#fff,#1b1e19);--bad:light-dark(#b3261e,#ff8a78)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Overpass","Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+header,main{padding-inline:max(16px,3vw)}
+header{padding-block:18px 6px}
+h1{margin:0;font-size:32px;line-height:1.05;font-weight:800}
+h2{margin:28px 0 10px;font-size:20px}
+#sum{margin:6px 0 0;color:var(--soft)}
+nav{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px max(16px,3vw);background:var(--bg)}
+fieldset{display:flex;border:0;margin:0;padding:0}
+nav button,dialog button{min-height:44px;padding:0 14px;border:1.5px solid var(--on);background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+fieldset button+button{border-left:0}
+button[aria-pressed=true]{background:var(--on);color:var(--onink)}
+:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+label{display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;accent-color:#3d6b2f}
+input[type=search]{font:inherit;min-height:44px;padding:0 10px;border:1.5px solid var(--on);background:var(--card);color:var(--ink);width:min(220px,100%)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:16px}
+article{background:var(--card);display:flex;flex-direction:column}
+article>button{all:unset;display:block;cursor:zoom-in}
+article>button:focus-visible{outline:3px solid #e0a100}
+svg{display:block;width:100%;aspect-ratio:4/3;background:var(--land)}
+article>div{padding:10px 12px 12px}
+h3{margin:0;font-size:16px;line-height:1.25}
+p{margin:4px 0 0}
+.note{font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+.bad{color:var(--bad);font-size:14px}
+.pair{display:grid;gap:2px}
+.pair figure{margin:0;position:relative}
+figcaption{position:absolute;left:8px;top:6px;font-size:13px;font-weight:700;color:#fff;background:#0009;padding:1px 7px}
+dialog{border:0;padding:0;width:min(1200px,96vw);max-height:94vh;background:var(--card);color:var(--ink)}
+dialog .pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+dialog::backdrop{background:#000a}
+dialog .top{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 14px}
+dialog svg{aspect-ratio:auto;height:min(72vh,90vw)}
+@media(max-width:600px){dialog .pair{grid-template-columns:minmax(0,1fr)}dialog .pair svg{height:42vh}nav{position:static}}
+</style></head><body>
+<header><h1>Marking bench</h1><p id="sum"></p></header>
+<nav>
+<fieldset id="lv" aria-label="Marking level"></fieldset>
+<label><input type="checkbox" id="lanes">Lanes</label>
+<label><input type="checkbox" id="changed">Changed only</label>
+<label><input type="checkbox" id="bad">Problems only</label>
+<input type="search" id="find" placeholder="Find a junction" aria-label="Find a junction">
+</nav>
+<main id="out"></main>
+<dialog id="big"><div class="top"><h3 id="bt"></h3><button id="close">Close</button></div><div id="bb"></div></dialog>
+<script>{
+const DATA=/*DATA*/[];
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const NAMES=['','Simple','Guided','Detailed','Islands','Auto'];
+let level=DATA.some(s=>s.levels[4])?4:5;
+const pts=(a,close)=>{let d='';for(let i=0;i<a.length;i+=2)d+=(i?'L':'M')+a[i]+' '+-a[i+1];return d+(close?'Z':'')};
+const box=s=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<s.dots.length;i+=2){x0=Math.min(x0,s.dots[i]);x1=Math.max(x1,s.dots[i]);y0=Math.min(y0,-s.dots[i+1]);y1=Math.max(y1,-s.dots[i+1])}const m=450;return[x0-m,y0-m,x1-x0+2*m,y1-y0+2*m].join(' ')};
+// Dash and gap in cm, as the game's line meshes repeat them.
+const DASH={1:'200 400',5:'100 200',8:'400 800',11:'400 800'};
+const yellow=s=>[10,11,12,13,15].includes(s);
+function draw(s,m,lanes){
+ let h=`<svg viewBox="${box(s)}" role="img" aria-label="${esc(s.name)}">`;
+ h+=`<path d="${s.surface.map(r=>pts(r,1)).join('')}" fill="var(--road)" stroke="var(--road)" stroke-width="60" stroke-linejoin="round"/>`;
+ h+=s.lanes.map(l=>`<path d="${pts(l.path)}" fill="none" stroke="${s.surface.length?(l.spare?'#5f5346':'#55585b'):'#4a4c4e'}" stroke-width="${l.half*200}"/>`).join('');
+ if(m.error)return h+'</svg>';
+ h+=`<path d="${m.bars.map(r=>pts(r,1)).join('')}" fill="#f2f2ee"/>`;
+ for(const k of m.strokes){const c=yellow(k.style)?'#f0b400':'#fbfbf8',d=pts(k.path);
+  if(k.style==4||k.style==12)h+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="48"/><path d="${d}" fill="none" stroke="#4a4c4e" stroke-width="16"/>`;
+  else h+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="18"${DASH[k.style]?` stroke-dasharray="${DASH[k.style]}"`:''}/>`}
+ if(lanes)h+=s.lanes.map(l=>{const p=l.path,n=p.length,a=Math.atan2(-(p[n-1]-p[n-3]),p[n-2]-p[n-4])*180/Math.PI;return`<path d="${pts(p)}" fill="none" stroke="${l.spare?'#ff9d4d':l.priority<0?'#c9a2ff':'#6fd0ff'}" stroke-width="14"${l.spare?' stroke-dasharray="50 40"':''}/><path d="M0 0L-70 -30L-70 30Z" fill="${l.spare?'#ff9d4d':'#6fd0ff'}" transform="translate(${p[n-2]} ${-p[n-1]}) rotate(${a})"/>`}).join('');
+ h+=m.findings.filter(f=>f.at).map(f=>`<circle cx="${f.at[0]}" cy="${-f.at[1]}" r="110" fill="none" stroke="#ff4b38" stroke-width="22"/>`).join('');
+ return h+'</svg>'}
+const pair=(s,old,m)=>old?`<div class="pair"><figure>${draw(s,old,$('lanes').checked)}<figcaption>Before</figcaption></figure><figure>${draw(s,m,$('lanes').checked)}<figcaption>After</figcaption></figure></div>`:draw(s,m,$('lanes').checked);
+const about=m=>m.error?`<p class="bad">Failed: ${esc(m.error.split('\n')[0])}</p>`:m.findings.map(f=>`<p class="bad">${esc(f.what)}: ${esc(f.size)}</p>`).join('');
+function show(){
+ $('lv').innerHTML=[1,2,3,4,5].filter(l=>DATA.some(s=>s.levels[l])).map(l=>`<button data-l="${l}" aria-pressed="${l==level}">${NAMES[l]}</button>`).join('');
+ const q=$('find').value.toLowerCase(),groups=new Map;let shown=0,ch=0,bad=0;
+ DATA.forEach((s,i)=>{const m=s.levels[level],old=s.before?.[level],p=m.error||m.findings.length;
+  if(old)ch++;if(p)bad++;
+  if($('changed').checked&&!old||$('bad').checked&&!p||q&&!(s.name+' '+s.group).toLowerCase().includes(q))return;
+  shown++;if(!groups.has(s.group))groups.set(s.group,[]);
+  groups.get(s.group).push(`<article><button data-i="${i}" aria-label="Enlarge ${esc(s.name)}">${pair(s,old,m)}</button><div><h3>${esc(s.name)}</h3><p class="note">${esc(s.note)}</p>${about(m)}</div></article>`)});
+ $('sum').textContent=`${DATA.length} junctions at level ${NAMES[level]}: ${ch} changed by the new rules, ${bad} with something for the checks to say. ${shown} shown.`;
+ $('out').innerHTML=[...groups].map(([g,a])=>`<h2>${esc(g)}</h2><section class="grid">${a.join('')}</section>`).join('')||'<h2>Nothing matches these filters</h2>'}
+$('lv').onclick=e=>{if(e.target.dataset.l){level=+e.target.dataset.l;show()}};
+for(const i of['lanes','changed','bad'])$(i).onchange=show;
+$('find').oninput=show;
+$('out').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const s=DATA[b.dataset.i],m=s.levels[level];$('bt').textContent=s.name+', '+NAMES[level];$('bb').innerHTML=pair(s,s.before?.[level],m);$('big').showModal()};
+$('close').onclick=()=>$('big').close();
+$('big').onclick=e=>{if(e.target==$('big'))$('big').close()};
+show();
+}</script></body></html>

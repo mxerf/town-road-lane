@@ -1,0 +1,70 @@
+# One node per line: name | road | road | ... [| left-hand] [| only links]
+#
+#   road   angle: lanes towards the node + lanes away from it, then any of
+#          median <m>, parking <m>, width <lane width, m>, reach <m to the road's end>,
+#          main, yield, stop
+#   links  "only A1>B2 A1>B1": connections set up in Traffic. A is the first road, lanes count
+#          from the middle of the road. They replace all connections of the road they start from.
+#
+# Angles are degrees counter-clockwise, 0 is to the right.
+
+[Widening and narrowing]
+1+1 to 1+2, new lane ahead | 180: 1+1 | 0: 1+2
+1+1 to 1+2, all joined | 180: 1+1 | 0: 1+2 | only A1>B1 A1>B2
+1+1 to 2+1, lane ends | 180: 1+1 | 0: 2+1
+1+1 to 2+2 | 180: 1+1 | 0: 2+2
+1+1 to 2+2, all joined | 180: 1+1 | 0: 2+2 | only A1>B1 A1>B2 B1>A1 B2>A1
+2+2 to 3+3 | 180: 2+2 | 0: 3+3
+2+2 to 2+3 | 180: 2+2 | 0: 2+3
+2+2 to 3+2 median | 180: 2+2 median 2 | 0: 3+2 median 2
+1+1 to 2+2 median | 180: 1+1 | 0: 2+2 median 3
+one-way 1 to 2 | 180: 1+0 | 0: 0+2
+one-way 2 to 3 | 180: 2+0 | 0: 0+3
+one-way 3 to 1 | 180: 3+0 | 0: 0+1
+1+1 to 1+2 on a bend | 180: 1+1 | 25: 1+2
+2+2 to 2+2, same lanes | 180: 2+2 | 0: 2+2 parking 2
+1+1 to 1+2 left-hand | 180: 1+1 | 0: 1+2 | left-hand
+
+[Crossroads]
+1x1 | 0: 1+1 | 90: 1+1 | 180: 1+1 | 270: 1+1
+1x1 main road | 0: 1+1 main | 90: 1+1 yield | 180: 1+1 main | 270: 1+1 yield
+2x2 | 0: 2+2 | 90: 2+2 | 180: 2+2 | 270: 2+2
+2x2 main road | 0: 2+2 main | 90: 2+2 yield | 180: 2+2 main | 270: 2+2 yield
+2x2 across 1x1 | 0: 2+2 main | 90: 1+1 yield | 180: 2+2 main | 270: 1+1 yield
+3x3 median | 0: 3+3 median 2 | 90: 3+3 median 2 | 180: 3+3 median 2 | 270: 3+3 median 2
+3x3 double left | 0: 3+3 median 2 | 90: 3+3 median 2 | 180: 3+3 median 2 | 270: 3+3 median 2 | only A1>D1 A2>D2 A3>C3 A3>B3 B1>A1 B2>A2 B3>D3 B3>C3 C1>B1 C2>B2 C3>A3 C3>D3 D1>C1 D2>C2 D3>B3 D3>A3
+turn lane before the crossing | 0: 3+2 | 90: 1+1 | 180: 3+2 | 270: 1+1
+3 lanes in, 2 across | 0: 3+3 median 2 | 90: 1+1 | 180: 2+2 median 2 | 270: 1+1
+skewed 2x2 | 0: 2+2 | 65: 2+2 | 180: 2+2 | 245: 2+2
+one-way across 2x2 | 0: 2+2 | 90: 2+0 | 180: 2+2 | 270: 0+2
+two one-ways | 0: 3+0 | 90: 2+0 | 180: 0+3 | 270: 0+2
+2x2 left-hand | 0: 2+2 | 90: 2+2 | 180: 2+2 | 270: 2+2 | left-hand
+
+[T-junctions and splits]
+tee 1x1 | 0: 1+1 | 180: 1+1 | 270: 1+1
+tee 1x1 main road | 0: 1+1 main | 180: 1+1 main | 270: 1+1 yield
+tee 2x2 main road | 0: 2+2 main | 180: 2+2 main | 270: 1+1 yield
+tee 3x3 median | 0: 3+3 median 2 | 180: 3+3 median 2 | 270: 2+2
+tee 3 to 2 | 0: 3+3 median 2 | 180: 2+2 median 2 | 270: 2+2
+skewed tee | 0: 2+2 | 180: 2+2 | 230: 1+1
+fork 2 to 1 and 1 | 180: 2+0 | 20: 0+1 | 340: 0+1
+fork of a street | 180: 2+2 | 25: 1+1 | 335: 1+1
+one-way joins a street | 0: 2+2 main | 180: 2+2 main | 215: 1+0 yield
+tee 1x1 left-hand | 0: 1+1 | 180: 1+1 | 270: 1+1 | left-hand
+
+[Bends and five roads]
+bend 90, 1x1 | 0: 1+1 | 90: 1+1
+bend 90, 2x2 median | 0: 2+2 median 2 | 90: 2+2 median 2
+bend 60, 1+1 to 2+2 | 0: 1+1 | 120: 2+2
+five roads | 0: 2+2 | 72: 1+1 | 144: 2+2 | 216: 1+1 | 288: 2+2
+
+[Once drawn wrong]
+sharp bend, lane starts | 180: 1+1 | 90: 1+2
+hairpin, lane starts | 180: 1+1 | 130: 1+2
+bend 2x2 | 180: 2+2 | 60: 2+2
+lane changes sides | 180: 1+2 | 0: 1+2
+equal Y | 90: 1+1 | 210: 1+1 | 330: 1+1
+main road turns | 180: 1+1 main | 0: 1+1 yield | 270: 1+1 main
+one-way joins from the side | 180: 2+0 | 0: 0+2 | 270: 1+0
+two one-ways merge | 0: 0+3 | 170: 2+0 | 200: 1+0
+unused lanes | 0: 2+2 main | 90: 2+2 | 180: 2+2 main | 270: 2+2 | only A1>D1 A1>C1 A2>C2 A2>B2 B2>C2 C1>A1 C2>A2 C2>D2 D2>A2

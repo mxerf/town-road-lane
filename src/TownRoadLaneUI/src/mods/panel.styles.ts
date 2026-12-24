@@ -104,7 +104,7 @@ export const CloseBtn = styled.button<{ $disabled?: boolean }>`
   }
 `;
 
-// Lines / Areas tabs: a segmented control on a dark track. Each tab is wrapped in a Tooltip
+// Levels of the automatic marking: a segmented control on a dark track. Each tab is wrapped in a Tooltip
 // span, so the track stretches the spans and the button fills its span.
 export const TabTrack = styled.div`
   display: flex;

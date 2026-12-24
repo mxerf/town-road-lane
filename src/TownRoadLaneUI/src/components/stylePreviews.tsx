@@ -16,8 +16,8 @@ const BIKE_GREEN = "#4aa054";
 const BUS_RED = "#b04a38";
 
 // MarkingStyle values: 0 Solid, 1 Dashed, 2 G87 Solid, 3 G87 Dashed, 4 Double Solid,
-// 5 Dashed short, 6 G87 Yellow, 7 G87 Yellow Dashed, 8 Dashed long, 9 Curb, 10-13 vanilla
-// yellow (solid, dashed, double, solid+dashed). G87 variants draw the same preview as the
+// 5 Dashed dense, 6 G87 Yellow, 7 G87 Yellow Dashed, 8 Dashed long, 9 Curb, 10-13 vanilla
+// yellow (solid, dashed, double, solid+dashed), 14 Dashed short, 15 Yellow dashed short. G87 variants draw the same preview as the
 // vanilla ones; callers add a "G87" text mark next to it.
 export const isG87LineStyle = (style: number): boolean =>
   style === 2 || style === 3 || style === 6 || style === 7;
@@ -35,13 +35,14 @@ export const LineStylePreview = ({
   height?: number;
 }) => {
   const dashed = style === 1 || style === 3 || style === 7;
-  const dashedShort = style === 5;
+  const dashedDense = style === 5;
+  const dashedShort = style === 14 || style === 15;
   const dashedLong = style === 8 || style === 11;
   const double = style === 4 || style === 12;
   const border = style === 9;
   const solidDashed = style === 13;
   const paint =
-    style === 6 || style === 7 || (style >= 10 && style <= 13) ? PAINT_YELLOW : PAINT;
+    style === 6 || style === 7 || (style >= 10 && style <= 13) || style === 15 ? PAINT_YELLOW : PAINT;
   return (
     <svg width={width} height={height} viewBox="0 0 36 10" fill="none">
       {solidDashed ? (
@@ -68,6 +69,13 @@ export const LineStylePreview = ({
           <rect x="1" y="4" width="13" height="2" fill={paint} />
           <rect x="18" y="4" width="13" height="2" fill={paint} />
           <rect x="35" y="4" width="1" height="2" fill={paint} />
+        </>
+      ) : dashedDense ? (
+        <>
+          <rect x="1" y="4" width="7" height="2" fill={paint} />
+          <rect x="10" y="4" width="7" height="2" fill={paint} />
+          <rect x="19" y="4" width="7" height="2" fill={paint} />
+          <rect x="28" y="4" width="7" height="2" fill={paint} />
         </>
       ) : dashedShort ? (
         <>

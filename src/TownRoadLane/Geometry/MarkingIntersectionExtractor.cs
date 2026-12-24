@@ -58,26 +58,34 @@ namespace TownRoadLane.Geometry
             hitIndex = packed & 0xFF;
         }
 
+        /// <summary>Reference of a corner whose crossing is gone. It never resolves, so the area
+        /// keeps its last shape.</summary>
+        public const int kNoCrossing = 0x7FFFFFFF;
+
         /// <summary>All intersection anchors of the node's current line set, in deterministic
         /// order (pair-major, then by tA).</summary>
         public static List<MarkingIntersectionAnchor> ExtractAll(EntityManager em, Entity node)
         {
-            var result = new List<MarkingIntersectionAnchor>();
-            if (node == Entity.Null || !em.HasBuffer<MarkingLine>(node)) return result;
-            var lines = em.GetBuffer<MarkingLine>(node, isReadOnly: true);
-            if (lines.Length < 2) return result;
-            var endpoints = MarkingEndpointExtractor.Extract(em, node);
+            var lines = new List<MarkingLine>();
+            if (node == Entity.Null || !em.HasBuffer<MarkingLine>(node)) return new List<MarkingIntersectionAnchor>();
+            foreach (MarkingLine line in em.GetBuffer<MarkingLine>(node, isReadOnly: true)) lines.Add(line);
+            if (lines.Count < 2) return new List<MarkingIntersectionAnchor>();
+            return ExtractAll(MarkingEndpointExtractor.Extract(em, node), lines);
+        }
 
+        public static List<MarkingIntersectionAnchor> ExtractAll(IReadOnlyList<MarkingEndpoint> endpoints, IReadOnlyList<MarkingLine> lines)
+        {
+            var result = new List<MarkingIntersectionAnchor>();
             // Build every line's Bezier once, then intersect pairwise (a node has ~20 lines at most).
-            var beziers = new Bezier4x3[lines.Length];
-            var valid = new bool[lines.Length];
-            for (int i = 0; i < lines.Length; i++)
+            var beziers = new Bezier4x3[lines.Count];
+            var valid = new bool[lines.Count];
+            for (int i = 0; i < lines.Count; i++)
                 valid[i] = MarkingCurveBuilder.TryBuild(endpoints, lines[i], out beziers[i]);
 
-            for (int i = 0; i < lines.Length; i++)
+            for (int i = 0; i < lines.Count; i++)
             {
                 if (!valid[i]) continue;
-                for (int j = i + 1; j < lines.Length; j++)
+                for (int j = i + 1; j < lines.Count; j++)
                 {
                     if (!valid[j]) continue;
                     CollectPair(i, j, beziers[i], beziers[j], result);

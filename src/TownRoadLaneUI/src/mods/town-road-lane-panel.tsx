@@ -27,6 +27,13 @@ import {
   cmdDeleteArea,
   cmdResetNode,
   cmdUndo,
+  cmdAutoMark,
+  cmdSetAutoLevel,
+  cmdRemoveAutoMarking,
+  cmdToggleAutoUpdates,
+  AUTO_LEVELS,
+  AutoLevel,
+  ToolStateVM,
   cmdRedo,
   TOOL_STATE,
   LineVM,
@@ -40,7 +47,7 @@ import {
 } from "../hooks/usePinnedStyles";
 import { registerSegmentAnchor, setAnchorExpanded, segKey, areaKey } from "../hooks/positionRegistry";
 import { useConfirm, useKeyedConfirm, Confirm } from "../hooks/useConfirm";
-import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark } from "../components/icons";
+import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark, AutoMark, Check } from "../components/icons";
 import { LineStylePreview, AreaStylePreview, isG87LineStyle } from "../components/stylePreviews";
 import { Dropdown, DropdownOption } from "../components/Dropdown";
 import { TooltipProvider, Tooltip } from "../components/Tooltip";
@@ -56,6 +63,8 @@ import {
   CloseBtn,
   StatusRow,
   StatusDot,
+  TabTrack,
+  TabBtn,
   ToggleRow,
   IconToggleBtn,
   FoldoutHeader,
@@ -131,7 +140,8 @@ const PanelErrorFallback = ({ error, onRetry }: { error: Error; onRetry: () => v
 };
 
 // MarkingStyle values from C#, in dropdown order.
-const STYLE_VALUES = [0, 1, 5, 8, 4, 10, 11, 13, 12, 2, 3, 6, 7, 9] as const;
+// Keys 1..5 pick the first five, so new styles go after them.
+const STYLE_VALUES = [0, 1, 5, 8, 4, 14, 10, 11, 15, 13, 12, 2, 3, 6, 7, 9] as const;
 type StyleValue = typeof STYLE_VALUES[number];
 
 // STYLE_VALUES groups related looks for the dropdown (vanilla white, vanilla yellow, G87,
@@ -152,6 +162,8 @@ const STYLE_KEYS: Record<number, StringKey> = {
   11: "style.yellowDashed",
   12: "style.yellowDoubleSolid",
   13: "style.yellowSolidDashed",
+  14: "style.dashedShort",
+  15: "style.yellowDashedShort",
 };
 
 const styleLabel = (t: ReturnType<typeof useT>, style: number): string =>
@@ -451,6 +463,97 @@ const PanelHeader = ({ canUndo, canRedo }: { canUndo: boolean; canRedo: boolean 
   );
 };
 
+const AUTO_LEVEL_KEYS: Record<AutoLevel, { name: StringKey; tooltip: StringKey }> = {
+  1: { name: "auto.level.1", tooltip: "auto.level.1.tooltip" },
+  2: { name: "auto.level.2", tooltip: "auto.level.2.tooltip" },
+  3: { name: "auto.level.3", tooltip: "auto.level.3.tooltip" },
+  4: { name: "auto.level.4", tooltip: "auto.level.4.tooltip" },
+  5: { name: "auto.level.5", tooltip: "auto.level.5.tooltip" },
+};
+
+// Automatic marking of the selected junction: one button until it has any, then the level,
+// whether it follows the lanes, and a way back after manual changes.
+const AutoMarkingBlock = ({ state }: { state: ToolStateVM }) => {
+  const t = useT();
+  const current = AUTO_LEVELS.find((level) => level === state.autoLevel);
+
+  const removeButton = (
+    <Tooltip content={t("auto.remove.tooltip")}>
+      <CloseBtn onClick={cmdRemoveAutoMarking}>
+        <Trash size={12} />
+      </CloseBtn>
+    </Tooltip>
+  );
+
+  if (!state.autoSupported) {
+    // A marked junction can be turned into a roundabout later.
+    return (
+      <>
+        {current !== undefined && (
+          <ToggleRow>
+            <FieldLabel>{t("auto.title")}</FieldLabel>
+            {removeButton}
+          </ToggleRow>
+        )}
+        <PanelHint>{t("auto.unsupported")}</PanelHint>
+      </>
+    );
+  }
+
+  if (current === undefined) {
+    return (
+      <Tooltip content={t("auto.mark.tooltip")}>
+        <Btn $full onClick={cmdAutoMark}>
+          <AutoMark size={12} />
+          <span>{t("auto.mark")}</span>
+        </Btn>
+      </Tooltip>
+    );
+  }
+
+  const updates = state.autoUpdates && state.autoUpdatesAllowed;
+  return (
+    <>
+      <ToggleRow>
+        <FieldLabel>{`${t("auto.title")}: ${t(AUTO_LEVEL_KEYS[current].name)}`}</FieldLabel>
+        {removeButton}
+      </ToggleRow>
+      <TabTrack>
+        {AUTO_LEVELS.map((level) => (
+          <Tooltip key={level} content={t(AUTO_LEVEL_KEYS[level].tooltip)}>
+            <TabBtn $active={level === current} onClick={() => cmdSetAutoLevel(level)}>
+              <span>{level}</span>
+            </TabBtn>
+          </Tooltip>
+        ))}
+      </TabTrack>
+      {state.autoEdited ? (
+        <>
+          <PanelHint>{t("auto.edited")}</PanelHint>
+          <Tooltip content={t("auto.restore.tooltip")}>
+            <Btn $full onClick={() => cmdSetAutoLevel(current)}>
+              <Cycle size={12} />
+              <span>{t("auto.restore")}</span>
+            </Btn>
+          </Tooltip>
+        </>
+      ) : (
+        <ToggleRow>
+          <FieldLabel>{t("auto.updates")}</FieldLabel>
+          <Tooltip content={t(state.autoUpdatesAllowed ? "auto.updates.tooltip" : "auto.updates.off")}>
+            <IconToggleBtn
+              $active={updates}
+              onClick={() => { if (state.autoUpdatesAllowed) cmdToggleAutoUpdates(); }}
+            >
+              {updates ? <Check size={12} /> : <Cross size={10} />}
+            </IconToggleBtn>
+          </Tooltip>
+        </ToggleRow>
+      )}
+    </>
+  );
+};
+
 // The next step for the user in the current tool state.
 const toolStatus = (t: ReturnType<typeof useT>, state: { toolState: number; areaVertexCount: number }): string => {
   if (state.toolState === TOOL_STATE.AreaSelecting) {
@@ -668,6 +771,8 @@ const TownRoadLanePanelInner = () => {
             <StatusDot />
             <span>{toolStatus(t, state)}</span>
           </StatusRow>
+
+          <AutoMarkingBlock state={state} />
 
           {tab === "areas" ? (
             <>

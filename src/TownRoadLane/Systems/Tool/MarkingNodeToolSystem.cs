@@ -12,6 +12,7 @@ using Unity.Mathematics;
 using TownRoadLane.Components;
 using TownRoadLane.Geometry;
 using TownRoadLane.Systems.Emission;
+using TownRoadLane.Systems.Auto;
 using TownRoadLane.Systems.Topology;
 using TownRoadLane.Utilities;
 
@@ -134,7 +135,7 @@ namespace TownRoadLane.Systems.Tool
             }
             if (!MarkingHistory.Undo(EntityManager, _selectedNode)) return false;
             log.Debug($"tool: undo on node #{_selectedNode.Index}");
-            OnHistoryApplied();
+            OnLinesReplaced();
             return true;
         }
 
@@ -144,21 +145,23 @@ namespace TownRoadLane.Systems.Tool
             if (_selectedNode == Entity.Null) return false;
             if (!MarkingHistory.Redo(EntityManager, _selectedNode)) return false;
             log.Debug($"tool: redo on node #{_selectedNode.Index}");
-            OnHistoryApplied();
+            OnLinesReplaced();
             return true;
         }
 
-        private void OnHistoryApplied()
+        /// <summary>Call after the lines of the selected node were replaced from outside the
+        /// tool.</summary>
+        public void OnLinesReplaced()
         {
             _historyTick++;
-            // Crossing anchors name lines by index, and a restored line list can number them
+            // Crossing anchors name lines by index, and the new line list can number them
             // differently. A contour standing on one would silently move to another crossing,
             // so it is dropped; contours on road dots and corners are unaffected and stay.
             if (_state != MarkingToolState.AreaSelecting) return;
             for (int i = 0; i < _areaPolygon.Count; i++)
             {
                 if (_areaPolygon[i].kind != AreaAnchorKind.LineIntersection) continue;
-                log.Debug($"area: contour dropped after undo/redo (had {_areaPolygon.Count} vertices, one on a line crossing)");
+                log.Debug($"area: contour dropped, lines were replaced (had {_areaPolygon.Count} vertices, one on a line crossing)");
                 _areaPolygon.Clear();
                 _areaHover = AreaCandidate.None;
                 break;
@@ -506,6 +509,7 @@ namespace TownRoadLane.Systems.Tool
                 if (sameDirection || swappedSides)
                 {
                     log.Debug($"tool: toggled OFF line #{i} on node #{_selectedNode.Index}");
+                    AutoMarker.NoteLineEdit(EntityManager, _selectedNode, i, isDeleted: true);
                     buf.RemoveAt(i);
                     MarkingTopologySystem.OnLineRemoved(EntityManager, _selectedNode, i);
                     EntityManager.MarkUpdated(_selectedNode);

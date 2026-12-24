@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Unity.Collections;
 using Unity.Mathematics;
 
 namespace TownRoadLane.Geometry
@@ -25,15 +24,6 @@ namespace TownRoadLane.Geometry
             double sum = 0;
             for (int i = 0; i < ring.Count; i++)
                 sum += ShoelaceTerm(ring[i], ring[(i + 1) % ring.Count]);
-            return (float)(sum * 0.5);
-        }
-
-        /// <inheritdoc cref="SignedAreaXZ(List{float3})"/>
-        public static float SignedAreaXZ(NativeArray<float3> ring)
-        {
-            double sum = 0;
-            for (int i = 0; i < ring.Length; i++)
-                sum += ShoelaceTerm(ring[i], ring[(i + 1) % ring.Length]);
             return (float)(sum * 0.5);
         }
 

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- Runs the rules of the automatic marking without the game. Only the sources that do not
+	     touch the game world are compiled in; see README.md. -->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net9.0</TargetFramework>
+		<LangVersion>latest</LangVersion>
+		<RootNamespace>MarkingBench</RootNamespace>
+		<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+		<!-- The mod sources to test: the working tree, or an older revision for comparison. -->
+		<ModSource Condition="'$(ModSource)' == ''">$(MSBuildThisFileDirectory)../../src/TownRoadLane</ModSource>
+		<ManagedPath Condition="'$(ManagedPath)' == ''">$(MSBuildThisFileDirectory)../../_managed/Managed</ManagedPath>
+		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+		<NoWarn>$(NoWarn);CS1574;CS1584;CS1658;MSB3277;CS8981</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Compile Include="*.cs" />
+		<Compile Include="$(ModSource)/Systems/Auto/AutoMarkingRules*.cs" />
+		<Compile Include="$(ModSource)/Geometry/*.cs" />
+		<Compile Include="$(ModSource)/Components/*.cs" />
+		<Compile Include="$(ModSource)/Utilities/Fnv1a.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Reference Include="Game;Colossal.Core;Colossal.Mathematics;Colossal.Logging;Colossal.Collections;Unity.Burst;Unity.Collections;Unity.Entities;Unity.Mathematics;UnityEngine.CoreModule">
+			<HintPath>$(ManagedPath)/%(Identity).dll</HintPath>
+		</Reference>
+	</ItemGroup>
+
+</Project>
