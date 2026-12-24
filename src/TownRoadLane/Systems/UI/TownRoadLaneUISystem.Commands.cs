@@ -414,7 +414,7 @@ namespace TownRoadLane.Systems.UI
         private void OnSetAutoMarking(int level)
         {
             if (!TryGetSelectedNode("SetAutoMarking", out var node)) return;
-            if (level > (int)AutoMarkingLevel.Islands) return;
+            if (level > (int)AutoMarkingLevel.Auto) return;
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.AutoMark);
             if (level == 0) AutoMarker.Remove(EntityManager, node);
             else AutoMarker.Draw(EntityManager, node, level < 0 ? Mod.Settings.AutoMarkingDefaultLevel : (AutoMarkingLevel)level);

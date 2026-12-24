@@ -468,6 +468,7 @@ const AUTO_LEVEL_KEYS: Record<AutoLevel, { name: StringKey; tooltip: StringKey }
   2: { name: "auto.level.2", tooltip: "auto.level.2.tooltip" },
   3: { name: "auto.level.3", tooltip: "auto.level.3.tooltip" },
   4: { name: "auto.level.4", tooltip: "auto.level.4.tooltip" },
+  5: { name: "auto.level.5", tooltip: "auto.level.5.tooltip" },
 };
 
 // Automatic marking of the selected junction: one button until it has any, then the level,

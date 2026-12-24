@@ -19,8 +19,8 @@ internal static class Page
             var changes = new JsonObject();
             foreach (var (level, drawn) in scenario["levels"]!.AsObject())
             {
-                JsonNode was = old["levels"]![level]!;
-                if (was.ToJsonString() == drawn!.ToJsonString()) continue;
+                // The earlier revision may not have the level yet.
+                if (old["levels"]![level] is not JsonNode was || was.ToJsonString() == drawn!.ToJsonString()) continue;
                 changes[level] = was.DeepClone();
                 changed++;
                 float difference = Total(drawn) - Total(was);

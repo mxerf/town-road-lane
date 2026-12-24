@@ -11,7 +11,8 @@ namespace MarkingBench;
 
 internal static class Program
 {
-    private static readonly AutoMarkingLevel[] kLevels = [AutoMarkingLevel.Simple, AutoMarkingLevel.Guided, AutoMarkingLevel.Detailed, AutoMarkingLevel.Islands];
+    // Not spelled out: an earlier revision may know fewer.
+    private static readonly AutoMarkingLevel[] kLevels = Enum.GetValues<AutoMarkingLevel>();
 
     // The game assemblies are not copied next to the program.
     [ModuleInitializer]

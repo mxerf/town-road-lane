@@ -73,6 +73,8 @@ namespace TownRoadLane.Systems.Auto
             public bool splitByTraffic;
             // Drawn dashed where traffic crosses it, instead of leaving a gap.
             public bool dashedInTraffic;
+            // Only leads cars through a turn; no lane needs it as a border.
+            public bool isGuide;
             public bool isTurn;
             public int priority;
             // Between lanes going straight on: turning traffic does not interrupt it.
@@ -143,15 +145,20 @@ namespace TownRoadLane.Systems.Auto
         /// sharply it bends, nobody turns off it.</summary>
         private static void StraightenBend(Junction junction)
         {
-            var roads = new HashSet<Entity>();
-            foreach (MarkingEndpoint dot in junction.dots) roads.Add(dot.edge);
-            if (roads.Count != 2) return;
+            if (!IsOneRoad(junction)) return;
             for (int i = 0; i < junction.lanes.Count; i++)
             {
                 AutoLane lane = junction.lanes[i];
                 lane.isTurn = false;
                 junction.lanes[i] = lane;
             }
+        }
+
+        private static bool IsOneRoad(Junction junction)
+        {
+            var roads = new HashSet<Entity>();
+            foreach (MarkingEndpoint dot in junction.dots) roads.Add(dot.edge);
+            return roads.Count == 2;
         }
 
         /// <summary>The game says itself which lanes are spare, but connections made in Traffic
@@ -197,8 +204,15 @@ namespace TownRoadLane.Systems.Auto
         /// user.</summary>
         public static Drawing Draw(Junction junction, List<MarkingLine> existing, AutoMarkingLevel level, int maxLines)
         {
+            List<AutoLine> wanted = CollectLines(junction, existing, level);
+            if (level == AutoMarkingLevel.Auto) Lighten(wanted, junction, existing, maxLines);
+            return Draw(wanted, junction, existing, withIslands: level >= AutoMarkingLevel.Islands, maxLines);
+        }
+
+        private static Drawing Draw(List<AutoLine> wanted, Junction junction, List<MarkingLine> existing, bool withIslands, int maxLines)
+        {
             var drawing = new Drawing();
-            foreach (AutoLine line in CollectLines(junction, existing, level))
+            foreach (AutoLine line in wanted)
             {
                 if (existing.Count + drawing.lines.Count >= maxLines)
                 {
@@ -211,7 +225,7 @@ namespace TownRoadLane.Systems.Auto
                     AddStretches(drawing.segments, existing.Count + drawing.lines.Count - 1, line,
                         MarkingCurveBuilder.Build(junction.dots, line.from, line.to, added.curvature), junction.lanes);
             }
-            if (level == AutoMarkingLevel.Islands) AddIslands(junction, existing, drawing, maxLines);
+            if (withIslands) AddIslands(junction, existing, drawing, maxLines);
             HideLoosePieces(junction, existing, drawing);
             return drawing;
         }
@@ -362,6 +376,7 @@ namespace TownRoadLane.Systems.Auto
                 isTurn = lane.isTurn,
                 priority = priority,
                 dashedInTraffic = insideOfTurn || (divider && lane.isTurn),
+                isGuide = insideOfTurn && !divider,
                 splitByTraffic = level >= AutoMarkingLevel.Detailed,
                 isStraightDivider = divider && !lane.isTurn,
             };

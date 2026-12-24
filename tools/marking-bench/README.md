@@ -11,7 +11,7 @@ what the mod draws for these lanes.
 
 It needs Docker and the game's assemblies in `_managed/Managed` (a copy of
 `Cities2_Data/Managed`; another folder with `-m`). The result is `out/index.html`: every junction
-at all four levels, before and after where the rules changed the drawing, with red circles where a
+at every level, before and after where the rules changed the drawing, with red circles where a
 check found something. The console lists what got better or worse by the checks.
 
 ## Junctions

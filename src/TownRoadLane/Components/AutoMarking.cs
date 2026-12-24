@@ -16,6 +16,8 @@ namespace TownRoadLane.Components
         Detailed = 3,
         // Detailed, with striped fills where the lines enclose a place nobody drives over.
         Islands = 4,
+        // Islands, without the lines that turn a complicated junction into a tangle.
+        Auto = 5,
     }
 
     /// <summary>

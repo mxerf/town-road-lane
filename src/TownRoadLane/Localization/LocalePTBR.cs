@@ -103,6 +103,7 @@ namespace TownRoadLane.Localization
                 { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Guided), "Com guias" },
                 { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Detailed), "Detalhada" },
                 { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Islands), "Com ilhas" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Auto), "Automática (teste)" },
 
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "Branca contínua" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "Branca contínua (larga)" },

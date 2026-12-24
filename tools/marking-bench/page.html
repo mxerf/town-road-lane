@@ -55,8 +55,8 @@ dialog svg{aspect-ratio:auto;height:min(72vh,90vw)}
 <script>{
 const DATA=/*DATA*/[];
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const NAMES=['','Simple','Guided','Detailed','Islands'];
-let level=4;
+const NAMES=['','Simple','Guided','Detailed','Islands','Auto'];
+let level=DATA.some(s=>s.levels[4])?4:5;
 const pts=(a,close)=>{let d='';for(let i=0;i<a.length;i+=2)d+=(i?'L':'M')+a[i]+' '+-a[i+1];return d+(close?'Z':'')};
 const box=s=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<s.dots.length;i+=2){x0=Math.min(x0,s.dots[i]);x1=Math.max(x1,s.dots[i]);y0=Math.min(y0,-s.dots[i+1]);y1=Math.max(y1,-s.dots[i+1])}const m=450;return[x0-m,y0-m,x1-x0+2*m,y1-y0+2*m].join(' ')};
 // Dash and gap in cm, as the game's line meshes repeat them.
@@ -77,7 +77,7 @@ function draw(s,m,lanes){
 const pair=(s,old,m)=>old?`<div class="pair"><figure>${draw(s,old,$('lanes').checked)}<figcaption>Before</figcaption></figure><figure>${draw(s,m,$('lanes').checked)}<figcaption>After</figcaption></figure></div>`:draw(s,m,$('lanes').checked);
 const about=m=>m.error?`<p class="bad">Failed: ${esc(m.error.split('\n')[0])}</p>`:m.findings.map(f=>`<p class="bad">${esc(f.what)}: ${esc(f.size)}</p>`).join('');
 function show(){
- $('lv').innerHTML=[1,2,3,4].map(l=>`<button data-l="${l}" aria-pressed="${l==level}">${NAMES[l]}</button>`).join('');
+ $('lv').innerHTML=[1,2,3,4,5].filter(l=>DATA.some(s=>s.levels[l])).map(l=>`<button data-l="${l}" aria-pressed="${l==level}">${NAMES[l]}</button>`).join('');
  const q=$('find').value.toLowerCase(),groups=new Map;let shown=0,ch=0,bad=0;
  DATA.forEach((s,i)=>{const m=s.levels[level],old=s.before?.[level],p=m.error||m.findings.length;
   if(old)ch++;if(p)bad++;

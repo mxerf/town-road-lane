@@ -87,6 +87,7 @@ namespace TownRoadLane.Localization
                 { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Guided), "带引导线" },
                 { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Detailed), "详细" },
                 { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Islands), "带导流岛" },
+                { _setting.GetEnumValueLocaleID(AutoMarkingLevel.Auto), "自动（测试）" },
 
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolid), "白色实线" },
                 { _setting.GetEnumValueLocaleID(TownRoadLaneSetting.EdgeLineStyleEnum.WhiteSolidThick), "白色实线（粗）" },

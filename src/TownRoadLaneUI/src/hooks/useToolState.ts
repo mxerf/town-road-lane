@@ -96,7 +96,7 @@ export interface ToolStateVM {
 }
 
 // Mirrors the C# AutoMarkingLevel.
-export const AUTO_LEVELS = [1, 2, 3, 4] as const;
+export const AUTO_LEVELS = [1, 2, 3, 4, 5] as const;
 export type AutoLevel = (typeof AUTO_LEVELS)[number];
 
 const EMPTY: ToolStateVM = {
