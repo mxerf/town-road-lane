@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Colossal.Logging;
-using Colossal.Mathematics;
 using Game;
 using Game.Common;
 using Game.Net;

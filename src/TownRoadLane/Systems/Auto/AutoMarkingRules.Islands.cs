@@ -84,7 +84,7 @@ namespace TownRoadLane.Systems.Auto
 
         /// <summary>Two dots next to each other on the same side of the node.</summary>
         private static bool AreNeighbours(MarkingEndpoint a, MarkingEndpoint b)
-            => !a.isRing && !b.isRing && a.edge == b.edge && b.gapIndex < kAutoMainGapEnd && b.gapIndex == a.gapIndex + 1;
+            => !a.isRing && !b.isRing && a.edge == b.edge && IsMainRow(b) && b.gapIndex == a.gapIndex + 1;
 
         private static MarkingAreaVertex IslandVertex(IslandFinder.Corner corner, List<MarkingEndpoint> dots, List<MarkingIntersectionAnchor> crossings)
         {

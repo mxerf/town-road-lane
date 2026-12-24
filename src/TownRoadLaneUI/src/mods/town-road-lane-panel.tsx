@@ -477,7 +477,28 @@ const AutoMarkingBlock = ({ state }: { state: ToolStateVM }) => {
   const t = useT();
   const current = AUTO_LEVELS.find((level) => level === state.autoLevel);
 
-  if (!state.autoSupported) return <PanelHint>{t("auto.unsupported")}</PanelHint>;
+  const removeButton = (
+    <Tooltip content={t("auto.remove.tooltip")}>
+      <CloseBtn onClick={cmdRemoveAutoMarking}>
+        <Trash size={12} />
+      </CloseBtn>
+    </Tooltip>
+  );
+
+  if (!state.autoSupported) {
+    // A marked junction can be turned into a roundabout later.
+    return (
+      <>
+        {current !== undefined && (
+          <ToggleRow>
+            <FieldLabel>{t("auto.title")}</FieldLabel>
+            {removeButton}
+          </ToggleRow>
+        )}
+        <PanelHint>{t("auto.unsupported")}</PanelHint>
+      </>
+    );
+  }
 
   if (current === undefined) {
     return (
@@ -495,11 +516,7 @@ const AutoMarkingBlock = ({ state }: { state: ToolStateVM }) => {
     <>
       <ToggleRow>
         <FieldLabel>{`${t("auto.title")}: ${t(AUTO_LEVEL_KEYS[current].name)}`}</FieldLabel>
-        <Tooltip content={t("auto.remove.tooltip")}>
-          <CloseBtn onClick={cmdRemoveAutoMarking}>
-            <Trash size={12} />
-          </CloseBtn>
-        </Tooltip>
+        {removeButton}
       </ToggleRow>
       <TabTrack>
         {AUTO_LEVELS.map((level) => (

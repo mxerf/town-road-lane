@@ -151,7 +151,7 @@ namespace TownRoadLane.Geometry
         // gapIndex base for endpoints from non-Road lanes (parking bays). Saved lines and area
         // anchors are identified by (edge, gapIndex), so adding these to the main 0..N range
         // would renumber them.
-        private const int kExtendedGapBase = 1000;
+        internal const int kExtendedGapBase = 1000;
 
         // Extended endpoints laterally closer than this to an emitted one are dropped, e.g. a
         // parking lane's inner edge that coincides with the outer car-lane kerb.

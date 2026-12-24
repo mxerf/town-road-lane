@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Colossal.Mathematics;
 using Game.Net;
 using Unity.Entities;
@@ -23,9 +24,6 @@ namespace TownRoadLane.Systems.Auto
     /// </summary>
     internal static partial class AutoMarkingRules
     {
-        // Gap numbers below this are the main row of dots at the node (see
-        // MarkingEndpointExtractor): the borders of the driving lanes.
-        private const int kAutoMainGapEnd = 1000;
         // A lane belongs to the pair of dots whose middle is this close to the lane's end.
         private const float kAutoSlotToleranceM = 1.5f;
         // Movements that bend less than this count as going straight on.
@@ -45,6 +43,8 @@ namespace TownRoadLane.Systems.Auto
         // At level Auto: enough to clear the opening of a wide median.
         private const float kAutoMinLoosePieceCalmM = 8f;
         private const float kAutoOnOutlineM = 0.3f;
+        private const float kAutoOrderStepsPerM = 10f;
+
         /// <summary>A car lane as the game has built it on the node.</summary>
         public struct GameLane
         {
@@ -54,7 +54,7 @@ namespace TownRoadLane.Systems.Auto
 
         /// <summary>A lane across the node, by the dots on its borders. Left and right are as the
         /// driver sees them.</summary>
-        public struct AutoLane
+        public sealed class AutoLane
         {
             public MarkingEndpoint fromLeft, fromRight, toLeft, toRight;
             public Bezier4x3 curve;
@@ -66,6 +66,9 @@ namespace TownRoadLane.Systems.Auto
             // Right of way the game gives the lane: 1 main road, 0 equal roads, -1 yield, -2 stop.
             // The Traffic mod's priority signs set the same lane flags.
             public int priority;
+            // The curve in kAutoCrossingSteps straight pieces, and the box around them.
+            public float2[] path;
+            public float2 min, max;
         }
 
         private struct AutoLine
@@ -108,109 +111,23 @@ namespace TownRoadLane.Systems.Auto
             public int leftOut;
         }
 
-        public static Junction Read(List<MarkingEndpoint> dots, List<GameLane> gameLanes)
-        {
-            const CarLaneFlags kSkipped = CarLaneFlags.Forbidden | CarLaneFlags.UTurnLeft | CarLaneFlags.UTurnRight;
-            var junction = new Junction { dots = dots };
-            foreach (GameLane gameLane in gameLanes)
-            {
-                CarLaneFlags flags = gameLane.flags;
-                if ((flags & kSkipped) != 0) continue;
-
-                Bezier4x3 curve = gameLane.curve;
-                junction.traffic.Add(curve);
-                if (!TryFindSlot(dots, curve.a.xz, intoNode: true, out MarkingEndpoint fromLeft, out MarkingEndpoint fromRight)) continue;
-                if (!TryFindSlot(dots, curve.d.xz, intoNode: false, out MarkingEndpoint toLeft, out MarkingEndpoint toRight)) continue;
-                if (fromLeft.edge == toLeft.edge) continue;
-                float2 heading = -fromLeft.tangent;
-                float straightness = math.dot(heading, toLeft.tangent);
-                junction.lanes.Add(new AutoLane
-                {
-                    fromLeft = fromLeft,
-                    fromRight = fromRight,
-                    toLeft = toLeft,
-                    toRight = toRight,
-                    curve = curve,
-                    halfWidth = math.distance(fromLeft.position.xz, fromRight.position.xz) * 0.5f,
-                    isTurn = straightness < math.cos(kAutoTurnRad),
-                    priority = (flags & CarLaneFlags.Stop) != 0 ? -2 : (flags & CarLaneFlags.Yield) != 0 ? -1 : (flags & CarLaneFlags.RightOfWay) != 0 ? 1 : 0,
-                    isMerging = (flags & CarLaneFlags.Unsafe) != 0,
-                    turnsRight = math.dot(toLeft.tangent, new float2(heading.y, -heading.x)) > 0f,
-                });
-            }
-            StraightenBend(junction);
-            MarkMerging(junction.lanes);
-            return junction;
-        }
-
-        /// <summary>Where only two roads meet there is no junction: it is one road, and however
-        /// sharply it bends, nobody turns off it.</summary>
-        private static void StraightenBend(Junction junction)
-        {
-            if (!IsOneRoad(junction)) return;
-            for (int i = 0; i < junction.lanes.Count; i++)
-            {
-                AutoLane lane = junction.lanes[i];
-                lane.isTurn = false;
-                junction.lanes[i] = lane;
-            }
-        }
-
-        private static bool IsOneRoad(Junction junction)
-        {
-            var roads = new HashSet<Entity>();
-            foreach (MarkingEndpoint dot in junction.dots) roads.Add(dot.edge);
-            return roads.Count == 2;
-        }
-
-        /// <summary>The game says itself which lanes are spare, but connections made in Traffic
-        /// are all equal. Of the lanes that go straight on from one lane into several, or from
-        /// several into one, the one that shifts least goes on and the others are spare.</summary>
-        private static void MarkMerging(List<AutoLane> lanes)
-        {
-            for (int i = 0; i < lanes.Count; i++)
-            {
-                AutoLane lane = lanes[i];
-                if (lane.isTurn || lane.isMerging) continue;
-                float shift = ShiftOf(lane);
-                lane.isMerging = lanes.Exists(other => ForksWith(lane, other) && !other.isMerging
-                    && (ShiftOf(other) < shift - kAutoSameShiftM || (ShiftOf(other) < shift + kAutoSameShiftM && IsRightOf(lane, other))));
-                lanes[i] = lane;
-            }
-        }
-
-        /// <summary>True when two lanes join the same roads and share a lane on one of them only.
-        /// </summary>
-        private static bool ForksWith(AutoLane a, AutoLane b)
-            => !b.isTurn && a.fromLeft.edge == b.fromLeft.edge && a.toLeft.edge == b.toLeft.edge
-                && SameDot(a.fromLeft, b.fromLeft) != SameDot(a.toLeft, b.toLeft);
-
-        /// <summary>How far cars move sideways on the lane.</summary>
-        private static float ShiftOf(AutoLane lane)
-        {
-            float2 from = lane.curve.a.xz, to = lane.curve.d.xz, heading = -lane.fromLeft.tangent;
-            float ahead = math.max(0f, math.dot(heading, lane.toLeft.tangent)) * 0.5f * math.distance(from, to);
-            return math.distance(from + heading * ahead, to - lane.toLeft.tangent * ahead);
-        }
-
-        /// <summary>Measured at both ends, each across its own road: seen from one end of a sharp
-        /// bend, the lanes at the other are not beside each other.</summary>
-        private static bool IsRightOf(AutoLane lane, AutoLane other)
-        {
-            float2 inward = -lane.fromLeft.tangent, outward = lane.toLeft.tangent;
-            return math.dot(lane.curve.a.xz - other.curve.a.xz, new float2(inward.y, -inward.x))
-                + math.dot(lane.curve.d.xz - other.curve.d.xz, new float2(outward.y, -outward.x)) > 0f;
-        }
-
         /// <summary>Decides what to draw, next to the <paramref name="existing"/> lines of the
         /// user.</summary>
         public static Drawing Draw(Junction junction, List<MarkingLine> existing, AutoMarkingLevel level, int maxLines)
         {
             List<AutoLine> wanted = CollectLines(junction, existing, level);
-            if (level == AutoMarkingLevel.Auto) Lighten(wanted, junction, existing, maxLines);
-            Drawing drawing = Draw(wanted, junction, existing, withIslands: level >= AutoMarkingLevel.Islands, maxLines);
-            HideLoosePieces(junction, existing, drawing, level == AutoMarkingLevel.Auto ? kAutoMinLoosePieceCalmM : kAutoMinLoosePieceM);
-            return drawing;
+            if (level == AutoMarkingLevel.Auto) Lighten(wanted, junction, existing);
+            // Many borders come out as one gap from end to end, so count what is left.
+            Drawing drawing = DrawVisible(int.MaxValue);
+            return existing.Count + drawing.lines.Count <= maxLines ? drawing : DrawVisible(maxLines);
+
+            Drawing DrawVisible(int limit)
+            {
+                Drawing result = Draw(wanted, junction, existing, withIslands: level >= AutoMarkingLevel.Islands, limit);
+                HideLoosePieces(junction, existing, result, level == AutoMarkingLevel.Auto ? kAutoMinLoosePieceCalmM : kAutoMinLoosePieceM);
+                DropUnseenLines(result, existing.Count);
+                return result;
+            }
         }
 
         private static Drawing Draw(List<AutoLine> wanted, Junction junction, List<MarkingLine> existing, bool withIslands, int maxLines)
@@ -231,43 +148,6 @@ namespace TownRoadLane.Systems.Auto
             }
             if (withIslands) AddIslands(junction, existing, drawing, maxLines);
             return drawing;
-        }
-
-        /// <summary>Hides short pieces of a line between two gaps: paint that starts and ends
-        /// nowhere. The edge of an island stays.</summary>
-        private static void HideLoosePieces(Junction junction, List<MarkingLine> existing, Drawing drawing, float shortestM)
-        {
-            var lines = new List<MarkingLine>(existing);
-            lines.AddRange(drawing.lines);
-            List<List<float3>> islands = drawing.islands.ConvertAll(island => AreaOutline.Build(
-                Array.ConvertAll(island, corner => corner.refPos), island, junction.dots, lines.ToArray(), float3.zero, detectCurves: false, out _));
-            List<MarkingSegment> segments = drawing.segments;
-            for (int first = 0; first < segments.Count; first++)
-            {
-                if (!segments[first].visible || first == 0 || !IsGapOf(first - 1, segments[first].lineIndex)) continue;
-                int last = first;
-                while (last + 1 < segments.Count && segments[last + 1].visible && segments[last + 1].lineIndex == segments[first].lineIndex) last++;
-                if (last + 1 >= segments.Count || !IsGapOf(last + 1, segments[first].lineIndex)) continue;
-                if (!MarkingCurveBuilder.TryBuild(junction.dots, lines[segments[first].lineIndex], out Bezier4x3 curve)) continue;
-                float from = segments[first].tStart, to = segments[last].tEnd;
-                float3 middle = MathUtils.Position(curve, (from + to) * 0.5f);
-                if (LengthBetween(curve, from, to) >= shortestM || islands.Exists(island => IsOnOutline(island, middle))) continue;
-                for (int i = first; i <= last; i++)
-                {
-                    MarkingSegment segment = segments[i];
-                    segment.visible = false;
-                    segments[i] = segment;
-                }
-            }
-
-            bool IsGapOf(int index, int line) => segments[index].lineIndex == line && !segments[index].visible;
-        }
-
-        private static bool IsOnOutline(List<float3> outline, float3 point)
-        {
-            for (int i = 0; i < outline.Count; i++)
-                if (MathUtils.Distance(new Line2.Segment(outline[i].xz, outline[(i + 1) % outline.Count].xz), point.xz, out _) < kAutoOnOutlineM) return true;
-            return false;
         }
 
         private static MarkingLine ToMarkingLine(AutoLine line)
@@ -296,12 +176,22 @@ namespace TownRoadLane.Systems.Auto
             foreach (AutoLane lane in junction.lanes)
             {
                 if (!lane.isMerging || lane.isTurn) continue;
-                int beside = lanes.FindIndex(other => ForksWith(lane, other));
-                if (beside >= 0) AddBorder(wanted, junction.lanes, traffic, junction.dots, lane, IsRightOf(lane, lanes[beside]), level);
+                List<AutoLane> beside = lanes.FindAll(other => ForksWith(lane, other));
+                bool isRightmost = beside.TrueForAll(other => IsRightOf(lane, other));
+                // With lanes on both sides it has no edge of the road.
+                if (beside.Count == 0 || (!isRightmost && beside.Exists(other => IsRightOf(lane, other)))) continue;
+                AddBorder(wanted, junction.lanes, traffic, junction.dots, lane, rightBorder: isRightmost, level);
             }
             wanted.RemoveAll(line => IsDrawn(existing, line.from, line.to));
-            return wanted;
+            // The order of lanes and roads is up to the game and must not show: where many lines
+            // cross, the order of the lines decides which crossings count as one.
+            return wanted.OrderBy(line => math.round(math.distance(line.from.position.xz, line.to.position.xz) * kAutoOrderStepsPerM))
+                .ThenBy(line => PlaceOf(line.from)).ThenBy(line => PlaceOf(line.to)).ToList();
         }
+
+        /// <summary>Something to sort dots by that only depends on where they are.</summary>
+        private static (float x, float z) PlaceOf(MarkingEndpoint dot)
+            => (math.round(dot.position.x * kAutoOrderStepsPerM), math.round(dot.position.z * kAutoOrderStepsPerM));
 
         /// <summary>True when one of the lines joins these two dots.</summary>
         private static bool IsDrawn(List<MarkingLine> lines, MarkingEndpoint a, MarkingEndpoint b)
@@ -315,28 +205,9 @@ namespace TownRoadLane.Systems.Auto
 
         private static bool EndsAt(MarkingLine line, MarkingEndpoint dot) => line.targetEdge == dot.edge && line.targetGapIndex == dot.gapIndex;
 
-        /// <summary>The two neighbouring dots a lane end lies between. Dot tangents point away
-        /// from the node, so traffic entering the node runs against them.</summary>
-        private static bool TryFindSlot(List<MarkingEndpoint> dots, float2 laneEnd, bool intoNode, out MarkingEndpoint left, out MarkingEndpoint right)
-        {
-            left = right = default;
-            float best = kAutoSlotToleranceM;
-            for (int i = 0; i + 1 < dots.Count; i++)
-            {
-                MarkingEndpoint a = dots[i], b = dots[i + 1];
-                if (a.isRing || b.isRing || a.edge != b.edge) continue;
-                if (b.gapIndex >= kAutoMainGapEnd || b.gapIndex != a.gapIndex + 1) continue;
-                float2 middle = (a.position.xz + b.position.xz) * 0.5f;
-                float distance = math.distance(middle, laneEnd);
-                if (distance >= best) continue;
-                best = distance;
-                float2 travel = intoNode ? -a.tangent : a.tangent;
-                bool bIsRight = math.dot(b.position.xz - a.position.xz, new float2(travel.y, -travel.x)) > 0f;
-                left = bIsRight ? a : b;
-                right = bIsRight ? b : a;
-            }
-            return best < kAutoSlotToleranceM;
-        }
+        /// <summary>True for the main row of dots at the node: the borders of the driving lanes.
+        /// </summary>
+        private static bool IsMainRow(MarkingEndpoint dot) => dot.gapIndex < MarkingEndpointExtractor.kExtendedGapBase;
 
         /// <summary>Adds the line along one border of a lane, unless it is already there or the
         /// level leaves it out because traffic crosses it.</summary>
@@ -360,17 +231,20 @@ namespace TownRoadLane.Systems.Auto
                 bool leftBack = SameDot(other.fromLeft, to) && SameDot(other.toLeft, from);
                 bool rightBack = SameDot(other.fromRight, to) && SameDot(other.toRight, from);
                 opposite |= leftBack || rightBack;
-                if (other.isMerging) continue;
+                bool isBeside = leftAlong || rightAlong || leftBack || rightBack;
+                // The game can mark the lanes differently; the line goes with the highest one. A
+                // spare lane has a say only at the edge of the road that goes round it.
+                if (isBeside && (!other.isMerging || lane.isMerging)) priority = math.max(priority, other.priority);
+                if (!isBeside || other.isMerging) continue;
                 laneOnRight |= leftAlong;
                 laneOnLeft |= rightAlong;
-                if (!leftAlong && !rightAlong && !leftBack && !rightBack) continue;
-                // The game can mark the lanes differently; the line goes with the highest one.
-                priority = math.max(priority, other.priority);
                 // One dashed edge is enough to lead through a turn; with both, the left turns of
                 // a junction fill its middle with crosses.
                 insideOfTurn |= other.isTurn && (rightAlong || rightBack) == other.turnsRight;
             }
             bool divider = laneOnRight && laneOnLeft && !opposite;
+            // A line runs the way its lanes do; with lanes both ways, any fixed choice will do.
+            if (opposite && PlaceOf(from).CompareTo(PlaceOf(to)) > 0) (from, to) = (to, from);
             var line = new AutoLine
             {
                 from = from,
@@ -404,83 +278,6 @@ namespace TownRoadLane.Systems.Auto
             wanted.Add(line);
         }
 
-        /// <summary>Splits a new line into stretches with and without traffic across it. Each
-        /// stretch becomes one segment, so a dashed one keeps its rhythm from end to end.</summary>
-        private static void AddStretches(List<MarkingSegment> segments, int lineIndex, AutoLine line, Bezier4x3 curve, List<AutoLane> lanes)
-        {
-            if (line.isStraightDivider && !IsCutByStraightTraffic(curve, line, lanes))
-            {
-                segments.Add(new MarkingSegment { lineIndex = lineIndex, tStart = 0f, tEnd = 1f, visible = true, style = (int)line.style });
-                return;
-            }
-
-            Paint[] steps = PaintSteps(curve, line, lanes);
-            var stretches = new List<(int start, Paint paint)> { (0, steps[0]) };
-            for (int i = 1; i < steps.Length; i++)
-                if (steps[i] != steps[i - 1]) stretches.Add((i, steps[i]));
-            JoinScraps(stretches, curve);
-            for (int i = 0; i < stretches.Count; i++)
-            {
-                segments.Add(new MarkingSegment
-                {
-                    lineIndex = lineIndex,
-                    tStart = StartOf(stretches, i),
-                    tEnd = StartOf(stretches, i + 1),
-                    visible = stretches[i].paint != Paint.Gap,
-                    style = (int)(stretches[i].paint == Paint.Own ? line.style : MarkingStyle.DashedShort),
-                });
-            }
-        }
-
-        // What a piece of a line looks like: its own style, short dashes, or nothing.
-        private enum Paint { Own, Dashed, Gap }
-
-        private static float StartOf(List<(int start, Paint paint)> stretches, int index)
-            => index < stretches.Count ? stretches[index].start / (float)kAutoStretchSteps : 1f;
-
-        /// <summary>Gives stretches too short to draw the look of their longer neighbour, the
-        /// shortest first.</summary>
-        private static void JoinScraps(List<(int start, Paint paint)> stretches, Bezier4x3 curve)
-        {
-            float Length(int i) => i < 0 || i >= stretches.Count ? 0f : LengthBetween(curve, StartOf(stretches, i), StartOf(stretches, i + 1));
-            while (stretches.Count > 1)
-            {
-                int shortest = 0;
-                for (int i = 1; i < stretches.Count; i++) if (Length(i) < Length(shortest)) shortest = i;
-                if (Length(shortest) >= kAutoMinStretchM) return;
-                int neighbour = Length(shortest - 1) >= Length(shortest + 1) ? shortest - 1 : shortest + 1;
-                stretches[shortest] = (stretches[shortest].start, stretches[neighbour].paint);
-                for (int i = stretches.Count - 1; i > 0; i--)
-                    if (stretches[i].paint == stretches[i - 1].paint) stretches.RemoveAt(i);
-            }
-        }
-
-        /// <summary>True when a lane going straight on crosses the line without giving way.</summary>
-        private static bool IsCutByStraightTraffic(Bezier4x3 curve, AutoLine line, List<AutoLane> lanes)
-        {
-            foreach (AutoLane lane in lanes)
-            {
-                if (lane.isTurn || lane.isMerging || lane.priority < line.priority) continue;
-                for (int i = 0; i < kAutoStretchSteps; i++)
-                    if (IsOnLane(curve, (i + 0.5f) / kAutoStretchSteps, line, lane, kAutoInsideLaneM)) return true;
-            }
-            return false;
-        }
-
-        /// <summary>True when every lane across this point has to give way to the line's lane. On
-        /// a main road that includes traffic turning off it: the road's edge runs on past the
-        /// side road. A turn has a guide line already, so its other edge gets a gap even where
-        /// the turn goes first. So do equal roads.</summary>
-        private static bool HasPriorityAt(Bezier4x3 curve, float t, AutoLine line, List<AutoLane> lanes)
-        {
-            foreach (AutoLane lane in lanes)
-            {
-                bool givesWay = lane.isMerging || (!line.isTurn && (lane.priority < line.priority || (line.priority > 0 && lane.isTurn)));
-                if (!givesWay && IsOnLane(curve, t, line, lane, 0f)) return false;
-            }
-            return true;
-        }
-
         /// <summary>Double solid, as the game paints wide roads, or dashed where both roads have a
         /// single lane towards the node.</summary>
         private static MarkingStyle CentreLineStyle(List<AutoLane> lanes, Entity edgeA, Entity edgeB)
@@ -498,81 +295,32 @@ namespace TownRoadLane.Systems.Auto
             return true;
         }
 
-        private static float LengthBetween(Bezier4x3 curve, float from, float to)
-            => math.distance(MathUtils.Position(curve, from).xz, MathUtils.Position(curve, to).xz);
-
-        /// <summary>What each step of the line looks like. A lane counts once the line runs
-        /// clearly inside it, and then from its very edge: stopping only at the depth that proves
-        /// the crossing leaves tails sticking out at the corners of the islands.</summary>
-        private static Paint[] PaintSteps(Bezier4x3 curve, AutoLine line, List<AutoLane> lanes)
-        {
-            var crossed = new bool[kAutoStretchSteps];
-            var touched = new bool[kAutoStretchSteps];
-            for (int i = 0; i < kAutoStretchSteps; i++)
-            {
-                float t = (i + 0.5f) / kAutoStretchSteps;
-                crossed[i] = IsInsideLane(curve, t, line, lanes, kAutoInsideLaneM);
-                touched[i] = crossed[i] || IsInsideLane(curve, t, line, lanes, 0f);
-            }
-            for (int i = 1; i < kAutoStretchSteps; i++) crossed[i] |= touched[i] && crossed[i - 1];
-            for (int i = kAutoStretchSteps - 2; i >= 0; i--) crossed[i] |= touched[i] && crossed[i + 1];
-
-            var paint = new Paint[kAutoStretchSteps];
-            for (int i = 0; i < kAutoStretchSteps; i++)
-            {
-                if (!crossed[i]) continue;
-                bool isDashed = line.dashedInTraffic || HasPriorityAt(curve, (i + 0.5f) / kAutoStretchSteps, line, lanes);
-                paint[i] = isDashed ? Paint.Dashed : Paint.Gap;
-            }
-            return paint;
-        }
-
-        /// <summary>True when the point of the line is at least <paramref name="depth"/> metres
-        /// inside a lane the line is not a border of.</summary>
-        private static bool IsInsideLane(Bezier4x3 curve, float t, AutoLine line, List<AutoLane> lanes, float depth)
-        {
-            foreach (AutoLane lane in lanes)
-                if (IsOnLane(curve, t, line, lane, depth)) return true;
-            return false;
-        }
-
-        private static bool IsOnLane(Bezier4x3 curve, float t, AutoLine line, AutoLane lane, float depth)
-        {
-            if (IsBorder(lane.fromLeft, lane.toLeft, line) || IsBorder(lane.fromRight, lane.toRight, line)) return false;
-            float2 point = MathUtils.Position(curve, t).xz;
-            float reach = lane.halfWidth - depth;
-            for (int j = 0; j < kAutoCrossingSteps; j++)
-            {
-                float2 a = PointAt(lane.curve, j), b = PointAt(lane.curve, j + 1);
-                float along = math.saturate(math.dot(point - a, b - a) / math.max(1e-6f, math.lengthsq(b - a)));
-                if (math.distancesq(point, math.lerp(a, b, along)) < reach * reach) return true;
-            }
-            return false;
-        }
-
         private static bool IsBorder(MarkingEndpoint from, MarkingEndpoint to, AutoLine line)
             => (SameDot(from, line.from) && SameDot(to, line.to)) || (SameDot(from, line.to) && SameDot(to, line.from));
 
         /// <summary>True when the middle of any lane crosses the line.</summary>
         private static bool IsCrossed(Bezier4x3 line, List<Bezier4x3> traffic)
         {
+            float2[] path = PathOf(line);
             foreach (Bezier4x3 lane in traffic)
-            {
-                for (int i = 0; i < kAutoCrossingSteps; i++)
-                {
-                    var linePart = new Line2.Segment(PointAt(line, i), PointAt(line, i + 1));
-                    for (int j = 0; j < kAutoCrossingSteps; j++)
-                    {
-                        var lanePart = new Line2.Segment(PointAt(lane, j), PointAt(lane, j + 1));
-                        if (MathUtils.Intersect(linePart, lanePart, out float2 _)) return true;
-                    }
-                }
-            }
+                if (DoCross(path, PathOf(lane))) return true;
             return false;
         }
 
-        private static float2 PointAt(Bezier4x3 curve, int step)
-            => MathUtils.Position(curve, step / (float)kAutoCrossingSteps).xz;
+        private static bool DoCross(float2[] a, float2[] b)
+        {
+            for (int i = 0; i + 1 < a.Length; i++)
+                for (int j = 0; j + 1 < b.Length; j++)
+                    if (MathUtils.Intersect(new Line2.Segment(a[i], a[i + 1]), new Line2.Segment(b[j], b[j + 1]), out float2 _)) return true;
+            return false;
+        }
+
+        private static float2[] PathOf(Bezier4x3 curve)
+        {
+            var path = new float2[kAutoCrossingSteps + 1];
+            for (int i = 0; i < path.Length; i++) path[i] = MathUtils.Position(curve, i / (float)kAutoCrossingSteps).xz;
+            return path;
+        }
 
         private static bool SameDot(MarkingEndpoint a, MarkingEndpoint b)
             => a.edge == b.edge && a.gapIndex == b.gapIndex;

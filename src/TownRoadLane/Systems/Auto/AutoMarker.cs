@@ -156,7 +156,7 @@ namespace TownRoadLane.Systems.Auto
                 if (lane.priority > 0) main++;
                 if (lane.priority < 0) yielding++;
             }
-            // Info: in-game tests are read from this line.
+            // The first thing to look at when a junction comes out wrong.
             log.Info($"auto: node #{node.Index}: level {level}, {junction.traffic.Count} car lane(s), {junction.lanes.Count} matched to dots ({main} main, {yielding} yielding), {removed} line(s) replaced, {drawing.lines.Count} added, {islands.Count} island(s)");
         }
 
@@ -205,7 +205,7 @@ namespace TownRoadLane.Systems.Auto
             ulong sum = 0;
             foreach (MarkingEndpoint dot in junction.dots) sum += HashOf(1, dot.gapIndex, dot.position);
             foreach (AutoLane lane in junction.lanes)
-                sum += HashOf(2, lane.priority, lane.fromLeft.position, lane.fromRight.position, lane.toLeft.position, lane.toRight.position);
+                sum += HashOf(lane.isMerging ? 4 : 2, lane.priority, lane.fromLeft.position, lane.fromRight.position, lane.toLeft.position, lane.toRight.position);
             foreach (Bezier4x3 lane in junction.traffic) sum += HashOf(3, 0, lane.a, lane.d);
             return (int)(sum ^ (sum >> 32));
         }

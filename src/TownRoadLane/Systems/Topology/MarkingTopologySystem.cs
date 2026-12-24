@@ -20,8 +20,8 @@ namespace TownRoadLane.Systems.Topology
     /// <summary>
     /// Splits each node's <see cref="MarkingLine"/>s into <see cref="MarkingSegment"/>s at
     /// their mutual crossings. When a node's lines change, it builds every line's Bezier,
-    /// intersects all pairs (except two lines the automatic marking has cut itself), filters out false crossings, and rewrites the segment buffer. A new
-    /// segment takes visibility and style from the old segment that contained its midpoint, so
+    /// intersects all pairs (except two lines the automatic marking has cut itself), filters
+    /// out false crossings, and rewrites the segment buffer. A new segment takes visibility and style from the old segment that contained its midpoint, so
     /// adding a line does not undo the user's per-segment edits. The node is then tagged
     /// Updated for <see cref="MarkingSegmentEmissionSystem"/>.
     ///

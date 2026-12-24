@@ -174,7 +174,7 @@ namespace TownRoadLane.Systems.Tool
             return 1f - math.abs(2f * f - 1f);
         }
 
-        internal static bool LineExists(DynamicBuffer<MarkingLine> lines, MarkingEndpoint a, MarkingEndpoint b)
+        private static bool LineExists(DynamicBuffer<MarkingLine> lines, MarkingEndpoint a, MarkingEndpoint b)
         {
             for (int i = 0; i < lines.Length; i++)
             {

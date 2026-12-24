@@ -21,31 +21,33 @@ namespace TownRoadLane.Systems.Auto
         /// <summary>Takes lines out of a tangle. Guide lines go all together: one that happens to
         /// cross less than the others would look like a mistake. Those that an island leans on, or
         /// that are the edge of a road at first, only lose the part that is in traffic.</summary>
-        private static void Lighten(List<AutoLine> wanted, Junction junction, List<MarkingLine> existing, int maxLines)
+        private static void Lighten(List<AutoLine> wanted, Junction junction, List<MarkingLine> existing)
         {
-            DropDiagonals(wanted, junction);
+            bool[] isDiagonal = FindDiagonals(wanted, junction);
             List<List<float2[]>> painted = wanted.ConvertAll(line => PaintedPieces(line, junction));
-            var tangled = new bool[wanted.Count];
-            bool isTangle = false;
+            var isTangled = new bool[wanted.Count];
             for (int i = 0; i < wanted.Count; i++)
             {
                 if (!wanted[i].dashedInTraffic) continue;
                 // The dashes between lanes going straight on are sparse and do not count.
                 int crossings = 0;
                 for (int j = 0; j < wanted.Count; j++)
-                    if (j != i && !wanted[j].isStraightDivider && IsCrossedBy(painted[i], painted[j], wanted[i])) crossings++;
-                tangled[i] = crossings > kAutoMaxCrossings;
-                isTangle |= tangled[i];
+                    if (j != i && !isDiagonal[j] && !wanted[j].isStraightDivider && IsCrossedBy(painted[i], painted[j], wanted[i])) crossings++;
+                isTangled[i] = crossings > kAutoMaxCrossings;
             }
-            if (!isTangle) return;
-            HashSet<int> aroundIslands = LinesAroundIslands(Draw(wanted, junction, existing, withIslands: true, maxLines), existing.Count);
+            bool hasTangle = Array.IndexOf(isTangled, true) >= 0;
+            if (!hasTangle && Array.IndexOf(isDiagonal, true) < 0) return;
+
+            HashSet<int> aroundIslands = LinesAroundIslands(Draw(wanted, junction, existing, withIslands: true, int.MaxValue), existing.Count);
             for (int i = wanted.Count - 1; i >= 0; i--)
             {
                 AutoLine line = wanted[i];
-                bool isGuide = line.isGuide && RunsThroughTraffic(line, junction);
-                if (isGuide && !aroundIslands.Contains(i) && !IsEdgeAtFirst(line, junction)) wanted.RemoveAt(i);
-                else if (isGuide || tangled[i])
+                bool isLoose = !aroundIslands.Contains(i);
+                bool isGuide = hasTangle && line.isGuide && RunsThroughTraffic(line, junction);
+                if (isLoose && (isDiagonal[i] || (isGuide && !IsEdgeAtFirst(line, junction)))) wanted.RemoveAt(i);
+                else if (isGuide || isTangled[i])
                 {
+                    // Lanes that turn together stay apart where they leave the road.
                     line.dashedInTraffic = false;
                     wanted[i] = line;
                 }
@@ -80,15 +82,20 @@ namespace TownRoadLane.Systems.Auto
                 => line.sourceEdge == from.refEdgeA && line.sourceGapIndex == from.refGap && line.targetEdge == to.refEdgeA && line.targetGapIndex == to.refGap;
         }
 
-        /// <summary>Of two lines that go straight on from one dot through traffic, only the
-        /// straighter one stays: the other runs across the road at a narrow angle.</summary>
-        private static void DropDiagonals(List<AutoLine> wanted, Junction junction)
+        /// <summary>Of two lines that go straight on from one dot, the one that shifts more, if
+        /// most of it is in traffic: it only runs across the road at a narrow angle.</summary>
+        private static bool[] FindDiagonals(List<AutoLine> wanted, Junction junction)
         {
-            if (IsOneRoad(junction)) return;
-            List<AutoLine> all = wanted.FindAll(line => !line.isTurn);
-            wanted.RemoveAll(line => !line.isTurn
-                && all.Exists(other => SharesOneDot(line, other) && Shift(other) < Shift(line) - kAutoSameShiftM)
-                && IsInTraffic(line, junction));
+            var found = new bool[wanted.Count];
+            if (IsOneRoad(junction)) return found;
+            for (int i = 0; i < found.Length; i++)
+            {
+                AutoLine line = wanted[i];
+                found[i] = !line.isTurn
+                    && wanted.Exists(other => !other.isTurn && SharesOneDot(line, other) && Shift(other) < Shift(line) - kAutoSameShiftM)
+                    && StepsInTraffic(line, junction) * 2 > kAutoStretchSteps;
+            }
+            return found;
 
             float Shift(AutoLine line)
             {
@@ -102,8 +109,6 @@ namespace TownRoadLane.Systems.Auto
             bool SameRoads(MarkingEndpoint from, MarkingEndpoint to) => a.from.edge == from.edge && a.to.edge == to.edge && SameDot(a.from, from) != SameDot(a.to, to);
             return SameRoads(b.from, b.to) || SameRoads(b.to, b.from);
         }
-
-        private static bool IsInTraffic(AutoLine line, Junction junction) => StepsInTraffic(line, junction) > 0;
 
         /// <summary>The inside of a right turn is the edge of the road, and hardly in traffic.
         /// </summary>
