@@ -15,6 +15,7 @@ using TownRoadLane.Components;
 using TownRoadLane.Geometry;
 using TownRoadLane.Systems.Prefabs;
 using TownRoadLane.Systems.Topology;
+using TownRoadLane.Utilities;
 using SubLane = Game.Net.SubLane;
 
 namespace TownRoadLane.Systems.Emission
@@ -41,6 +42,10 @@ namespace TownRoadLane.Systems.Emission
     public partial class MarkingSegmentEmissionSystem : GameSystemBase
     {
         private static readonly ILog log = Mod.log;
+
+        // Line curves of nodes with short dashes, with the key they were built for. Every pass
+        // needs them to count the dashes, and reading the dots of all nodes each time adds up.
+        private readonly Dictionary<Entity, (ulong key, Bezier4x3?[] curves)> _curveCache = new Dictionary<Entity, (ulong, Bezier4x3?[])>();
 
         private EntityQuery _nodesWithLines;
         private EntityQuery _ourSubLanes;
@@ -103,6 +108,7 @@ namespace TownRoadLane.Systems.Emission
         protected override void OnGameLoaded(Colossal.Serialization.Entities.Context serializationContext)
         {
             base.OnGameLoaded(serializationContext);
+            _curveCache.Clear();
             _passPending = true;
             _solidUnresolvedTicks = 0;
             _retryAnyUntil = UnityEngine.Time.realtimeSinceStartup + kPostLoadRetrySeconds;
@@ -252,7 +258,7 @@ namespace TownRoadLane.Systems.Emission
                 if (seg.lineIndex < 0 || seg.lineIndex >= lineCount) continue;
                 if (((MarkingStyle)seg.style).IsShortDashed())
                 {
-                    curves ??= BuildLineCurves(node);
+                    curves ??= GetLineCurves(node);
                     // Without a curve nothing is drawn yet; one key keeps the pass waiting for it.
                     int room = math.max(1, (kMaxDrawnSegments - visibleInLine[seg.lineIndex]) * kPassSlots);
                     int dashes = curves[seg.lineIndex] is Bezier4x3 curve
@@ -278,6 +284,52 @@ namespace TownRoadLane.Systems.Emission
             var line = EntityManager.GetBuffer<MarkingLine>(node, isReadOnly: true)[lineIndex];
             return MarkingEndpointExtractor.IsEdgeAliveButUnready(EntityManager, line.sourceEdge)
                 || MarkingEndpointExtractor.IsEdgeAliveButUnready(EntityManager, line.targetEdge);
+        }
+
+        /// <summary><see cref="BuildLineCurves"/>, unless neither the lines nor the roads have
+        /// changed since the last call.</summary>
+        private Bezier4x3?[] GetLineCurves(Entity node)
+        {
+            // Dots on a ring also depend on the lanes of the roundabout.
+            if (EntityManager.HasComponent<Roundabout>(node) || !EntityManager.HasBuffer<ConnectedEdge>(node)) return BuildLineCurves(node);
+
+            var h = Fnv1a.Create();
+            MarkingTopologySystem.AddLines(ref h, EntityManager.GetBuffer<MarkingLine>(node, isReadOnly: true));
+            var edges = EntityManager.GetBuffer<ConnectedEdge>(node, isReadOnly: true);
+            for (int i = 0; i < edges.Length; i++)
+            {
+                Entity edge = edges[i].m_Edge;
+                h.Add(edge);
+                h.Add(edge.Version);
+                if (!MarkingEndpointExtractor.IsEdgeExtractionReady(EntityManager, edge)) return BuildLineCurves(node);
+                h.Add(EntityManager.GetComponentData<Composition>(edge).m_Edge);
+                bool startsHere = EntityManager.GetComponentData<Game.Net.Edge>(edge).m_Start == node;
+                h.Add(startsHere);
+                var geometry = EntityManager.GetComponentData<EdgeGeometry>(edge);
+                AddCurve(ref h, geometry.m_Start.m_Left);
+                AddCurve(ref h, geometry.m_Start.m_Right);
+                AddCurve(ref h, geometry.m_End.m_Left);
+                AddCurve(ref h, geometry.m_End.m_Right);
+            }
+            if (_curveCache.TryGetValue(node, out var cached) && cached.key == h.Value) return cached.curves;
+            Bezier4x3?[] curves = BuildLineCurves(node);
+            _curveCache[node] = (h.Value, curves);
+            return curves;
+        }
+
+        private static void AddCurve(ref Fnv1a h, Bezier4x3 curve)
+        {
+            AddPoint(ref h, curve.a);
+            AddPoint(ref h, curve.b);
+            AddPoint(ref h, curve.c);
+            AddPoint(ref h, curve.d);
+        }
+
+        private static void AddPoint(ref Fnv1a h, float3 point)
+        {
+            h.Add(point.x);
+            h.Add(point.y);
+            h.Add(point.z);
         }
 
         /// <summary>Full curve of every line on the node, null where the line can't be built.</summary>

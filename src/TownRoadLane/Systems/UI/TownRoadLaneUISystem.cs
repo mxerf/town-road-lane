@@ -1,3 +1,4 @@
+using TownRoadLane.Systems.Auto;
 using TownRoadLane.Systems.Emission;
 using System;
 using System.Collections.Generic;
@@ -180,6 +181,7 @@ namespace TownRoadLane.Systems.UI
             h.Add((int)auto.level);
             h.Add(auto.edited);
             h.Add(auto.keepUpdated);
+            h.Add(AutoMarker.Supports(EntityManager, node));
             h.Add(Mod.Settings.AutoMarkingSync);
 
             if (node != Entity.Null && EntityManager.HasBuffer<MarkingLine>(node))
@@ -261,6 +263,7 @@ namespace TownRoadLane.Systems.UI
                 hoveredAreaInGame = _tool.HoveredAreaInGame,
                 canUndo = isActive && _tool.CanUndo,
                 canRedo = isActive && _tool.CanRedo,
+                autoSupported = AutoMarker.Supports(EntityManager, node),
                 autoLevel = (int)auto.level,
                 autoEdited = auto.edited,
                 autoUpdates = auto.keepUpdated,

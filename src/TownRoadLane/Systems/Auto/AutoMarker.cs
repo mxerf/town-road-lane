@@ -47,6 +47,8 @@ namespace TownRoadLane.Systems.Auto
         private const float kAutoInsideLaneM = 0.2f;
         // Stretches shorter than this are not drawn separately.
         private const float kAutoMinStretchM = 0.8f;
+        // AutoMarking.lanesHash of a node whose marking was taken off for want of lanes.
+        private const int kNothingDrawn = 0;
         // Positions are compared in steps of 10 cm.
         private const float kAutoHashStepsPerM = 10f;
 
@@ -58,6 +60,9 @@ namespace TownRoadLane.Systems.Auto
             public Bezier4x3 curve;
             public float halfWidth;
             public bool isTurn, turnsRight;
+            // The spare lane where one side has more lanes than the other: cars squeeze into their
+            // neighbour's lane there. It gets no borders of its own.
+            public bool isMerging;
             // Right of way the game gives the lane: 1 main road, 0 equal roads, -1 yield, -2 stop.
             // The Traffic mod's priority signs set the same lane flags.
             public int priority;
@@ -90,25 +95,48 @@ namespace TownRoadLane.Systems.Auto
         public static void Remove(EntityManager em, Entity node)
         {
             if (!em.HasComponent<AutoMarking>(node)) return;
+            Erase(em, node);
+            Forget(em, node);
+        }
+
+        private static void Erase(EntityManager em, Entity node)
+        {
             RemoveOwnAreas(em, node);
             List<HeldCorner> held = HoldCorners(em, node);
             RemoveOwnLines(em, node);
             RestoreCorners(em, node, held);
-            Forget(em, node);
+            EmptyBuffer<AutoMarkingLine>(em, node);
+            EmptyBuffer<AutoMarkingCut>(em, node);
+            EmptyBuffer<AutoMarkingArea>(em, node);
             em.MarkUpdated(node);
         }
 
+        /// <summary>Whether the node can be marked automatically at all.</summary>
+        public static bool Supports(EntityManager em, Entity node)
+            => node != Entity.Null && em.HasBuffer<Game.Net.SubLane>(node) && !em.HasComponent<Game.Net.Roundabout>(node);
+
         /// <summary>Draws the marking again if the lanes are no longer the ones it was drawn for.
-        /// Leaves it alone when the user has changed it or has turned the redraw off.</summary>
-        public static void Redraw(EntityManager em, Entity node)
+        /// Leaves it alone when the user has changed it or has turned the redraw off. Returns
+        /// whether the lines of the node were replaced.</summary>
+        public static bool Redraw(EntityManager em, Entity node)
         {
             var marking = em.GetComponentData<AutoMarking>(node);
-            if (!marking.keepUpdated || marking.edited) return;
-            // No lanes to go by: keep what is there.
-            if (!TryReadNode(em, node, out List<MarkingEndpoint> dots, out List<AutoLane> lanes, out List<Bezier4x3> traffic)) return;
-            if (HashLanes(dots, lanes, traffic) == marking.lanesHash && OwnLinesHaveDots(em, node, dots)) return;
+            if (!marking.keepUpdated || marking.edited) return false;
+            if (!TryReadNode(em, node, out List<MarkingEndpoint> dots, out List<AutoLane> lanes, out List<Bezier4x3> traffic))
+            {
+                // A roundabout now, or no lanes left. The choice stays with the node, so the
+                // marking comes back when there are lanes again.
+                if (marking.lanesHash == kNothingDrawn) return false;
+                Erase(em, node);
+                marking.lanesHash = kNothingDrawn;
+                em.SetComponentData(node, marking);
+                log.Info($"auto: node #{node.Index}: nothing to mark any more");
+                return true;
+            }
+            if (HashLanes(dots, lanes, traffic) == marking.lanesHash && OwnLinesHaveDots(em, node, dots)) return false;
             log.Info($"auto: node #{node.Index}: lanes changed, redrawing");
             Draw(em, node, marking.level, dots, lanes, traffic);
+            return true;
         }
 
         /// <summary>False when a line starts or ends at a road that has been replaced: the new one
@@ -132,12 +160,7 @@ namespace TownRoadLane.Systems.Auto
             dots = null;
             lanes = null;
             traffic = null;
-            if (node == Entity.Null || !em.Exists(node) || !em.HasBuffer<Game.Net.SubLane>(node)) return false;
-            if (em.HasComponent<Game.Net.Roundabout>(node))
-            {
-                log.Info($"auto: node #{node.Index} is a roundabout, not supported yet");
-                return false;
-            }
+            if (!Supports(em, node)) return false;
             dots = MarkingEndpointExtractor.Extract(em, node, log: false);
             lanes = ReadAutoLanes(em, node, dots, out traffic);
             if (lanes.Count > 0) return true;
@@ -156,7 +179,7 @@ namespace TownRoadLane.Systems.Auto
 
             var lines = em.GetBuffer<MarkingLine>(node);
             int firstLine = lines.Length;
-            List<AutoLine> wanted = CollectAutoLines(dots, lanes, traffic, lines, level);
+            List<AutoLine> wanted = CollectAutoLines(dots, lanes.FindAll(lane => !lane.isMerging), traffic, lines, level);
             var segments = em.GetBuffer<MarkingSegment>(node);
             foreach (AutoLine line in wanted)
             {
@@ -268,13 +291,17 @@ namespace TownRoadLane.Systems.Auto
             for (int i = wanted.Count - 1; i >= 0; i--)
                 if (MarkingNodeToolSystem.LineExists(existing, wanted[i].from, wanted[i].to)) wanted.RemoveAt(i);
             int room = math.max(0, MarkingNodeToolSystem.kMaxLinesPerNode - existing.Length);
-            if (wanted.Count > room) wanted.RemoveRange(room, wanted.Count - room);
+            if (wanted.Count > room)
+            {
+                log.Warn($"auto: {wanted.Count} lines needed, room for {room}: some are left out");
+                wanted.RemoveRange(room, wanted.Count - room);
+            }
             return wanted;
         }
 
         private static List<AutoLane> ReadAutoLanes(EntityManager em, Entity node, List<MarkingEndpoint> dots, out List<Bezier4x3> traffic)
         {
-            const CarLaneFlags kSkipped = CarLaneFlags.Unsafe | CarLaneFlags.Forbidden | CarLaneFlags.UTurnLeft | CarLaneFlags.UTurnRight;
+            const CarLaneFlags kSkipped = CarLaneFlags.Forbidden | CarLaneFlags.UTurnLeft | CarLaneFlags.UTurnRight;
             var result = new List<AutoLane>();
             traffic = new List<Bezier4x3>();
             var subLanes = em.GetBuffer<Game.Net.SubLane>(node, isReadOnly: true);
@@ -301,6 +328,7 @@ namespace TownRoadLane.Systems.Auto
                     halfWidth = math.distance(fromLeft.position.xz, fromRight.position.xz) * 0.5f,
                     isTurn = straightness < math.cos(kAutoTurnRad),
                     priority = (flags & CarLaneFlags.Stop) != 0 ? -2 : (flags & CarLaneFlags.Yield) != 0 ? -1 : (flags & CarLaneFlags.RightOfWay) != 0 ? 1 : 0,
+                    isMerging = (flags & CarLaneFlags.Unsafe) != 0,
                     turnsRight = math.dot(toLeft.tangent, new float2(heading.y, -heading.x)) > 0f,
                 });
             }
@@ -438,7 +466,7 @@ namespace TownRoadLane.Systems.Auto
         {
             foreach (AutoLane lane in lanes)
             {
-                if (lane.isTurn || lane.priority < line.priority) continue;
+                if (lane.isTurn || lane.isMerging || lane.priority < line.priority) continue;
                 for (int i = 0; i < kAutoStretchSteps; i++)
                     if (IsOnLane(curve, (i + 0.5f) / kAutoStretchSteps, line, lane, kAutoInsideLaneM)) return true;
             }
@@ -452,7 +480,7 @@ namespace TownRoadLane.Systems.Auto
         {
             foreach (AutoLane lane in lanes)
             {
-                bool givesWay = lane.priority < line.priority || (line.priority > 0 && !line.isTurn && lane.isTurn);
+                bool givesWay = lane.isMerging || lane.priority < line.priority || (line.priority > 0 && !line.isTurn && lane.isTurn);
                 if (!givesWay && IsOnLane(curve, t, line, lane, 0f)) return false;
             }
             return true;

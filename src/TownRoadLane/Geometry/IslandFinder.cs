@@ -64,7 +64,7 @@ namespace TownRoadLane.Geometry
         private readonly List<float3> _points;
         private readonly int[] _pointOfCrossing;
         private readonly List<Piece> _pieces = new List<Piece>();
-        private readonly List<(float2[] path, float halfWidth)> _lanes = new List<(float2[], float)>();
+        private readonly List<(float2[] path, float reach, Bounds2 bounds)> _lanes = new List<(float2[], float, Bounds2)>();
 
         public IslandFinder(List<float3> dots, List<MarkingIntersectionAnchor> crossings)
         {
@@ -138,7 +138,10 @@ namespace TownRoadLane.Geometry
         {
             var path = new float2[kLaneSteps + 1];
             for (int i = 0; i <= kLaneSteps; i++) path[i] = MathUtils.Position(curve, i / (float)kLaneSteps).xz;
-            _lanes.Add((path, halfWidth));
+            float reach = halfWidth - kLaneToleranceM;
+            var bounds = new Bounds2(path[0], path[0]);
+            foreach (float2 point in path) bounds |= point;
+            _lanes.Add((path, reach, MathUtils.Expand(bounds, reach)));
         }
 
         private void AddPiece(Piece piece)
@@ -310,9 +313,9 @@ namespace TownRoadLane.Geometry
 
         private bool IsOnLane(float2 point)
         {
-            foreach (var (path, halfWidth) in _lanes)
+            foreach (var (path, reach, bounds) in _lanes)
             {
-                float reach = halfWidth - kLaneToleranceM;
+                if (!MathUtils.Intersect(bounds, point)) continue;
                 for (int i = 0; i + 1 < path.Length; i++)
                     if (MathUtils.DistanceSquared(new Line2.Segment(path[i], path[i + 1]), point, out _) < reach * reach) return true;
             }

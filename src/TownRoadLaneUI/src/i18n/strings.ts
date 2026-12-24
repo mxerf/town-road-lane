@@ -30,12 +30,13 @@ const enUS = {
   "section.node":             "Intersection",
 
   // Automatic marking
+  "auto.unsupported":        "Automatic marking does not work on roundabouts yet.",
   "auto.mark":                "Mark junction",
   "auto.mark.tooltip":        "Automatic marking by the lanes of the junction. The level comes from the mod settings; your own lines and areas are kept.",
   "auto.title":               "Auto",
   "auto.remove.tooltip":      "Remove the automatic marking. Your own lines and areas are kept.",
   "auto.level.1":             "simple",
-  "auto.level.1.tooltip":     "Simple: only lines no traffic crosses",
+  "auto.level.1.tooltip":     "Simple: lines no traffic crosses, and dashes between lanes that turn together",
   "auto.level.2":             "with guides",
   "auto.level.2.tooltip":     "With guides: also a dashed line along turns that cross other traffic",
   "auto.level.3":             "detailed",
@@ -214,12 +215,13 @@ const ruRU: LocaleDict = {
   "section.node":             "Перекрёсток",
 
   // Automatic marking
+  "auto.unsupported":        "Авторазметка пока не работает на кольцах.",
   "auto.mark":                "Разметить перекрёсток",
   "auto.mark.tooltip":        "Авторазметка по полосам перекрёстка. Уровень берётся из настроек мода, твои линии и области остаются.",
   "auto.title":               "Авторазметка",
   "auto.remove.tooltip":      "Убрать авторазметку. Твои линии и области останутся.",
   "auto.level.1":             "простая",
-  "auto.level.1.tooltip":     "Простая: только линии, которые никто не пересекает",
+  "auto.level.1.tooltip":     "Простая: линии, которые никто не пересекает, и пунктир между полосами одного поворота",
   "auto.level.2":             "с направляющими",
   "auto.level.2.tooltip":     "С направляющими: ещё пунктир вдоль поворотов через чужой поток",
   "auto.level.3":             "подробная",
@@ -229,7 +231,7 @@ const ruRU: LocaleDict = {
   "auto.edited":              "Изменена вручную: при смене полос не перерисовывается.",
   "auto.restore":             "Вернуть авто",
   "auto.restore.tooltip":     "Нарисует авторазметку заново, твои правки в ней пропадут. Линии и области, добавленные тобой, останутся.",
-  "auto.updates":             "Обновлять самой",
+  "auto.updates":             "Обновлять при смене полос",
   "auto.updates.tooltip":     "Перерисовывать этот перекрёсток, когда меняется дорога или соединения полос",
   "auto.updates.off":         "Выключено для всех перекрёстков в настройках мода",
 
@@ -396,12 +398,13 @@ const ptBR: LocaleDict = {
   "section.node":             "Cruzamento",
 
   // Automatic marking
+  "auto.unsupported":        "A marcação automática ainda não funciona em rotatórias.",
   "auto.mark":                "Marcar cruzamento",
   "auto.mark.tooltip":        "Marcação automática pelas faixas do cruzamento. O nível vem das configurações do mod; suas linhas e áreas são mantidas.",
   "auto.title":               "Automática",
   "auto.remove.tooltip":      "Remover a marcação automática. Suas linhas e áreas são mantidas.",
   "auto.level.1":             "simples",
-  "auto.level.1.tooltip":     "Simples: só linhas que nenhum tráfego cruza",
+  "auto.level.1.tooltip":     "Simples: linhas que nenhum tráfego cruza e tracejado entre faixas que viram juntas",
   "auto.level.2":             "com guias",
   "auto.level.2.tooltip":     "Com guias: também uma linha tracejada nas conversões que cruzam outro tráfego",
   "auto.level.3":             "detalhada",
@@ -578,12 +581,13 @@ const zhHANS: LocaleDict = {
   "section.node":             "路口",
 
   // Automatic marking
+  "auto.unsupported":        "自动标线暂不支持环岛。",
   "auto.mark":                "标注路口",
   "auto.mark.tooltip":        "根据路口车道自动标线。级别取自模组设置；你自己的线和区域会保留。",
   "auto.title":               "自动标线",
   "auto.remove.tooltip":      "移除自动标线。你自己的线和区域会保留。",
   "auto.level.1":             "简单",
-  "auto.level.1.tooltip":     "简单：只画没有车流穿过的线",
+  "auto.level.1.tooltip":     "简单：没有车流穿过的线，以及一起转弯的车道之间的虚线",
   "auto.level.2":             "带引导线",
   "auto.level.2.tooltip":     "带引导线：在穿过其他车流的转弯处再加一条虚线",
   "auto.level.3":             "详细",

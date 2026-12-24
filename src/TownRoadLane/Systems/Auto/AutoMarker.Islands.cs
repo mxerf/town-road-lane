@@ -61,9 +61,33 @@ namespace TownRoadLane.Systems.Auto
                 foreach (MarkingAreaVertex vertex in outline) vertices.Add(vertex);
                 if (!TryHashCorners(em, node, areas.Length - 1, out int hash)) continue;
                 // The user has filled this one already.
-                if (FindArea(em, node, hash) < areas.Length - 1) MarkingAreaTopologySystem.RemoveArea(em, node, areas.Length - 1);
+                if (HasSameCorners(areas, vertices, areas.Length - 1)) MarkingAreaTopologySystem.RemoveArea(em, node, areas.Length - 1);
                 else added.Add(hash);
             }
+        }
+
+        /// <summary>True when an earlier area has the corners of this one, starting anywhere and in
+        /// either direction.</summary>
+        private static bool HasSameCorners(DynamicBuffer<MarkingArea> areas, DynamicBuffer<MarkingAreaVertex> vertices, int index)
+        {
+            MarkingArea area = areas[index];
+            for (int i = 0; i < index; i++)
+            {
+                MarkingArea other = areas[i];
+                if (other.vertexCount != area.vertexCount || other.firstVertex < 0 || other.firstVertex + other.vertexCount > vertices.Length) continue;
+                int found = 0;
+                for (int a = 0; a < area.vertexCount; a++)
+                {
+                    for (int b = 0; b < other.vertexCount; b++)
+                    {
+                        if (PolygonUtils.DistSqXZ(vertices[area.firstVertex + a].refPos, vertices[other.firstVertex + b].refPos) > 0.01f) continue;
+                        found++;
+                        break;
+                    }
+                }
+                if (found == area.vertexCount) return true;
+            }
+            return false;
         }
 
         /// <summary>Draws a solid line where the island ends at a road, and makes the outline

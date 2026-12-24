@@ -21,6 +21,7 @@ Click any intersection and draw your own markings:
 - **Area fills** over any polygon you outline — junction box (yellow box), white/yellow hatching, green bike lane, red bus lane, concrete, grass, sand, pavement, tiles, asphalt patch.
 - **Roundabouts** — anchor dots on the ring's lane boundaries; lines follow the ring, entries and exits bend like the game's own lanes, area edges follow the ring.
 - **Adjustable pattern fills** — junction box, hatching and chevrons built as real bars, with per-area thickness, spacing, angle, rotation and paint opacity.
+- **Automatic junction marking** — one button draws the lines from the junction's lanes, including connections set up in Traffic. Four levels, up to dashed guide lines and striped islands; redrawn when the lanes change. Everything it draws can be edited like your own lines. Roundabouts are not supported yet.
 - **Undo and redo** — `Ctrl+Z` / `Ctrl+Y`, up to 50 steps per junction.
 - **Hide vanilla markings** per intersection to start from a clean slate.
 - **Pin favourite styles** — star any entry in a style dropdown to keep it at the top of every list.

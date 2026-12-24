@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using Game;
 using Game.Common;
 using Game.Net;
@@ -7,6 +9,7 @@ using Unity.Collections;
 using Unity.Entities;
 using TownRoadLane.Components;
 using TownRoadLane.Geometry;
+using TownRoadLane.Systems.Tool;
 using TownRoadLane.Systems.Topology;
 
 namespace TownRoadLane.Systems.Auto
@@ -26,6 +29,12 @@ namespace TownRoadLane.Systems.Auto
     {
         private EntityQuery _markedNodes;
         private bool _wasOn = true;
+        // Redrawing a large junction takes tens of milliseconds, so a street of them is spread
+        // over several frames.
+        private const double kMaxMsPerFrame = 8;
+        private readonly Stopwatch _stopwatch = new Stopwatch();
+        private readonly List<Entity> _batch = new List<Entity>();
+        private MarkingNodeToolSystem _tool;
         private readonly HashSet<Entity> _updated = new HashSet<Entity>();
         // Nodes with roads that are not ready yet, and for how many frames.
         private readonly Dictionary<Entity, int> _waiting = new Dictionary<Entity, int>();
@@ -37,6 +46,7 @@ namespace TownRoadLane.Systems.Auto
         protected override void OnCreate()
         {
             base.OnCreate();
+            _tool = World.GetOrCreateSystemManaged<MarkingNodeToolSystem>();
             _markedNodes = GetEntityQuery(
                 ComponentType.ReadOnly<AutoMarking>(),
                 ComponentType.ReadOnly<Node>(),
@@ -62,8 +72,14 @@ namespace TownRoadLane.Systems.Auto
             foreach (Entity node in _waiting.Keys) _updated.Add(node);
             if (_updated.Count == 0) return;
 
-            foreach (Entity node in _updated)
+            _batch.Clear();
+            _batch.AddRange(_updated);
+            _stopwatch.Restart();
+            foreach (Entity node in _batch)
             {
+                if (_stopwatch.Elapsed.TotalMilliseconds > kMaxMsPerFrame) break;
+                // Taken off first: a node that throws must not come back every frame.
+                _updated.Remove(node);
                 _waiting.TryGetValue(node, out int waited);
                 _waiting.Remove(node);
                 if (!EntityManager.Exists(node) || EntityManager.HasComponent<Deleted>(node) || EntityManager.HasComponent<Temp>(node)
@@ -74,9 +90,15 @@ namespace TownRoadLane.Systems.Auto
                     else Mod.log.Warn($"auto: node #{node.Index} has a road without a shape, its marking is not redrawn");
                     continue;
                 }
-                AutoMarker.Redraw(EntityManager, node);
+                try
+                {
+                    if (AutoMarker.Redraw(EntityManager, node) && node == _tool.SelectedNode) _tool.OnLinesReplaced();
+                }
+                catch (Exception e)
+                {
+                    Mod.log.Error(e, $"auto: redrawing node #{node.Index} failed");
+                }
             }
-            _updated.Clear();
         }
 
         // Right after a load the shape of the roads is not there yet; the marking would be drawn

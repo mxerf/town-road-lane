@@ -30,6 +30,8 @@ namespace TownRoadLane.Systems.UI
         // Whether the Undo / Redo triggers would do anything right now.
         public bool canUndo;
         public bool canRedo;
+        // Roundabouts cannot be marked automatically.
+        public bool autoSupported;
         // Automatic marking of the node: AutoMarkingLevel or 0 for none, whether the user has
         // changed it since, and whether it follows the lanes here and in the mod settings.
         public int autoLevel;

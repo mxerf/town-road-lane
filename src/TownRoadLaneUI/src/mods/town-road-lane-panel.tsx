@@ -140,7 +140,8 @@ const PanelErrorFallback = ({ error, onRetry }: { error: Error; onRetry: () => v
 };
 
 // MarkingStyle values from C#, in dropdown order.
-const STYLE_VALUES = [0, 1, 14, 5, 8, 4, 10, 11, 15, 13, 12, 2, 3, 6, 7, 9] as const;
+// Keys 1..5 pick the first five, so new styles go after them.
+const STYLE_VALUES = [0, 1, 5, 8, 4, 14, 10, 11, 15, 13, 12, 2, 3, 6, 7, 9] as const;
 type StyleValue = typeof STYLE_VALUES[number];
 
 // STYLE_VALUES groups related looks for the dropdown (vanilla white, vanilla yellow, G87,
@@ -474,6 +475,8 @@ const AUTO_LEVEL_KEYS: Record<AutoLevel, { name: StringKey; tooltip: StringKey }
 const AutoMarkingBlock = ({ state }: { state: ToolStateVM }) => {
   const t = useT();
   const current = AUTO_LEVELS.find((level) => level === state.autoLevel);
+
+  if (!state.autoSupported) return <PanelHint>{t("auto.unsupported")}</PanelHint>;
 
   if (current === undefined) {
     return (

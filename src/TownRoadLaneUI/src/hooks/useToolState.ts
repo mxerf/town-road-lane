@@ -84,6 +84,8 @@ export interface ToolStateVM {
   // stack does not send them, so read them as `!!state.canUndo`.
   canUndo?: boolean;
   canRedo?: boolean;
+  // False on roundabouts, which cannot be marked automatically.
+  autoSupported: boolean;
   // Automatic marking of the node: an AUTO_LEVELS value, or 0 for none.
   autoLevel: number;
   // The user has changed something the marking drew, so it is no longer redrawn.
@@ -113,6 +115,7 @@ const EMPTY: ToolStateVM = {
   areas: [],
   canUndo: false,
   canRedo: false,
+  autoSupported: true,
   autoLevel: 0,
   autoEdited: false,
   autoUpdates: false,

@@ -418,7 +418,7 @@ namespace TownRoadLane.Systems.UI
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.AutoMark);
             if (level == 0) AutoMarker.Remove(EntityManager, node);
             else AutoMarker.Draw(EntityManager, node, level < 0 ? Mod.Settings.AutoMarkingDefaultLevel : (AutoMarkingLevel)level);
-            ClearUIHover();
+            _tool.OnLinesReplaced();
         }
 
         private void OnToggleAutoMarkingUpdates()
@@ -429,7 +429,7 @@ namespace TownRoadLane.Systems.UI
             marking.keepUpdated = !marking.keepUpdated;
             EntityManager.SetComponentData(node, marking);
             // Catch up with what changed while it was off.
-            if (Mod.Settings.AutoMarkingSync) AutoMarker.Redraw(EntityManager, node);
+            if (Mod.Settings.AutoMarkingSync && AutoMarker.Redraw(EntityManager, node)) _tool.OnLinesReplaced();
         }
 
         /// <summary>Removes every line, segment, area and the vanilla override from the selected
