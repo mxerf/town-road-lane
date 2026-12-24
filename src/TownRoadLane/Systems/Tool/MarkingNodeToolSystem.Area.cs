@@ -188,7 +188,7 @@ namespace TownRoadLane.Systems.Tool
             if (to.refIndex < 0 || to.refIndex >= _endpoints.Count) return;
             if (_selectedNode == Entity.Null || !EntityManager.HasComponent<Game.Net.Node>(_selectedNode)) return;
             float3 centre = EntityManager.GetComponentData<Game.Net.Node>(_selectedNode).m_Position;
-            MarkingAreaTopologySystem.SampleRingArc(centre, _endpoints[from.refIndex], _endpoints[to.refIndex], into);
+            AreaOutline.SampleRingArc(centre, _endpoints[from.refIndex], _endpoints[to.refIndex], into);
         }
 
         /// <summary>Appends interior samples of the shared line between two placed vertices.
@@ -203,7 +203,7 @@ namespace TownRoadLane.Systems.Tool
                 if (!TryDraftAnchorParamOnLine(to.kind, to.refIndex, lines[i], i, out float tTo)) continue;
                 if (math.abs(tTo - tFrom) < 1e-4f) continue;
                 if (!MarkingCurveBuilder.TryBuild(_endpoints, lines[i], out var bez)) continue;
-                MarkingAreaTopologySystem.SampleCurvedEdge(bez, tFrom, tTo, into);
+                AreaOutline.SampleCurvedEdge(bez, tFrom, tTo, into);
                 return true;
             }
             return false;
