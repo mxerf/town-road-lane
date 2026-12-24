@@ -311,6 +311,10 @@ public partial class CustomSecondaryLaneSystem : GameSystemBase
 		[ReadOnly]
 		public ComponentLookup<Roundabout> m_RoundaboutData;
 
+		// TRL: set per owner in Execute; see there.
+		public bool m_TRLForceHidden;
+		public bool m_TRLRoundabout;
+
 		[ReadOnly]
 		public Entity m_DefaultTheme;
 
@@ -406,6 +410,17 @@ public partial class CustomSecondaryLaneSystem : GameSystemBase
 							break;
 						}
 					}
+				}
+				// TRL: a hidden roundabout still generates its markings, as hidden lanes (the game's
+				// own mechanism: no CullingInfo, MeshBatch or MeshColor, so nothing is drawn). The
+				// ring's anchor dots are read from these lanes (RingGeometry.PlaceGuideDots) and
+				// must not go away when the markings are hidden.
+				m_TRLForceHidden = false;
+				m_TRLRoundabout = isNode && m_RoundaboutData.HasComponent(owner);
+				if (skipGeneration && m_TRLRoundabout)
+				{
+					skipGeneration = false;
+					m_TRLForceHidden = true;
 				}
 				if (skipGeneration) { goto skipMarkingGeneration; }
 				EdgeGeometry edgeGeometry = default(EdgeGeometry);
@@ -1380,6 +1395,8 @@ public partial class CustomSecondaryLaneSystem : GameSystemBase
 
 		private void CreateSecondaryLane(int jobIndex, ref int laneIndex, Entity owner, Entity prefab, LaneBuffer laneBuffer, Curve curveData, float2 startTangent, float2 endTangent, float2 hangingDistances, bool isHidden, bool isTemp, Temp ownerTemp)
 		{
+			// TRL: see m_TRLForceHidden.
+			isHidden |= m_TRLForceHidden;
 			PrefabRef component = new PrefabRef(prefab);
 			SecondaryLaneData secondaryLaneData = m_PrefabSecondaryLaneData[prefab];
 			float2 float5 = secondaryLaneData.m_LengthOffset.x;
@@ -1431,7 +1448,10 @@ public partial class CustomSecondaryLaneSystem : GameSystemBase
 				component4.m_Distances = hangingDistances;
 				flag = true;
 			}
-			if (laneBuffer.m_OldLanes.TryGetValue(laneKey, out var item))
+			// TRL: on a roundabout an old lane is only reused when it is shown or hidden as wanted
+			// now. Otherwise it stays in m_OldLanes, RemoveUnusedOldLanes deletes it, and a new one
+			// is made below. Everywhere else the game's rule is unchanged.
+			if (laneBuffer.m_OldLanes.TryGetValue(laneKey, out var item) && (!m_TRLRoundabout || m_CullingInfoData.HasComponent(item) != isHidden))
 			{
 				laneBuffer.m_OldLanes.Remove(laneKey);
 				m_CommandBuffer.SetComponent(jobIndex, item, curveData);

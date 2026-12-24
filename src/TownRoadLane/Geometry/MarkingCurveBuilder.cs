@@ -141,6 +141,17 @@ namespace TownRoadLane.Geometry
         /// <see cref="Build(MarkingEndpoint, MarkingEndpoint, float)"/>.</summary>
         public static Bezier4x3 Build(IReadOnlyList<MarkingEndpoint> endpoints, MarkingEndpoint src, MarkingEndpoint dst, float pullFactor)
         {
+            // Guide dots are on the game's own lines. Two on the same line: the line between
+            // them is that piece of the game's curve. Any other pair gets the plain curve; the
+            // entry shape below needs dots on a circle, which guide dots are not.
+            if (src.ring != null && ReferenceEquals(src.ring, dst.ring) && src.ring.TryGuideCurve(src.ringDot, dst.ringDot, out Bezier4x3 guide))
+            {
+                if (pullFactor <= kStraightPull) return Straight(src.position, dst.position);
+                float own = AdaptivePullFactor(src, dst);
+                float k = own > 1e-4f ? math.clamp(pullFactor, 0f, kMaxPullFactor) / own : 1f;
+                return new Bezier4x3(guide.a, guide.a + (guide.b - guide.a) * k, guide.d + (guide.c - guide.d) * k, guide.d);
+            }
+            if (src.ring != null || dst.ring != null) return Build(src, dst, pullFactor);
             if (src.isRing != dst.isRing && TryBuildRingJoin(endpoints, src, dst, pullFactor, out Bezier4x3 join)) return join;
             return Build(src, dst, pullFactor);
         }
@@ -400,6 +411,18 @@ namespace TownRoadLane.Geometry
                 if (endpoints[i].edge == edge && endpoints[i].gapIndex == gap)
                 {
                     ep = endpoints[i];
+                    return true;
+                }
+            }
+            // A ring id with no dot of exactly that id: the nearest guide dot to where it was.
+            if (RingGeometry.IsRingGap(gap))
+            {
+                for (int i = endpoints.Count - 1; i >= 0; i--)
+                {
+                    RingGeometry ring = endpoints[i].ring;
+                    if (ring == null) continue;
+                    if (!ring.TryLocateSaved(edge, gap, out int dot)) break;
+                    ep = ring.dots[dot].endpoint;
                     return true;
                 }
             }

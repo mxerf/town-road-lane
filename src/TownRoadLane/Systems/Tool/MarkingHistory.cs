@@ -14,7 +14,6 @@ namespace TownRoadLane.Systems.Tool
     public enum MarkingEditKind
     {
         ToggleLine,
-        RouteAroundRing,
         CloseArea,
         ToggleSegment,
         SetSegmentStyle,

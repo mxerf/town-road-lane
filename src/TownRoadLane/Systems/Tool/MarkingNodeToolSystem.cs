@@ -273,6 +273,7 @@ namespace TownRoadLane.Systems.Tool
 
         protected override JobHandle OnUpdate(JobHandle inputDeps)
         {
+            RereadDotsWhenDue();
             bool hitSomething = GetRaycastResult(out Entity hitEntity, out RaycastHit hit);
             bool hitNode = hitSomething && EntityManager.HasComponent<Node>(hitEntity);
             _cursorWorldPos = hitSomething ? hit.m_HitPosition : float3.zero;
@@ -457,6 +458,29 @@ namespace TownRoadLane.Systems.Tool
             }
         }
 
+        private const int kRereadDotsFrames = 8;
+        private int _rereadDotsIn;
+
+        private bool HasGuideDots()
+        {
+            for (int i = _endpoints.Count - 1; i >= 0; i--)
+                if (_endpoints[i].ring != null) return true;
+            return false;
+        }
+
+        /// <summary>Second read of a roundabout's dots, see <see cref="SelectNode"/>. Waits
+        /// for NodeSelected: a half-picked line or area holds indices into the dot list.</summary>
+        private void RereadDotsWhenDue()
+        {
+            if (_rereadDotsIn <= 0) return;
+            if (_selectedNode == Entity.Null || !EntityManager.Exists(_selectedNode)) { _rereadDotsIn = 0; return; }
+            if (_rereadDotsIn > 1) { _rereadDotsIn--; return; }
+            if (_state != MarkingToolState.NodeSelected) return;
+            _rereadDotsIn = 0;
+            _endpoints = MarkingEndpointExtractor.Extract(EntityManager, _selectedNode);
+            RefreshIntersectionAnchors();
+        }
+
         private void SelectNode(Entity node)
         {
             _selectedNode = node;
@@ -467,6 +491,15 @@ namespace TownRoadLane.Systems.Tool
             RefreshIntersectionAnchors();
             _sourceIdx = -1;
             _state = MarkingToolState.NodeSelected;
+            // A roundabout whose markings were hidden by a version before guide dots has no
+            // marking lanes left, so its ring dots are still on circles. Regenerating the node
+            // makes the lanes again, hidden; the dots are read once more when that is done.
+            _rereadDotsIn = 0;
+            if (EntityManager.HasComponent<Game.Net.Roundabout>(node) && !HasGuideDots())
+            {
+                EntityManager.MarkUpdated(node);
+                _rereadDotsIn = kRereadDotsFrames;
+            }
             int existingLines = EntityManager.HasBuffer<MarkingLine>(node)
                 ? EntityManager.GetBuffer<MarkingLine>(node, isReadOnly: true).Length
                 : 0;
@@ -489,10 +522,6 @@ namespace TownRoadLane.Systems.Tool
         /// overrides on the other lines survive.</summary>
         private void TogglePair(MarkingEndpoint src, MarkingEndpoint dst)
         {
-            // Roundabout: two road dots of different roads become a chain around the island
-            // instead of one curve across it (see MarkingNodeToolSystem.Ring.cs).
-            if (TryRouteAroundRing(src, dst)) return;
-
             MarkingHistory.Record(EntityManager, _selectedNode, MarkingEditKind.ToggleLine);
             if (!EntityManager.HasBuffer<MarkingLine>(_selectedNode))
                 EntityManager.AddBuffer<MarkingLine>(_selectedNode);
@@ -529,10 +558,19 @@ namespace TownRoadLane.Systems.Tool
         }
 
         private static bool LineStartsAt(MarkingLine line, MarkingEndpoint ep)
-            => line.sourceEdge == ep.edge && line.sourceGapIndex == ep.gapIndex;
+            => RefersTo(line.sourceEdge, line.sourceGapIndex, ep);
 
         private static bool LineEndsAt(MarkingLine line, MarkingEndpoint ep)
-            => line.targetEdge == ep.edge && line.targetGapIndex == ep.gapIndex;
+            => RefersTo(line.targetEdge, line.targetGapIndex, ep);
+
+        /// <summary>Whether a saved (edge, gapIndex) is this dot. On a roundabout a saved id
+        /// can be drawn from a dot with another id (RingGeometry.TryLocateSaved), and clicking
+        /// that dot must find the line.</summary>
+        private static bool RefersTo(Entity edge, int gap, MarkingEndpoint ep)
+        {
+            if (edge == ep.edge && gap == ep.gapIndex) return true;
+            return ep.ring != null && ep.ring.TryLocateSaved(edge, gap, out int dot) && dot == ep.ringDot;
+        }
 
         /// <summary>Next <see cref="MarkingStyle"/> value, wrapping around. New enum values join
         /// the cycle automatically.</summary>
