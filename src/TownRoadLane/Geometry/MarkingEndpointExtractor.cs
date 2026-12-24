@@ -42,6 +42,11 @@ namespace TownRoadLane.Geometry
         // y = entry section sweep, z = exit join angle, w = exit section sweep, radians. A
         // sweep of 0 means not known. Not saved, like isRing.
         public float4 ringJoin;
+        // Guide dot on a roundabout only (RingGeometry.PlaceGuideDots): the ring it was read
+        // from and its index in that ring's dots, so that MarkingCurveBuilder can take a line
+        // between two of them from the game's own curve. Not saved.
+        public RingGeometry ring;
+        public int ringDot;
     }
 
     /// <summary>

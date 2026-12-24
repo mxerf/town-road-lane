@@ -168,6 +168,7 @@ namespace TownRoadLane.Systems.UI
             h.Add(node != Entity.Null ? node.Index : -1);
             h.Add((int)_tool.CurrentStyle);
             h.Add(IsVanillaHidden(node));
+            h.Add(IsRoundabout(node));
             h.Add(_tool.LastClickedLine);
             h.Add(_tool.LastClickedTick);
             h.Add(_tool.HoveredLineInGame);
@@ -241,6 +242,7 @@ namespace TownRoadLane.Systems.UI
                 selectedNodeIndex = node != Entity.Null ? node.Index : -1,
                 currentStyle = (int)_tool.CurrentStyle,
                 vanillaHidden = IsVanillaHidden(node),
+                isRoundabout = IsRoundabout(node),
                 // Line or area under the cursor in the world (-1 = none), so React can highlight
                 // the matching row.
                 lastClickedLine = _tool.LastClickedLine,
@@ -350,6 +352,9 @@ namespace TownRoadLane.Systems.UI
 
             return vm;
         }
+
+        private bool IsRoundabout(Entity node)
+            => node != Entity.Null && EntityManager.HasComponent<Game.Net.Roundabout>(node);
 
         private bool IsVanillaHidden(Entity node)
             => node != Entity.Null

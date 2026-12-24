@@ -543,11 +543,15 @@ namespace TownRoadLane.Systems.Topology
         public static bool SampleRingArc(float3 centre, MarkingEndpoint from, MarkingEndpoint to, List<float3> into)
         {
             if (!from.isRing || !to.isRing) return false;
-            if (RingGeometry.BoundaryOfGap(from.gapIndex) != RingGeometry.BoundaryOfGap(to.gapIndex)) return false;
+            // Guide dots have no boundary number: two of them are on one circle when they are
+            // the same distance from the centre.
+            bool guideDots = from.gapIndex >= RingGeometry.kGuideGapBase || to.gapIndex >= RingGeometry.kGuideGapBase;
+            if (!guideDots && RingGeometry.BoundaryOfGap(from.gapIndex) != RingGeometry.BoundaryOfGap(to.gapIndex)) return false;
 
             float2 a = from.position.xz - centre.xz;
             float2 b = to.position.xz - centre.xz;
             float ra = math.length(a), rb = math.length(b);
+            if (guideDots && math.abs(ra - rb) > 0.3f) return false;
             if (ra < 0.5f || rb < 0.5f) return false;
 
             float angleA = math.atan2(a.y, a.x);

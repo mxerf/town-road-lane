@@ -23,6 +23,8 @@ namespace TownRoadLane.Systems.UI
         public int selectedNodeIndex = -1;
         public int currentStyle;
         public bool vanillaHidden;
+        // The selected node is a roundabout; the panel shows its notice then.
+        public bool isRoundabout;
         public int lastClickedLine = -1;
         public int lastClickedTick;
         public int hoveredLineInGame = -1;
