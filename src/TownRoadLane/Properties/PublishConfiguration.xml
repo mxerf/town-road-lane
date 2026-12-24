@@ -107,7 +107,7 @@ Contributors:
 	<!--Link to the forum post where the mod can be discussed-->
 	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/town-road-lane-road-markings-draw-your-own-lines-area-fills-on-any-intersection.1935028/" />
 	<!--Version of the mod-->
-	<ModVersion Value="2.6.0" />
+	<ModVersion Value="2.6.1" />
 	<!--Recommended version of the base game to use the mod-->
 	<GameVersion Value="1.7.*" />
 	<!--Dependency for the mod, can be set multiple times.
@@ -124,24 +124,17 @@ Contributors:
 	<RequiredDLC Value="" />
 	<!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
 	<ChangeLog>
-# 2.6.0 — game 1.7.0f1, roundabouts and pattern fills
+# 2.6.1 — roundabout line shape and fixes
 
-Most of the new features in this release come from **Azzadeltta**, who updated the mod for game 1.7.0f1 in the "Town Road Lane - Reforged" fork and offered the work back. Thank you!
+Changed:
+- Lines between a road and a roundabout follow the path of the game's own lanes more closely and join the ring without a corner (by Azzadeltta). Lines you have already drawn there take the new shape too, unless their curvature is 0%. Fills and hidden segments next to them can shift slightly, so check your roundabouts after updating.
+- A new line around the nose of a split, such as a ramp leaving a road, starts curved (by Azzadeltta).
 
 New:
-- Roundabouts. Anchor dots on the ring's lane boundaries; lines follow the ring, entries and exits bend like the game's own lanes, and area edges follow the ring. The game's own ring markings stay next to your lines.
-- Adjustable pattern fills: junction box, white and yellow hatching (new "adjustable" styles next to the G87 ones) and white or yellow chevrons, built as real bars clipped to the area. Thickness, spacing, angle, rotation and paint opacity per area.
-- Undo and redo: Ctrl+Z / Ctrl+Y, up to 50 steps per junction.
-- A line straight across the lanes starts straight, and 0% curvature gives a true straight line.
-- Reworked panel: Lines and Areas side tabs, mouse-wheel value changes, undo and redo buttons, reset with confirmation.
-- Brazilian Portuguese (by CrNet0) and Simplified Chinese (by Beicxxxx) translations.
+- On roads with parking, the second row of anchor dots also reaches the kerb (by Azzadeltta).
 
 Fixed:
-- Game 1.7.0f1: area fills were drawn under road wear and dirt.
-- Game 1.7.0f1: G87 line and curb styles fell back to the game's standard lines, because the G87 packs now finish loading a few seconds after the game starts. Wait in the main menu for a few seconds before opening a city.
-- Fewer repeated warnings in the log.
-
-Cities saved with 2.5.0 load as before. Cities saved with Town Road Lane - Reforged load too: its patterned fills become the new adjustable styles. The G87 packs stay dependencies.
+- Cities saved with an early version of the mod could lose their lines when the old data was converted (by CrNet0). Lines that are already lost do not come back.
 	</ChangeLog>
 	<!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
 	<ExternalLink Type="github" Url="https://github.com/mxerf/town-road-lane" />
