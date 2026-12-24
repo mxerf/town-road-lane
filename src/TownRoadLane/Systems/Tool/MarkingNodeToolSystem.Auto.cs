@@ -48,8 +48,8 @@ namespace TownRoadLane.Systems.Tool
             Simple = 1,
             // Also one dashed line along the inside of every turn that crosses other traffic.
             Guided = 2,
-            // Every lane border. Where traffic crosses it, a turn's line is dashed and any other
-            // line has a gap.
+            // Every lane border. Where traffic crosses it, the inside of a turn and the lines
+            // between lanes turning together are dashed; any other line has a gap.
             Detailed = 3,
         }
 
@@ -72,8 +72,9 @@ namespace TownRoadLane.Systems.Tool
         {
             public MarkingEndpoint from, to;
             public MarkingStyle style;
-            public bool isTurn;
             public bool splitByTraffic;
+            // Drawn dashed where traffic crosses it, instead of leaving a gap.
+            public bool dashedInTraffic;
         }
 
         /// <summary>Marks the selected node, or moves its automatic marking on to the next level.
@@ -249,20 +250,22 @@ namespace TownRoadLane.Systems.Tool
                 opposite |= (SameDot(other.fromLeft, to) && SameDot(other.toLeft, from)) || (SameDot(other.fromRight, to) && SameDot(other.toRight, from));
             }
             bool divider = laneOnRight && laneOnLeft && !opposite;
+            // One dashed edge is enough to lead through a turn; with both, the left turns of a
+            // junction fill its middle with crosses.
+            bool insideOfTurn = lane.isTurn && rightBorder == lane.turnsRight;
             var line = new AutoLine
             {
                 from = from,
                 to = to,
                 style = opposite ? MarkingStyle.DoubleSolid : divider ? MarkingStyle.Dashed : MarkingStyle.Solid,
-                isTurn = lane.isTurn,
+                dashedInTraffic = insideOfTurn || (divider && lane.isTurn),
                 splitByTraffic = level == AutoLevel.Detailed,
             };
             if (level != AutoLevel.Detailed && !(divider && lane.isTurn)
                 && IsCrossed(MarkingCurveBuilder.Build(dots, from, to, MarkingCurveBuilder.DefaultPullFactor(from, to)), traffic))
             {
-                bool insideOfTurn = lane.isTurn && rightBorder == lane.turnsRight;
                 if (level != AutoLevel.Guided || !insideOfTurn) return;
-                line.style = MarkingStyle.Dashed;
+                line.style = MarkingStyle.DashedDense;
             }
             wanted.Add(line);
         }
@@ -285,8 +288,9 @@ namespace TownRoadLane.Systems.Tool
                     lineIndex = lineIndex,
                     tStart = start,
                     tEnd = end,
-                    visible = !current || line.isTurn,
-                    style = (int)(current && line.isTurn ? MarkingStyle.Dashed : line.style),
+                    visible = !current || line.dashedInTraffic,
+                    // Short dashes: other lines cut the crossed part into pieces of a few metres.
+                    style = (int)(current ? MarkingStyle.DashedDense : line.style),
                 });
                 start = end;
                 current = next;
