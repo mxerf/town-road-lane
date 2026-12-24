@@ -760,6 +760,37 @@ export const HintKey = styled.span`
   font-variant-numeric: tabular-nums;
 `;
 
+// "Draw a new area": the main action of the Areas tab, so it is filled with the active
+// tab's blue instead of the plain button grey.
+export const DrawAreaBtn = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: ${T.space2};
+  padding: 9rem ${T.space2};
+  background-color: rgb(40, 74, 128);
+  color: #ffffff;
+  border: 1rem solid ${T.colorAccentSoft};
+  border-radius: ${T.radiusSm};
+  font-size: ${T.fontSizeLg};
+  font-weight: ${T.fontWeightMedium};
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color ${T.transitionFast}, border-color ${T.transitionFast};
+
+  > svg {
+    flex-shrink: 0;
+    display: block;
+    margin-right: ${T.space1};
+  }
+
+  &:hover {
+    background-color: rgb(52, 92, 156);
+    border-color: ${T.colorAccent};
+  }
+`;
+
 export const Btn = styled.button<{ $danger?: boolean; $full?: boolean }>`
   display: flex;
   align-items: center;

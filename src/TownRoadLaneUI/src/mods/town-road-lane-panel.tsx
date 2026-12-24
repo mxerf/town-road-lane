@@ -40,7 +40,7 @@ import {
 } from "../hooks/usePinnedStyles";
 import { registerSegmentAnchor, setAnchorExpanded, segKey, areaKey } from "../hooks/positionRegistry";
 import { useConfirm, useKeyedConfirm, Confirm } from "../hooks/useConfirm";
-import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark } from "../components/icons";
+import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark, Plus } from "../components/icons";
 import { LineStylePreview, AreaStylePreview, isG87LineStyle } from "../components/stylePreviews";
 import { Dropdown, DropdownOption } from "../components/Dropdown";
 import { TooltipProvider, Tooltip } from "../components/Tooltip";
@@ -52,6 +52,7 @@ import {
   PanelStickyChrome,
   PanelScroll,
   PanelTitle,
+  DrawAreaBtn,
   PanelHeaderRow,
   CloseBtn,
   StatusRow,
@@ -695,10 +696,11 @@ const TownRoadLanePanelInner = () => {
                 // Areas shown as a list while the tool draws lines (an area was just closed,
                 // or area mode was left with Esc / RMB): one click goes back to drawing.
                 <Tooltip content={t("mode.area.tooltip")}>
-                  <Btn $full onClick={() => cmdToggleAreaMode()}>
-                    <AreaMark size={12} />
+                  <DrawAreaBtn onClick={() => cmdToggleAreaMode()}>
+                    <Plus size={16} color="#ffffff" />
+                    <AreaMark size={18} color="#ffffff" />
                     <span>{t("area.draft.start")}</span>
-                  </Btn>
+                  </DrawAreaBtn>
                 </Tooltip>
               )}
             </>
