@@ -10,6 +10,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using TownRoadLane.Components;
 using TownRoadLane.Geometry;
+using TownRoadLane.Systems.Auto;
 using TownRoadLane.Systems.Emission;
 using TownRoadLane.Utilities;
 using static TownRoadLane.Geometry.PolygonUtils;
@@ -185,12 +186,19 @@ namespace TownRoadLane.Systems.Topology
                 }
             }
 
-            // Split parameters per line, starting with the ends 0 and 1.
+            // Split parameters per line, starting with the ends 0 and 1. The automatic marking has
+            // already cut its lines where traffic crosses them. Those cuts stay as they are, and
+            // only the user's own lines add more.
             var boundaries = new List<List<float>>(lineCount);
+            var isPrecut = new bool[lineCount];
             for (int i = 0; i < lineCount; i++)
             {
                 var b = new List<float>(4);
                 b.Add(0f); b.Add(1f);
+                isPrecut[i] = oldSegmentsByLine[i].Count > 0 && AutoMarker.IsOwn(EntityManager, node, linesSnapshot[i]);
+                if (isPrecut[i])
+                    foreach (MarkingSegment segment in oldSegmentsByLine[i])
+                        if (segment.tStart > 0f) b.Add(segment.tStart);
                 boundaries.Add(b);
             }
             // Settings is null only during early startup, before any node can have lines.
@@ -206,7 +214,7 @@ namespace TownRoadLane.Systems.Topology
                 if (!bezierValid[i]) continue;
                 for (int j = i + 1; j < lineCount; j++)
                 {
-                    if (!bezierValid[j]) continue;
+                    if (!bezierValid[j] || (isPrecut[i] && isPrecut[j])) continue;
                     var hits = BezierIntersection.Intersect(beziers[i], beziers[j]);
 
                     // Drop hits near an endpoint and shallow grazes, then keep only the first hit
@@ -248,7 +256,7 @@ namespace TownRoadLane.Systems.Topology
 
             for (int i = 0; i < lineCount; i++)
             {
-                if (!bezierValid[i]) continue;
+                if (!bezierValid[i] || isPrecut[i]) continue;
                 EnforceMinSegmentLength(boundaries[i], beziers[i], minSegmentLengthM);
             }
 

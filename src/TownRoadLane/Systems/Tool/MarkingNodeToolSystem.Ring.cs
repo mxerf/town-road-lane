@@ -35,7 +35,7 @@ namespace TownRoadLane.Systems.Tool
         // beyond it the error grows quickly (see MarkingCurveBuilder.ResolveTravelTangents).
         private const float kRingMaxArcRad = 90f * math.PI / 180f;
         // MarkingSegmentEmissionSystem cannot draw more lines than this on one node.
-        private const int kMaxLinesPerNode = 64;
+        internal const int kMaxLinesPerNode = 64;
 
         /// <summary>Routes the pair around the ring. Returns false when this is not a case for
         /// routing (not a roundabout, a ring dot involved, same road, roads too close together),
@@ -174,7 +174,7 @@ namespace TownRoadLane.Systems.Tool
             return 1f - math.abs(2f * f - 1f);
         }
 
-        private static bool LineExists(DynamicBuffer<MarkingLine> lines, MarkingEndpoint a, MarkingEndpoint b)
+        internal static bool LineExists(DynamicBuffer<MarkingLine> lines, MarkingEndpoint a, MarkingEndpoint b)
         {
             for (int i = 0; i < lines.Length; i++)
             {

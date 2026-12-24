@@ -5,6 +5,7 @@ using Game.Modding;
 using Game.Net;
 using Game.SceneFlow;
 using TownRoadLane.Localization;
+using TownRoadLane.Systems.Auto;
 using TownRoadLane.Systems.Emission;
 using TownRoadLane.Systems.Prefabs;
 using TownRoadLane.Systems.Tool;
@@ -135,6 +136,7 @@ namespace TownRoadLane
             // on the classes: migration, line topology, line emission; line topology, area
             // topology, area emission.
             updateSystem.UpdateAt<MarkingPairMigrationSystem>(SystemUpdatePhase.Modification1);
+            updateSystem.UpdateAt<AutoMarkingSyncSystem>(SystemUpdatePhase.Modification1);
             updateSystem.UpdateAt<MarkingTopologySystem>(SystemUpdatePhase.Modification1);
             updateSystem.UpdateAt<MarkingSegmentEmissionSystem>(SystemUpdatePhase.Modification1);
             updateSystem.UpdateAt<MarkingAreaTopologySystem>(SystemUpdatePhase.Modification1);
@@ -143,6 +145,8 @@ namespace TownRoadLane
             // shrink-and-budget ear clipping, which can leave fills invisible, with a full
             // triangulation of the real outline.
             updateSystem.UpdateAt<MarkingAreaTriangulationSystem>(SystemUpdatePhase.Modification2B);
+
+            updateSystem.UpdateAt<AutoMarkingWatchSystem>(SystemUpdatePhase.ModificationEnd);
 
             updateSystem.UpdateAt<TownRoadLaneUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<WhatsNewSystem>(SystemUpdatePhase.UIUpdate);

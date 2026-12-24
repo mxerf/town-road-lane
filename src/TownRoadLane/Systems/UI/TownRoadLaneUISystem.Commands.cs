@@ -1,3 +1,4 @@
+using TownRoadLane.Systems.Auto;
 using TownRoadLane.Systems.Emission;
 using System;
 using System.Collections.Generic;
@@ -90,6 +91,7 @@ namespace TownRoadLane.Systems.UI
             int s = MarkingSegment.FindIndex(segs, lineIndex, segmentIndexPerLine);
             if (s < 0) { log.Warn($"ToggleSegment: line#{lineIndex} seg#{segmentIndexPerLine} not found"); return; }
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.ToggleSegment);
+            AutoMarker.NoteLineEdit(EntityManager, node, lineIndex);
             var seg = segs[s];
             seg.visible = !seg.visible;
             segs[s] = seg;
@@ -106,6 +108,7 @@ namespace TownRoadLane.Systems.UI
             int s = MarkingSegment.FindIndex(segs, lineIndex, segmentIndexPerLine);
             if (s < 0) { log.Warn($"SetSegmentStyle: line#{lineIndex} seg#{segmentIndexPerLine} not found"); return; }
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetSegmentStyle);
+            AutoMarker.NoteLineEdit(EntityManager, node, lineIndex);
             var seg = segs[s];
             seg.style = style;
             segs[s] = seg;
@@ -119,6 +122,7 @@ namespace TownRoadLane.Systems.UI
                 || !IsInRange(lines, lineIndex)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetLineStyle);
+            AutoMarker.NoteLineEdit(EntityManager, node, lineIndex);
             var ln = lines[lineIndex];
             ln.style = style;
             lines[lineIndex] = ln;
@@ -152,6 +156,7 @@ namespace TownRoadLane.Systems.UI
                 || !IsInRange(lines, lineIndex)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetLineCurvature, lineIndex);
+            AutoMarker.NoteLineEdit(EntityManager, node, lineIndex);
             var ln = lines[lineIndex];
             ln.curvature = math.saturate(percent / 100f) * MarkingCurveBuilder.kMaxPullFactor;
             lines[lineIndex] = ln;
@@ -192,6 +197,7 @@ namespace TownRoadLane.Systems.UI
                 || !IsInRange(lines, lineIndex)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.DeleteLine);
+            AutoMarker.NoteLineEdit(EntityManager, node, lineIndex);
             lines.RemoveAt(lineIndex);
             // Reindex rather than rebuild, so the other lines keep their segment overrides and
             // area anchors follow the shifted indices.
@@ -276,6 +282,7 @@ namespace TownRoadLane.Systems.UI
                 || !IsInRange(areas, areaIndex)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetAreaStyle);
+            AutoMarker.NoteAreaEdit(EntityManager, node, areaIndex);
             var area = areas[areaIndex];
             area.styleId = styleId;
             areas[areaIndex] = area;
@@ -318,6 +325,7 @@ namespace TownRoadLane.Systems.UI
                     return;
             }
             MarkingHistory.Record(EntityManager, node, edit, areaIndex);
+            AutoMarker.NoteAreaEdit(EntityManager, node, areaIndex);
             areas[areaIndex] = area;
             log.Debug($"UI: set area#{areaIndex} pattern → {area.thickness} m / {area.spacing} m / {area.angle}° on node#{node.Index}");
         }
@@ -328,6 +336,7 @@ namespace TownRoadLane.Systems.UI
             if (!TryGetPatternArea("SetAreaOpacity", areaIndex, out var node, out var areas, out _)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetAreaOpacity, areaIndex);
+            AutoMarker.NoteAreaEdit(EntityManager, node, areaIndex);
             var area = areas[areaIndex];
             area.opacity = percent <= 0 || percent >= 100 ? 0f : math.clamp(percent, 20, 100) / 100f;
             areas[areaIndex] = area;
@@ -340,6 +349,7 @@ namespace TownRoadLane.Systems.UI
             if (!TryGetPatternArea("SetAreaRotation", areaIndex, out var node, out var areas, out _)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.SetAreaRotation, areaIndex);
+            AutoMarker.NoteAreaEdit(EntityManager, node, areaIndex);
             var area = areas[areaIndex];
             area.rotation = ((degrees % 360) + 360) % 360;
             areas[areaIndex] = area;
@@ -351,6 +361,7 @@ namespace TownRoadLane.Systems.UI
             if (!TryGetPatternArea("ResetAreaPattern", areaIndex, out var node, out var areas, out _)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.ResetAreaPattern);
+            AutoMarker.NoteAreaEdit(EntityManager, node, areaIndex);
             var area = areas[areaIndex];
             area.thickness = area.spacing = area.angle = area.opacity = area.rotation = 0f;
             areas[areaIndex] = area;
@@ -364,6 +375,7 @@ namespace TownRoadLane.Systems.UI
                 || !IsInRange(areas, areaIndex)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.ToggleAreaVisible);
+            AutoMarker.NoteAreaEdit(EntityManager, node, areaIndex);
             var area = areas[areaIndex];
             area.visible = !area.visible;
             areas[areaIndex] = area;
@@ -378,6 +390,7 @@ namespace TownRoadLane.Systems.UI
                 || !IsInRange(areas, areaIndex)) return;
 
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.DeleteArea);
+            AutoMarker.NoteAreaEdit(EntityManager, node, areaIndex);
             MarkingAreaTopologySystem.RemoveArea(EntityManager, node, areaIndex);
             EntityManager.MarkUpdated(node);
             ClearUIHover();
@@ -409,6 +422,7 @@ namespace TownRoadLane.Systems.UI
         {
             if (!TryGetSelectedNode("ResetNode", out var node)) return;
             MarkingHistory.Record(EntityManager, node, MarkingEditKind.ResetNode);
+            AutoMarker.Forget(EntityManager, node);
 
             if (EntityManager.HasBuffer<MarkingLine>(node))
                 EntityManager.GetBuffer<MarkingLine>(node).Clear();

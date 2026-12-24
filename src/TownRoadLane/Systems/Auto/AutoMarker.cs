@@ -1,33 +1,37 @@
 using System.Collections.Generic;
+using Colossal.Logging;
 using Colossal.Mathematics;
 using Game.Net;
 using Unity.Entities;
 using Unity.Mathematics;
 using TownRoadLane.Components;
 using TownRoadLane.Geometry;
-using TownRoadLane.Systems.Topology;
+using TownRoadLane.Systems.Tool;
 using TownRoadLane.Utilities;
 
-namespace TownRoadLane.Systems.Tool
+namespace TownRoadLane.Systems.Auto
 {
     /// <summary>
-    /// Automatic guide lines for an ordinary junction (proof of concept). Reads the lanes the
-    /// game has already built on the node and marks the borders of each lane:
+    /// Automatic marking of an ordinary junction. Reads the lanes the game has already built on
+    /// the node and marks the borders of each lane:
     ///  - dashed between neighbouring lanes that make the same movement: they leave one road side
     ///    by side and arrive at another side by side, like a double left turn;
     ///  - double solid between opposite directions;
     ///  - solid along the outer edge of a movement.
-    /// What happens where other traffic drives across a line depends on <see cref="AutoLevel"/>.
-    /// Pressing the button again on the same node replaces the lines with the next level.
+    /// What happens where other traffic drives across a line depends on the
+    /// <see cref="AutoMarkingLevel"/>.
     ///
     /// Lane connections edited with the Traffic mod need no special case: it replaces the node's
     /// lanes with its own of the same kind, so the lanes read here already follow its settings.
     ///
-    /// The result is ordinary <see cref="MarkingLine"/>s between ordinary dots, added as one undo
-    /// step. Existing lines are kept.
+    /// The result is ordinary <see cref="MarkingLine"/>s and areas between ordinary dots. What
+    /// was drawn is remembered on the node (<see cref="AutoMarking"/>), so that it can be replaced
+    /// later; lines and areas of the user are kept.
     /// </summary>
-    public partial class MarkingNodeToolSystem
+    internal static partial class AutoMarker
     {
+        private static readonly ILog log = Mod.log;
+
         // Gap numbers below this are the main row of dots at the node (see
         // MarkingEndpointExtractor): the borders of the driving lanes.
         private const int kAutoMainGapEnd = 1000;
@@ -43,27 +47,8 @@ namespace TownRoadLane.Systems.Tool
         private const float kAutoInsideLaneM = 0.2f;
         // Stretches shorter than this are not drawn separately.
         private const float kAutoMinStretchM = 0.8f;
-
-        private enum AutoLevel
-        {
-            // Lines no traffic crosses, and dashed lines between lanes that turn together.
-            Simple = 1,
-            // Also one dashed line along the inside of every turn that crosses other traffic.
-            Guided = 2,
-            // Every lane border. Where traffic crosses it, the inside of a turn and the lines
-            // between lanes turning together are dashed, and so is the edge of a main road where
-            // others have to give way to it; any other line has a gap.
-            Detailed = 3,
-            // Detailed, with striped fills where the lines enclose a place nobody drives over.
-            Islands = 4,
-        }
-
-        // What the button added last, so that the next press can replace it. Not saved.
-        private Entity _autoNode;
-        private AutoLevel _autoLevel;
-        private readonly List<AutoLine> _autoLines = new List<AutoLine>();
-        // Corner positions of each fill: indexes into the node's buffers shift with later edits.
-        private readonly List<float3[]> _autoIslands = new List<float3[]>();
+        // Positions are compared in steps of 10 cm.
+        private const float kAutoHashStepsPerM = 10f;
 
         /// <summary>A lane across the node, by the dots on its borders. Left and right are as the
         /// driver sees them.</summary>
@@ -93,43 +78,74 @@ namespace TownRoadLane.Systems.Tool
             public float? curvature;
         }
 
-        /// <summary>Marks the selected node, or moves its automatic marking on to the next level.
-        /// Returns the number of lines added.</summary>
-        public int AutoMark()
+        /// <summary>Marks the node at the given level, replacing its earlier automatic marking.
+        /// With <paramref name="skipEmpty"/> a level that has nothing to draw here gives way to the
+        /// next one. Returns the number of lines added.</summary>
+        public static int Draw(EntityManager em, Entity node, AutoMarkingLevel level, bool skipEmpty)
         {
-            Entity node = _selectedNode;
-            EntityManager em = EntityManager;
-            if (node == Entity.Null || !em.Exists(node) || !em.HasBuffer<Game.Net.SubLane>(node)) return 0;
+            if (!TryReadNode(em, node, out List<MarkingEndpoint> dots, out List<AutoLane> lanes, out List<Bezier4x3> traffic)) return 0;
+            return Draw(em, node, level, skipEmpty, dots, lanes, traffic);
+        }
+
+        /// <summary>Draws the marking again if the lanes are no longer the ones it was drawn for.
+        /// Leaves it alone when the user has changed it or has turned the redraw off.</summary>
+        public static void Redraw(EntityManager em, Entity node)
+        {
+            var marking = em.GetComponentData<AutoMarking>(node);
+            if (!marking.keepUpdated || marking.edited) return;
+            // No lanes to go by: keep what is there.
+            if (!TryReadNode(em, node, out List<MarkingEndpoint> dots, out List<AutoLane> lanes, out List<Bezier4x3> traffic)) return;
+            if (HashLanes(dots, lanes, traffic) == marking.lanesHash && OwnLinesHaveDots(em, node, dots)) return;
+            log.Info($"auto: node #{node.Index}: lanes changed, redrawing");
+            Draw(em, node, marking.level, skipEmpty: false, dots, lanes, traffic);
+        }
+
+        /// <summary>False when a line starts or ends at a road that has been replaced: the new one
+        /// can have exactly the same lanes in the same place.</summary>
+        private static bool OwnLinesHaveDots(EntityManager em, Entity node, List<MarkingEndpoint> dots)
+        {
+            if (!em.HasBuffer<AutoMarkingLine>(node)) return true;
+            var own = em.GetBuffer<AutoMarkingLine>(node, isReadOnly: true);
+            for (int i = 0; i < own.Length; i++)
+            {
+                AutoMarkingLine line = own[i];
+                if (!dots.Exists(dot => dot.edge == line.sourceEdge && dot.gapIndex == line.sourceGapIndex)
+                    || !dots.Exists(dot => dot.edge == line.targetEdge && dot.gapIndex == line.targetGapIndex)) return false;
+            }
+            return true;
+        }
+
+        private static bool TryReadNode(EntityManager em, Entity node, out List<MarkingEndpoint> dots, out List<AutoLane> lanes, out List<Bezier4x3> traffic)
+        {
+            dots = null;
+            lanes = null;
+            traffic = null;
+            if (node == Entity.Null || !em.Exists(node) || !em.HasBuffer<Game.Net.SubLane>(node)) return false;
             if (em.HasComponent<Game.Net.Roundabout>(node))
             {
                 log.Info($"auto: node #{node.Index} is a roundabout, not supported yet");
-                return 0;
+                return false;
             }
+            dots = MarkingEndpointExtractor.Extract(em, node, log: false);
+            lanes = ReadAutoLanes(em, node, dots, out traffic);
+            if (lanes.Count > 0) return true;
+            log.Info($"auto: node #{node.Index}: {traffic.Count} car lane(s), none matched to dots");
+            return false;
+        }
 
-            List<MarkingEndpoint> dots = MarkingEndpointExtractor.Extract(em, node, log: false);
-            List<AutoLane> lanes = ReadAutoLanes(em, node, dots, out List<Bezier4x3> traffic);
-            if (lanes.Count == 0)
-            {
-                log.Info($"auto: node #{node.Index}: {traffic.Count} car lane(s), none matched to dots");
-                return 0;
-            }
-
-            MarkingHistory.Record(em, node, MarkingEditKind.AutoMark);
+        private static int Draw(EntityManager em, Entity node, AutoMarkingLevel level, bool skipEmpty,
+            List<MarkingEndpoint> dots, List<AutoLane> lanes, List<Bezier4x3> traffic)
+        {
             if (!em.HasBuffer<MarkingLine>(node)) em.AddBuffer<MarkingLine>(node);
             if (!em.HasBuffer<MarkingSegment>(node)) em.AddBuffer<MarkingSegment>(node);
-
-            // Nothing left to replace (undone, reset, another node): start from the first level.
-            // Fills go first, while the lines their corners refer to are still there.
-            RemoveAutoIslands(em, node);
-            int removed = RemoveAutoLines(em, node);
-            int level = removed > 0 ? (int)_autoLevel % (int)AutoLevel.Islands + 1 : (int)AutoLevel.Simple;
+            int removed = RemoveOwn(em, node);
 
             var lines = em.GetBuffer<MarkingLine>(node);
-            List<AutoLine> wanted = CollectAutoLines(dots, lanes, traffic, lines, (AutoLevel)level);
-            while (wanted.Count == 0 && level < (int)AutoLevel.Detailed)
+            List<AutoLine> wanted = CollectAutoLines(dots, lanes, traffic, lines, level);
+            while (skipEmpty && wanted.Count == 0 && level < AutoMarkingLevel.Detailed)
             {
                 level++;
-                wanted = CollectAutoLines(dots, lanes, traffic, lines, (AutoLevel)level);
+                wanted = CollectAutoLines(dots, lanes, traffic, lines, level);
             }
 
             var segments = em.GetBuffer<MarkingSegment>(node);
@@ -140,24 +156,9 @@ namespace TownRoadLane.Systems.Tool
                 if (line.splitByTraffic)
                     AddStretches(segments, lines.Length - 1, line, MarkingCurveBuilder.Build(dots, line.from, line.to, added.curvature), lanes);
             }
-            // Before the lines are declared up to date below: islands bring lines of their own.
-            int islands = level == (int)AutoLevel.Islands ? AddIslands(em, node, dots, lanes, traffic, wanted) : 0;
-            lines = em.GetBuffer<MarkingLine>(node);
-            _autoNode = node;
-            _autoLevel = (AutoLevel)level;
-            _autoLines.Clear();
-            _autoLines.AddRange(wanted);
-            // MarkingTopologySystem cuts lines only where they cross and merges cuts that are close
-            // together, which moves these by a metre. When all lines are ours, tell it the segments
-            // are up to date. It still rebuilds them after a load or a later edit, and the cuts then
-            // become approximate; keeping them needs a mark in the saved segment.
-            bool exact = level >= (int)AutoLevel.Detailed && wanted.Count > 0 && lines.Length == wanted.Count;
-            if (exact)
-            {
-                var state = new MarkingTopologyState { linesHash = MarkingTopologySystem.HashLines(lines) };
-                if (em.HasComponent<MarkingTopologyState>(node)) em.SetComponentData(node, state);
-                else em.AddComponentData(node, state);
-            }
+            var islands = new List<int>();
+            if (level == AutoMarkingLevel.Islands) AddIslands(em, node, dots, lanes, traffic, wanted, islands);
+            Remember(em, node, level, wanted, islands, HashLanes(dots, lanes, traffic));
             em.MarkUpdated(node);
 
             int main = 0, yielding = 0;
@@ -167,8 +168,58 @@ namespace TownRoadLane.Systems.Tool
                 if (lane.priority < 0) yielding++;
             }
             // Info: in-game tests are read from this line.
-            log.Info($"auto: node #{node.Index}: level {_autoLevel}, {traffic.Count} car lane(s), {lanes.Count} matched to dots ({main} main, {yielding} yielding), {removed} line(s) replaced, {wanted.Count} added, {islands} island(s){(exact ? ", exact cuts" : "")}");
+            log.Info($"auto: node #{node.Index}: level {level}, {traffic.Count} car lane(s), {lanes.Count} matched to dots ({main} main, {yielding} yielding), {removed} line(s) replaced, {wanted.Count} added, {islands.Count} island(s)");
             return wanted.Count;
+        }
+
+        private static void Remember(EntityManager em, Entity node, AutoMarkingLevel level, List<AutoLine> lines, List<int> islands, int lanesHash)
+        {
+            bool known = em.HasComponent<AutoMarking>(node);
+            AutoMarking marking = known ? em.GetComponentData<AutoMarking>(node) : new AutoMarking { keepUpdated = true };
+            marking.level = level;
+            marking.edited = false;
+            marking.lanesHash = lanesHash;
+            if (known) em.SetComponentData(node, marking);
+            else em.AddComponentData(node, marking);
+
+            var ownLines = EmptyBuffer<AutoMarkingLine>(em, node);
+            foreach (AutoLine line in lines) ownLines.Add(new AutoMarkingLine(ToMarkingLine(line)));
+            var ownAreas = EmptyBuffer<AutoMarkingArea>(em, node);
+            foreach (int hash in islands) ownAreas.Add(new AutoMarkingArea { cornersHash = hash });
+        }
+
+        private static DynamicBuffer<T> EmptyBuffer<T>(EntityManager em, Entity node) where T : unmanaged, IBufferElementData
+        {
+            var buffer = em.HasBuffer<T>(node) ? em.GetBuffer<T>(node) : em.AddBuffer<T>(node);
+            buffer.Clear();
+            return buffer;
+        }
+
+        /// <summary>Fingerprint of everything the marking depends on. The order of the lanes and
+        /// the entities behind them do not count, and positions are rounded: a rebuild that
+        /// changes nothing, or a load, must give the same value.</summary>
+        private static int HashLanes(List<MarkingEndpoint> dots, List<AutoLane> lanes, List<Bezier4x3> traffic)
+        {
+            ulong sum = 0;
+            foreach (MarkingEndpoint dot in dots) sum += HashOf(1, 0, dot.position);
+            foreach (AutoLane lane in lanes)
+                sum += HashOf(2, lane.priority, lane.fromLeft.position, lane.fromRight.position, lane.toLeft.position, lane.toRight.position);
+            foreach (Bezier4x3 lane in traffic) sum += HashOf(3, 0, lane.a, lane.d);
+            return (int)(sum ^ (sum >> 32));
+        }
+
+        private static ulong HashOf(int kind, int value, params float3[] points)
+        {
+            var h = Fnv1a.Create();
+            h.Add(kind);
+            h.Add(value);
+            foreach (float3 point in points)
+            {
+                var rounded = (int2)math.round(point.xz * kAutoHashStepsPerM);
+                h.Add(rounded.x);
+                h.Add(rounded.y);
+            }
+            return h.Value;
         }
 
         private static MarkingLine ToMarkingLine(AutoLine line)
@@ -182,27 +233,8 @@ namespace TownRoadLane.Systems.Tool
                 curvature = line.curvature ?? MarkingCurveBuilder.DefaultPullFactor(line.from, line.to),
             };
 
-        /// <summary>Removes the lines the last press added to this node, as far as they are still
-        /// there.</summary>
-        private int RemoveAutoLines(EntityManager em, Entity node)
-        {
-            if (_autoNode != node) return 0;
-            int removed = 0;
-            var lines = em.GetBuffer<MarkingLine>(node);
-            for (int i = lines.Length - 1; i >= 0; i--)
-            {
-                bool ours = false;
-                foreach (AutoLine line in _autoLines) ours |= LineStartsAt(lines[i], line.from) && LineEndsAt(lines[i], line.to);
-                if (!ours) continue;
-                lines.RemoveAt(i);
-                MarkingTopologySystem.OnLineRemoved(em, node, i);
-                removed++;
-            }
-            return removed;
-        }
-
         private static List<AutoLine> CollectAutoLines(List<MarkingEndpoint> dots, List<AutoLane> lanes, List<Bezier4x3> traffic,
-            DynamicBuffer<MarkingLine> existing, AutoLevel level)
+            DynamicBuffer<MarkingLine> existing, AutoMarkingLevel level)
         {
             var wanted = new List<AutoLine>();
             foreach (AutoLane lane in lanes)
@@ -211,8 +243,8 @@ namespace TownRoadLane.Systems.Tool
                 AddBorder(wanted, lanes, traffic, dots, lane, rightBorder: true, level);
             }
             for (int i = wanted.Count - 1; i >= 0; i--)
-                if (LineExists(existing, wanted[i].from, wanted[i].to)) wanted.RemoveAt(i);
-            int room = math.max(0, kMaxLinesPerNode - existing.Length);
+                if (MarkingNodeToolSystem.LineExists(existing, wanted[i].from, wanted[i].to)) wanted.RemoveAt(i);
+            int room = math.max(0, MarkingNodeToolSystem.kMaxLinesPerNode - existing.Length);
             if (wanted.Count > room) wanted.RemoveRange(room, wanted.Count - room);
             return wanted;
         }
@@ -278,7 +310,7 @@ namespace TownRoadLane.Systems.Tool
         /// <summary>Adds the line along one border of a lane, unless it is already there or the
         /// level leaves it out because traffic crosses it.</summary>
         private static void AddBorder(List<AutoLine> wanted, List<AutoLane> lanes, List<Bezier4x3> traffic, List<MarkingEndpoint> dots,
-            AutoLane lane, bool rightBorder, AutoLevel level)
+            AutoLane lane, bool rightBorder, AutoMarkingLevel level)
         {
             MarkingEndpoint from = rightBorder ? lane.fromRight : lane.fromLeft;
             MarkingEndpoint to = rightBorder ? lane.toRight : lane.toLeft;
@@ -309,16 +341,16 @@ namespace TownRoadLane.Systems.Tool
                 isTurn = lane.isTurn,
                 priority = priority,
                 dashedInTraffic = insideOfTurn || (divider && lane.isTurn),
-                splitByTraffic = level >= AutoLevel.Detailed,
+                splitByTraffic = level >= AutoMarkingLevel.Detailed,
                 isStraightDivider = divider && !lane.isTurn,
             };
             // Lanes that turn together are kept apart by a solid line; it becomes dashed only
             // where the turn leaves or joins other traffic.
-            if (level >= AutoLevel.Detailed && divider && lane.isTurn) line.style = MarkingStyle.Solid;
-            if (level < AutoLevel.Detailed && !(divider && lane.isTurn)
+            if (level >= AutoMarkingLevel.Detailed && divider && lane.isTurn) line.style = MarkingStyle.Solid;
+            if (level < AutoMarkingLevel.Detailed && !(divider && lane.isTurn)
                 && IsCrossed(MarkingCurveBuilder.Build(dots, from, to, MarkingCurveBuilder.DefaultPullFactor(from, to)), traffic))
             {
-                if (level != AutoLevel.Guided || !insideOfTurn) return;
+                if (level != AutoMarkingLevel.Guided || !insideOfTurn) return;
                 line.style = MarkingStyle.DashedShort;
             }
             wanted.Add(line);

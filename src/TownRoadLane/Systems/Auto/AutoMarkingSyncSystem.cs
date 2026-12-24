@@ -1,0 +1,89 @@
+using System.Collections.Generic;
+using Colossal.Logging;
+using Game;
+using Game.Common;
+using Game.Net;
+using Game.Tools;
+using Unity.Collections;
+using Unity.Entities;
+using TownRoadLane.Components;
+using TownRoadLane.Geometry;
+using TownRoadLane.Systems.Topology;
+
+namespace TownRoadLane.Systems.Auto
+{
+    /// <summary>
+    /// Redraws the automatic marking of a node after its lanes have changed: a road was rebuilt,
+    /// or lane connections or priorities were edited in the Traffic mod. That mod needs no
+    /// special case, since it has the game rebuild the node's lanes as well.
+    ///
+    /// Lanes are rebuilt late in the frame, and what the marking writes has to go through the
+    /// systems of Modification1. So <see cref="AutoMarkingWatchSystem"/> notes the updated nodes
+    /// at the end of a frame and this system looks at them at the start of the next. The redraw
+    /// tags the node Updated again; its lanes come out the same then and it ends there.
+    /// </summary>
+    [UpdateBefore(typeof(MarkingTopologySystem))]
+    public partial class AutoMarkingSyncSystem : GameSystemBase
+    {
+        private static readonly ILog log = Mod.log;
+
+        private readonly HashSet<Entity> _updated = new HashSet<Entity>();
+        private readonly List<Entity> _waiting = new List<Entity>();
+
+        public void Add(Entity node) => _updated.Add(node);
+
+        protected override void OnUpdate()
+        {
+            if (_updated.Count == 0) return;
+            foreach (Entity node in _updated)
+            {
+                if (!EntityManager.Exists(node) || EntityManager.HasComponent<Deleted>(node) || EntityManager.HasComponent<Temp>(node)
+                    || !EntityManager.HasComponent<AutoMarking>(node)) continue;
+                if (!HasReadyRoads(node)) { _waiting.Add(node); continue; }
+                AutoMarker.Redraw(EntityManager, node);
+            }
+            _updated.Clear();
+            foreach (Entity node in _waiting) _updated.Add(node);
+            _waiting.Clear();
+        }
+
+        // Right after a load the shape of the roads is not there yet; the marking would be drawn
+        // for a node with some of its roads missing.
+        private bool HasReadyRoads(Entity node)
+        {
+            if (!EntityManager.HasBuffer<ConnectedEdge>(node)) return true;
+            var edges = EntityManager.GetBuffer<ConnectedEdge>(node, isReadOnly: true);
+            for (int i = 0; i < edges.Length; i++)
+                if (MarkingEndpointExtractor.IsEdgeAliveButUnready(EntityManager, edges[i].m_Edge)) return false;
+            return true;
+        }
+    }
+
+    /// <summary>Tells <see cref="AutoMarkingSyncSystem"/> which nodes were updated this frame.
+    /// Runs in ModificationEnd: the tag is set all through the modification phases and removed at
+    /// the end of the frame.</summary>
+    public partial class AutoMarkingWatchSystem : GameSystemBase
+    {
+        private AutoMarkingSyncSystem _sync;
+        private EntityQuery _updatedNodes;
+
+        protected override void OnCreate()
+        {
+            base.OnCreate();
+            _sync = World.GetOrCreateSystemManaged<AutoMarkingSyncSystem>();
+            _updatedNodes = GetEntityQuery(
+                ComponentType.ReadOnly<AutoMarking>(),
+                ComponentType.ReadOnly<Node>(),
+                ComponentType.ReadOnly<Updated>(),
+                ComponentType.Exclude<Temp>(),
+                ComponentType.Exclude<Deleted>());
+            RequireForUpdate(_updatedNodes);
+        }
+
+        protected override void OnUpdate()
+        {
+            using var nodes = _updatedNodes.ToEntityArray(Allocator.Temp);
+            foreach (Entity node in nodes) _sync.Add(node);
+        }
+    }
+}
