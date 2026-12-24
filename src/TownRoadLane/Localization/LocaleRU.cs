@@ -17,6 +17,7 @@ namespace TownRoadLane.Localization
 
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kEdgeGroup), "Краевая линия у бордюра" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kParkingGroup), "Разметка параллельной парковки" },
+                { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kAutoGroup), "Авторазметка перекрёстков" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kSegmentGroup), "Редактор разметки — разрезание на сегменты" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kSegmentDevGroup), "Разрезание сегментов — тонкая настройка" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kKeybindGroup), "Горячие клавиши" },
@@ -44,6 +45,10 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)), "Стиль концевой черты парковки" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)),
                     "Короткая поперечная черта в начале и конце парковочного квартала. «Нет» отключает черты. Варианты «G87» требуют мод [G87] Road Markings. Изменения вступают в силу после перезапуска игры." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)), "Перерисовывать при изменении полос" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)),
+                    "Перекрёстки, размеченные кнопкой авторазметки, перерисовываются, когда меняются их полосы: после перестройки дороги или правки соединений и приоритетов в моде Traffic. Без Traffic тоже работает. Перекрёстки, где авторазметка исправлена вручную, не трогаются. После повторного включения обновится всё, что изменилось за это время." },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.SegmentMinLengthM)), "Минимальная длина сегмента (м)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.SegmentMinLengthM)),

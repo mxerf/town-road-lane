@@ -18,6 +18,7 @@ namespace TownRoadLane.Localization
 
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kEdgeGroup), "路缘侧边线" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kParkingGroup), "路边停车标线" },
+                { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kAutoGroup), "路口自动标线" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kSegmentGroup), "标线编辑器——线段拆分" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kSegmentDevGroup), "线段拆分——微调" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kKeybindGroup), "快捷键" },
@@ -39,6 +40,10 @@ namespace TownRoadLane.Localization
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)), "停车区端线样式" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)), "停车区起点和终点的垂直短线。“无”表示不画端线。“G87”选项需要 [G87] Road Markings mod。重启游戏后生效。" },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)), "车道变化时重新绘制" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.AutoMarkingSync)),
+                    "用自动标线按钮标注的路口，在车道发生变化时会重新绘制：例如重建道路，或在 Traffic 模组中修改车道连接和优先级之后。没有 Traffic 也能使用。手动修改过自动标线的路口不会被改动。重新开启后，期间变化过的路口会一并更新。" },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.SegmentMinLengthM)), "最小线段长度（米）" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.SegmentMinLengthM)), "画出的线相交时会被拆分成线段（每段可单独隐藏或改样式）。短于此值的线段会并入相邻线段。数值越低，密集标线拆得越细；越高，擦边线产生的碎段越少。默认 1.0 米。路口下次编辑标线时生效，重新载入存档后全部生效。" },

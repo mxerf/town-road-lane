@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Colossal.Logging;
 using Game;
 using Game.Common;
 using Game.Net;
@@ -25,16 +24,36 @@ namespace TownRoadLane.Systems.Auto
     [UpdateBefore(typeof(MarkingTopologySystem))]
     public partial class AutoMarkingSyncSystem : GameSystemBase
     {
-        private static readonly ILog log = Mod.log;
-
+        private EntityQuery _markedNodes;
+        private bool _wasOn = true;
         private readonly HashSet<Entity> _updated = new HashSet<Entity>();
         private readonly List<Entity> _waiting = new List<Entity>();
 
         public void Add(Entity node) => _updated.Add(node);
 
+        protected override void OnCreate()
+        {
+            base.OnCreate();
+            _markedNodes = GetEntityQuery(
+                ComponentType.ReadOnly<AutoMarking>(),
+                ComponentType.ReadOnly<Node>(),
+                ComponentType.Exclude<Temp>(),
+                ComponentType.Exclude<Deleted>());
+        }
+
         protected override void OnUpdate()
         {
+            bool isOn = Mod.Settings == null || Mod.Settings.AutoMarkingSync;
+            if (isOn && !_wasOn)
+            {
+                // Catch up with what changed while it was off.
+                using var nodes = _markedNodes.ToEntityArray(Allocator.Temp);
+                foreach (Entity node in nodes) _updated.Add(node);
+            }
+            _wasOn = isOn;
+            if (!isOn) _updated.Clear();
             if (_updated.Count == 0) return;
+
             foreach (Entity node in _updated)
             {
                 if (!EntityManager.Exists(node) || EntityManager.HasComponent<Deleted>(node) || EntityManager.HasComponent<Temp>(node)
