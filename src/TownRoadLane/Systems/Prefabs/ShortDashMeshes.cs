@@ -47,6 +47,9 @@ namespace TownRoadLane.Systems.Prefabs
                 }
                 float length = PatternLength(mesh);
                 curve.m_OverrideLength = length * scale;
+                // MeshSystem has already run in this pass and only looks at prefabs created in the
+                // same frame: without the update the copy stays without mesh data and draws nothing.
+                prefabSystem.UpdatePrefab(clone);
                 log.Info($"short dashes: '{copy}' repeats every {curve.m_OverrideLength:F2} m instead of {length:F2}");
             }
         }
