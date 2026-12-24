@@ -52,6 +52,7 @@ import {
   PanelStickyChrome,
   PanelScroll,
   PanelTitle,
+  PanelVersion,
   PanelHeaderRow,
   CloseBtn,
   StatusRow,
@@ -431,6 +432,7 @@ const PanelHeader = ({ canUndo, canRedo }: { canUndo: boolean; canRedo: boolean 
     <PanelHeaderRow>
       <PanelTitle>
         <span>{t("panel.appTitle")}</span>
+        <PanelVersion>v{__MOD_VERSION__}</PanelVersion>
       </PanelTitle>
       <Tooltip content={t("panel.undo.tooltip")}>
         <CloseBtn $disabled={!canUndo} onClick={() => { if (canUndo) cmdUndo(); }}>
