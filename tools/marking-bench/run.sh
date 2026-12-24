@@ -13,7 +13,7 @@ if git -C "$repo" cat-file -e "$base:src/TownRoadLane/Systems/Auto/AutoMarkingRu
     git -C "$repo" archive "$base" src/TownRoadLane | tar -x -C "$out/base"
 fi
 # Build output stays in a volume, so that only what changed is compiled again.
-docker run --rm -e "FILTER=${1:-}" -v "$repo:/repo:ro" -v "$managed:/managed:ro" -v "$out:/out" -v marking-bench:/build \
+docker run --rm -e "FILTER=${1:-}" -v "$repo:/repo:ro" -v "$managed:/managed:ro" -v "$out:/out" -v ${BENCH_VOLUME:-marking-bench}:/build \
     -e MANAGED=/managed -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -e DOTNET_NOLOGO=1 mcr.microsoft.com/dotnet/sdk:9.0 sh -c '
 build() { # name, mod sources
     mkdir -p "/build/$1"; rm -f "/build/$1"/*.cs; cp /repo/tools/marking-bench/*.cs /repo/tools/marking-bench/*.csproj "/build/$1/"
