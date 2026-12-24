@@ -94,6 +94,7 @@ internal sealed class Scenario
                     new float3(c[6], c[7], c[8]) - origin, new float3(c[9], c[10], c[11]) - origin),
             });
         }
+        scenario.Surface.Add(RoadNode.Hull(scenario.Dots.ConvertAll(dot => dot.position.xz)));
         return scenario;
     }
 

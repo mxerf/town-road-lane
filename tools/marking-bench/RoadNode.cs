@@ -118,7 +118,8 @@ internal static class RoadNode
         return shift;
     }
 
-    private static float2[] Hull(List<float2> points)
+    /// <summary>Convex outline of the points.</summary>
+    public static float2[] Hull(List<float2> points)
     {
         points = [.. points.OrderBy(p => p.x).ThenBy(p => p.y)];
         var hull = new List<float2>();

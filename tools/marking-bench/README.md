@@ -17,7 +17,9 @@ check found something. The console lists what got better or worse by the checks.
 ## Junctions
 
 - `scenarios.txt`: made-up junctions, one per line; the format is described in the file.
-- `nodes/*.json`: junctions exported from the game.
+- `nodes/*.json`: junctions exported from the game. Build the mod with
+  `dotnet build -c Release -p:ExportNodes=true` and load a city; every kind of junction in it is
+  saved to `ModsData/TownRoadLane/nodes` in the game's data folder. Copy the interesting ones here.
 
 For made-up junctions `LaneConnector.cs` joins the lanes by the rules of the game's `LaneSystem`,
 and the shape of the lanes comes from the game's own code. Not modelled: roundabouts, bicycles,

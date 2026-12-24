@@ -111,6 +111,14 @@
 		<Compile Remove="Diagnostics\UserPairEmissionDumpSystem.cs" />
 	</ItemGroup>
 
+	<!-- Saves the junctions of a city for tools/marking-bench: -p:ExportNodes=true. -->
+	<PropertyGroup Condition="'$(ExportNodes)' == 'true'">
+		<DefineConstants>$(DefineConstants);EXPORT_NODES</DefineConstants>
+	</PropertyGroup>
+	<ItemGroup Condition="'$(ExportNodes)' != 'true'">
+		<Compile Remove="Diagnostics\NodeExportSystem.cs" />
+	</ItemGroup>
+
 	<!-- ModVersion in PublishConfiguration.xml is the single version source: it sets the
 	     assembly version here, and webpack.config.js puts it in the UI module banner. -->
 	<Target Name="VersionFromPublishConfiguration" BeforeTargets="GetAssemblyVersion">

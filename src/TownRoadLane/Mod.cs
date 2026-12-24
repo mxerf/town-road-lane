@@ -11,7 +11,7 @@ using TownRoadLane.Systems.Prefabs;
 using TownRoadLane.Systems.Tool;
 using TownRoadLane.Systems.Topology;
 using TownRoadLane.Systems.UI;
-#if DEBUG
+#if DEBUG || EXPORT_NODES
 using TownRoadLane.Diagnostics;
 #endif
 
@@ -78,6 +78,9 @@ namespace TownRoadLane
             // after loading.
             VanillaSurfaceLateClone.Register(updateSystem.World);
 
+#if EXPORT_NODES
+            updateSystem.UpdateAt<NodeExportSystem>(SystemUpdatePhase.ModificationEnd);
+#endif
 #if DEBUG
             // Developer prefab surveys. Debug builds only, and even there off unless the hidden
             // DiagnosticDumps setting is on: they write tens of thousands of lines per boot.
