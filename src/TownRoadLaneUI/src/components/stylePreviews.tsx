@@ -16,8 +16,8 @@ const BIKE_GREEN = "#4aa054";
 const BUS_RED = "#b04a38";
 
 // MarkingStyle values: 0 Solid, 1 Dashed, 2 G87 Solid, 3 G87 Dashed, 4 Double Solid,
-// 5 Dashed dense, 14 Dashed short, 15 Yellow dashed short, 6 G87 Yellow, 7 G87 Yellow Dashed, 8 Dashed long, 9 Curb, 10-13 vanilla
-// yellow (solid, dashed, double, solid+dashed). G87 variants draw the same preview as the
+// 5 Dashed dense, 6 G87 Yellow, 7 G87 Yellow Dashed, 8 Dashed long, 9 Curb, 10-13 vanilla
+// yellow (solid, dashed, double, solid+dashed), 14 Dashed short, 15 Yellow dashed short. G87 variants draw the same preview as the
 // vanilla ones; callers add a "G87" text mark next to it.
 export const isG87LineStyle = (style: number): boolean =>
   style === 2 || style === 3 || style === 6 || style === 7;

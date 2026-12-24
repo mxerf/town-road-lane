@@ -16,12 +16,12 @@ A road-marking mod for **Cities: Skylines II**: a manual marking editor for inte
 ### Marking editor
 Click any intersection and draw your own markings:
 
-- **Lines** between anchor dots — solid, dashed (short / normal / long), double solid, a vanilla yellow set (solid / dashed / double / solid + dashed), G87 white or yellow styles, and a curb line, with adjustable curvature and per-segment visibility.
+- **Lines** between anchor dots — solid, dashed (short / dense / normal / long), double solid, a vanilla yellow set (solid / dashed / double / solid + dashed), G87 white or yellow styles, and a curb line, with adjustable curvature and per-segment visibility.
 - **Anchor dots everywhere you need them** — on every lane boundary, on the carriageway edge (including past parking lanes), and in a second "setback" row 8 m before the junction, so you can draw the solid no-lane-change stretch in front of the stop line.
 - **Area fills** over any polygon you outline — junction box (yellow box), white/yellow hatching, green bike lane, red bus lane, concrete, grass, sand, pavement, tiles, asphalt patch.
 - **Roundabouts** — anchor dots on the ring's lane boundaries; lines follow the ring, entries and exits bend like the game's own lanes, area edges follow the ring.
 - **Adjustable pattern fills** — junction box, hatching and chevrons built as real bars, with per-area thickness, spacing, angle, rotation and paint opacity.
-- **Automatic junction marking** — one button draws the lines from the junction's lanes, including connections set up in Traffic. Four levels, up to dashed guide lines and striped islands; redrawn when the lanes change. Everything it draws can be edited like your own lines. Roundabouts are not supported yet.
+- **Automatic junction marking** — one button draws the lines from the junction's lanes, including connections set up in Traffic. Five levels, up to dashed guide lines and striped islands, the last one a test that keeps complicated junctions calm; redrawn when the lanes change. Everything it draws can be edited like your own lines. Roundabouts are not supported yet.
 - **Undo and redo** — `Ctrl+Z` / `Ctrl+Y`, up to 50 steps per junction.
 - **Hide vanilla markings** per intersection to start from a clean slate.
 - **Pin favourite styles** — star any entry in a style dropdown to keep it at the top of every list.
@@ -101,8 +101,9 @@ The build compiles the C# systems, bundles the React UI via webpack, and deploys
   - `Systems/Emission/` — turns marking data into game lanes and area fills, incl. the replacement lane generator;
   - `Systems/Prefabs/` — marking and surface prefabs cloned from vanilla and G87 packs;
   - `Systems/Tool/`, `Systems/UI/` — the in-game tool, its overlay and the panel bindings;
-  - `Diagnostics/` — developer-only dumps, Debug builds only.
+  - `Diagnostics/` — developer-only dumps: Debug builds, or `-p:ExportNodes=true` for the junction export.
 - `src/TownRoadLaneUI/` — React (cohtml) UI: tool panel, toolbar button, localization.
+- `tools/marking-bench/` — draws the automatic marking without the game, to work on its rules.
 
 ## Credits
 

@@ -67,6 +67,7 @@ internal static class Program
             ["group"] = scenario.Group,
             ["note"] = scenario.Note,
             ["surface"] = new JsonArray([.. scenario.Surface.Select(ring => Points(ring))]),
+            // Only the main row: MarkingEndpointExtractor.kExtendedGapBase, private in earlier revisions.
             ["dots"] = Points(scenario.Dots.Where(dot => dot.gapIndex < 1000).Select(dot => dot.position.xz)),
             ["lanes"] = new JsonArray([.. junction.lanes.Select(lane => new JsonObject
             {

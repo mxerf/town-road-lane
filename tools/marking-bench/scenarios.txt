@@ -58,7 +58,7 @@ bend 90, 2x2 median | 0: 2+2 median 2 | 90: 2+2 median 2
 bend 60, 1+1 to 2+2 | 0: 1+1 | 120: 2+2
 five roads | 0: 2+2 | 72: 1+1 | 144: 2+2 | 216: 1+1 | 288: 2+2
 
-[Found by the search of 2026-12-25]
+[Once drawn wrong]
 sharp bend, lane starts | 180: 1+1 | 90: 1+2
 hairpin, lane starts | 180: 1+1 | 130: 1+2
 bend 2x2 | 180: 2+2 | 60: 2+2

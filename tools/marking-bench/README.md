@@ -6,7 +6,7 @@ a few seconds. It compiles the mod's own rules, curves, islands and stripes, so 
 what the mod draws for these lanes.
 
     ./run.sh                 # working tree against HEAD
-    ./run.sh -b 02ed9fc      # against another revision that has AutoMarkingRules.cs
+    ./run.sh -b e8e39f8      # against another revision, this one or later
     ./run.sh widening        # only junctions with this in the name
 
 It needs Docker and the game's assemblies in `_managed/Managed` (a copy of

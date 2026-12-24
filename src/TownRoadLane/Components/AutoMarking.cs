@@ -8,7 +8,8 @@ namespace TownRoadLane.Components
     {
         // Lines no traffic crosses, and dashed lines between lanes that turn together.
         Simple = 1,
-        // Also one dashed line along the inside of every turn that crosses other traffic.
+        // Also one dashed line along the inside of every turn that crosses other traffic, and
+        // short dashes beside a lane that starts or ends.
         Guided = 2,
         // Every lane border. Where traffic crosses it, the inside of a turn and the lines
         // between lanes turning together are dashed, and so is the edge of a main road where
