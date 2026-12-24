@@ -27,6 +27,7 @@ import {
   cmdDeleteArea,
   cmdResetNode,
   cmdUndo,
+  cmdAutoMark,
   cmdRedo,
   TOOL_STATE,
   LineVM,
@@ -40,7 +41,7 @@ import {
 } from "../hooks/usePinnedStyles";
 import { registerSegmentAnchor, setAnchorExpanded, segKey, areaKey } from "../hooks/positionRegistry";
 import { useConfirm, useKeyedConfirm, Confirm } from "../hooks/useConfirm";
-import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark } from "../components/icons";
+import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark, AutoMark } from "../components/icons";
 import { LineStylePreview, AreaStylePreview, isG87LineStyle } from "../components/stylePreviews";
 import { Dropdown, DropdownOption } from "../components/Dropdown";
 import { TooltipProvider, Tooltip } from "../components/Tooltip";
@@ -425,13 +426,20 @@ const HotkeysFoldout = ({ defaultOpen = false }: { defaultOpen?: boolean }) => {
 // Title, undo / redo and close button, the same on both panel states. Undo and redo only
 // send the command: the Ctrl+Z / Ctrl+Y keys are handled in C#. A button with nothing to act
 // on is dimmed and ignores clicks, but keeps its tooltip.
-const PanelHeader = ({ canUndo, canRedo }: { canUndo: boolean; canRedo: boolean }) => {
+const PanelHeader = ({ canUndo, canRedo, canAutoMark = false }: { canUndo: boolean; canRedo: boolean; canAutoMark?: boolean }) => {
   const t = useT();
   return (
     <PanelHeaderRow>
       <PanelTitle>
         <span>{t("panel.appTitle")}</span>
       </PanelTitle>
+      {canAutoMark && (
+        <Tooltip content={t("panel.autoMark.tooltip")}>
+          <CloseBtn onClick={() => cmdAutoMark()}>
+            <AutoMark size={12} />
+          </CloseBtn>
+        </Tooltip>
+      )}
       <Tooltip content={t("panel.undo.tooltip")}>
         <CloseBtn $disabled={!canUndo} onClick={() => { if (canUndo) cmdUndo(); }}>
           <Undo size={12} />
@@ -663,7 +671,7 @@ const TownRoadLanePanelInner = () => {
         </SideTabs>
       <Panel $fixedHeader $docked>
         <PanelStickyChrome>
-          <PanelHeader canUndo={canUndo} canRedo={canRedo} />
+          <PanelHeader canUndo={canUndo} canRedo={canRedo} canAutoMark />
           <StatusRow>
             <StatusDot />
             <span>{toolStatus(t, state)}</span>

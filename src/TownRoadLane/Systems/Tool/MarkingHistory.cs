@@ -32,6 +32,7 @@ namespace TownRoadLane.Systems.Tool
         ToggleAreaVisible,
         DeleteArea,
         ResetNode,
+        AutoMark,
     }
 
     /// <summary>

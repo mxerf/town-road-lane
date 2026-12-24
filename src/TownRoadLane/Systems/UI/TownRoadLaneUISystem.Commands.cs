@@ -417,6 +417,11 @@ namespace TownRoadLane.Systems.UI
             _tool.Redo();
         }
 
+        private void OnAutoMark()
+        {
+            _tool.AutoMark();
+        }
+
         /// <summary>Removes every line, segment, area and the vanilla override from the selected
         /// node, restoring the stock markings. Buffers are cleared rather than removed: emission
         /// then sees empty sets and despawns all the mod's lanes and Area entities, and

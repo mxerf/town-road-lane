@@ -219,6 +219,11 @@ export const cmdRedo = () => {
   trigger(BINDING_GROUP, "Redo");
 };
 
+// Draws guide lines between neighbouring lanes of the selected junction, as one undo step.
+export const cmdAutoMark = () => {
+  trigger(BINDING_GROUP, "AutoMark");
+};
+
 // Line row hovered in the panel; MarkingOverlaySystem draws that line thicker and brighter
 // on the road. Pass -1 on leave.
 export const cmdSetHoveredLine = (lineIndex: number) => {

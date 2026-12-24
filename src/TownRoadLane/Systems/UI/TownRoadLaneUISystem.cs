@@ -101,6 +101,7 @@ namespace TownRoadLane.Systems.UI
             CreateTrigger<int>("ToggleAreaVisible", OnToggleAreaVisible);
             CreateTrigger<int>("DeleteArea", OnDeleteArea);
             CreateTrigger("ResetNode", OnResetNode);
+            CreateTrigger("AutoMark", OnAutoMark);
             CreateTrigger("Undo", OnUndo);
             CreateTrigger("Redo", OnRedo);
             CreateTrigger<int>("SetHoveredLine", OnSetHoveredLine);
