@@ -17,8 +17,8 @@ namespace TownRoadLane.Systems.Tool
         private const float kAutoOtherLaneHalfWidthM = 1.4f;
 
         /// <summary>Fills the islands between all lines of the node; returns how many were
-        /// added.</summary>
-        private int AddIslands(EntityManager em, Entity node, List<MarkingEndpoint> dots, List<AutoLane> lanes, List<Bezier4x3> traffic)
+        /// added. The lines that close them off go to <paramref name="addedLines"/> as well.</summary>
+        private int AddIslands(EntityManager em, Entity node, List<MarkingEndpoint> dots, List<AutoLane> lanes, List<Bezier4x3> traffic, List<AutoLine> addedLines)
         {
             List<MarkingIntersectionAnchor> crossings = MarkingIntersectionExtractor.ExtractAll(em, node);
             var finder = new IslandFinder(dots.ConvertAll(dot => dot.position), crossings);
@@ -58,9 +58,28 @@ namespace TownRoadLane.Systems.Tool
                 });
                 foreach (MarkingAreaVertex vertex in outline) vertices.Add(vertex);
                 _autoIslands.Add(corners);
+                CloseOff(em, node, island, dots, addedLines);
                 added++;
             }
             return added;
+        }
+
+        /// <summary>Draws a solid line where the island ends at a road: at the nose of a median
+        /// its stripes would otherwise stop at nothing.</summary>
+        private static void CloseOff(EntityManager em, Entity node, List<IslandFinder.Corner> island, List<MarkingEndpoint> dots, List<AutoLine> addedLines)
+        {
+            var lines = em.GetBuffer<MarkingLine>(node);
+            var segments = em.GetBuffer<MarkingSegment>(node);
+            for (int i = 0; i < island.Count; i++)
+            {
+                IslandFinder.Corner corner = island[i], next = island[(i + 1) % island.Count];
+                if (corner.followsLine || corner.dot < 0 || next.dot < 0) continue;
+                var line = new AutoLine { from = dots[corner.dot], to = dots[next.dot], style = MarkingStyle.Solid };
+                if (lines.Length >= kMaxLinesPerNode || LineExists(lines, line.from, line.to)) continue;
+                lines.Add(ToMarkingLine(line));
+                segments.Add(new MarkingSegment { lineIndex = lines.Length - 1, tStart = 0f, tEnd = 1f, visible = true, style = (int)line.style });
+                addedLines.Add(line);
+            }
         }
 
         /// <summary>Removes the fills the last press added to this node, as far as they are still

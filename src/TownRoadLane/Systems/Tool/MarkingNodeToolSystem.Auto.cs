@@ -133,19 +133,14 @@ namespace TownRoadLane.Systems.Tool
             var segments = em.GetBuffer<MarkingSegment>(node);
             foreach (AutoLine line in wanted)
             {
-                float curvature = MarkingCurveBuilder.DefaultPullFactor(line.from, line.to);
-                lines.Add(new MarkingLine
-                {
-                    sourceEdge = line.from.edge,
-                    sourceGapIndex = line.from.gapIndex,
-                    targetEdge = line.to.edge,
-                    targetGapIndex = line.to.gapIndex,
-                    style = (int)line.style,
-                    curvature = curvature,
-                });
+                MarkingLine added = ToMarkingLine(line);
+                lines.Add(added);
                 if (line.splitByTraffic)
-                    AddStretches(segments, lines.Length - 1, line, MarkingCurveBuilder.Build(dots, line.from, line.to, curvature), lanes);
+                    AddStretches(segments, lines.Length - 1, line, MarkingCurveBuilder.Build(dots, line.from, line.to, added.curvature), lanes);
             }
+            // Before the lines are declared up to date below: islands bring lines of their own.
+            int islands = level == (int)AutoLevel.Islands ? AddIslands(em, node, dots, lanes, traffic, wanted) : 0;
+            lines = em.GetBuffer<MarkingLine>(node);
             _autoNode = node;
             _autoLevel = (AutoLevel)level;
             _autoLines.Clear();
@@ -161,7 +156,6 @@ namespace TownRoadLane.Systems.Tool
                 if (em.HasComponent<MarkingTopologyState>(node)) em.SetComponentData(node, state);
                 else em.AddComponentData(node, state);
             }
-            int islands = level == (int)AutoLevel.Islands ? AddIslands(em, node, dots, lanes, traffic) : 0;
             em.MarkUpdated(node);
 
             int main = 0, yielding = 0;
@@ -174,6 +168,17 @@ namespace TownRoadLane.Systems.Tool
             log.Info($"auto: node #{node.Index}: level {_autoLevel}, {traffic.Count} car lane(s), {lanes.Count} matched to dots ({main} main, {yielding} yielding), {removed} line(s) replaced, {wanted.Count} added, {islands} island(s){(exact ? ", exact cuts" : "")}");
             return wanted.Count;
         }
+
+        private static MarkingLine ToMarkingLine(AutoLine line)
+            => new MarkingLine
+            {
+                sourceEdge = line.from.edge,
+                sourceGapIndex = line.from.gapIndex,
+                targetEdge = line.to.edge,
+                targetGapIndex = line.to.gapIndex,
+                style = (int)line.style,
+                curvature = MarkingCurveBuilder.DefaultPullFactor(line.from, line.to),
+            };
 
         /// <summary>Removes the lines the last press added to this node, as far as they are still
         /// there.</summary>
