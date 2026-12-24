@@ -15,6 +15,7 @@ internal static class Checks
     private const float kInsideM = 0.6f;
     private const float kPaintReachM = 0.6f;
     private const float kFillInsideM = 0.4f;
+    private const float kLoosePieceM = 4f;
 
     public static void Run(Marking marking, AutoMarkingRules.Junction junction, AutoMarkingLevel level)
     {
@@ -84,14 +85,34 @@ internal static class Checks
         {
             for (int side = -1; side <= 1; side += 2)
             {
-                for (int i = 0; i + 1 < lane.path.Length; i++)
+                float free = 0f, open = 0f;
+                float2? first = null;
+                int start = 0;
+                for (int i = 0; i < lane.path.Length; i++)
                 {
-                    float2 along = lane.path[i + 1] - lane.path[i];
-                    float2 edge = (lane.path[i] + lane.path[i + 1]) * 0.5f + math.normalizesafe(new float2(along.y, -along.x)) * lane.halfWidth * side;
-                    if (lanes.Exists(other => Distance(other.path, edge) < other.halfWidth - 0.15f)) continue;
-                    if (marking.Strokes.Exists(stroke => Distance(stroke.path, edge) < kPaintReachM + (stroke.style == MarkingStyle.DashedShort ? 0.4f : 0f))) continue;
-                    length += math.length(along);
-                    where ??= edge;
+                    if (i + 1 < lane.path.Length)
+                    {
+                        float2 along = lane.path[i + 1] - lane.path[i];
+                        float2 edge = (lane.path[i] + lane.path[i + 1]) * 0.5f + math.normalizesafe(new float2(along.y, -along.x)) * lane.halfWidth * side;
+                        if (!lanes.Exists(other => Distance(other.path, edge) < other.halfWidth - 0.15f))
+                        {
+                            if (free == 0f) start = i;
+                            free += math.length(along);
+                            if (marking.Strokes.Exists(stroke => Distance(stroke.path, edge) < kPaintReachM + (stroke.style == MarkingStyle.DashedShort ? 0.4f : 0f))) continue;
+                            open += math.length(along);
+                            first ??= edge;
+                            continue;
+                        }
+                    }
+                    // The rules leave out a short piece with traffic at both ends.
+                    bool isLoose = start > 0 && i + 1 < lane.path.Length && free < kLoosePieceM;
+                    if (!isLoose)
+                    {
+                        length += open;
+                        where ??= first;
+                    }
+                    free = open = 0f;
+                    first = null;
                 }
             }
         }

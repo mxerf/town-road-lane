@@ -20,9 +20,10 @@ build() { # name, mod sources
     dotnet build "/build/$1" -c Release -v:q -p:ModSource="$2" -p:ManagedPath=/managed > "/build/$1/build.log" 2>&1 || { grep -E "error" "/build/$1/build.log" | sort -u | head -20; return 1; }
     dotnet "/build/$1/bin/Release/net9.0/MarkingBench.dll" draw /repo/tools/marking-bench "/out/$3" "$FILTER" > "/out/$1.log" 2>&1 || { cat "/out/$1.log"; return 1; }
 }
-if [ -d /out/base/src ]; then build before /out/base/src/TownRoadLane before.json & fi
+if [ -d /out/base/src ]; then build before /out/base/src/TownRoadLane before.json & before=$!; fi
 build after /repo/src/TownRoadLane after.json || exit 1
-wait
+# Without the earlier drawings the page would say that nothing changed.
+if [ -n "${before:-}" ]; then wait "$before" || exit 1; fi
 cat /out/after.log
 dotnet /build/after/bin/Release/net9.0/MarkingBench.dll page /repo/tools/marking-bench/page.html /out/before.json /out/after.json /out/index.html'
 echo "file://$out/index.html"

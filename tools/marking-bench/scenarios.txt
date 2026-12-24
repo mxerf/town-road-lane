@@ -57,3 +57,14 @@ bend 90, 1x1 | 0: 1+1 | 90: 1+1
 bend 90, 2x2 median | 0: 2+2 median 2 | 90: 2+2 median 2
 bend 60, 1+1 to 2+2 | 0: 1+1 | 120: 2+2
 five roads | 0: 2+2 | 72: 1+1 | 144: 2+2 | 216: 1+1 | 288: 2+2
+
+[Found by the search of 2026-12-25]
+sharp bend, lane starts | 180: 1+1 | 90: 1+2
+hairpin, lane starts | 180: 1+1 | 130: 1+2
+bend 2x2 | 180: 2+2 | 60: 2+2
+lane changes sides | 180: 1+2 | 0: 1+2
+equal Y | 90: 1+1 | 210: 1+1 | 330: 1+1
+main road turns | 180: 1+1 main | 0: 1+1 yield | 270: 1+1 main
+one-way joins from the side | 180: 2+0 | 0: 0+2 | 270: 1+0
+two one-ways merge | 0: 0+3 | 170: 2+0 | 200: 1+0
+unused lanes | 0: 2+2 main | 90: 2+2 | 180: 2+2 main | 270: 2+2 | only A1>D1 A1>C1 A2>C2 A2>B2 B2>C2 C1>A1 C2>A2 C2>D2 D2>A2
