@@ -51,7 +51,8 @@ namespace TownRoadLane.Systems.Tool
             // Also one dashed line along the inside of every turn that crosses other traffic.
             Guided = 2,
             // Every lane border. Where traffic crosses it, the inside of a turn and the lines
-            // between lanes turning together are dashed; any other line has a gap.
+            // between lanes turning together are dashed, and so is the edge of a main road where
+            // others have to give way to it; any other line has a gap.
             Detailed = 3,
         }
 
@@ -68,6 +69,9 @@ namespace TownRoadLane.Systems.Tool
             public Bezier4x3 curve;
             public float halfWidth;
             public bool isTurn, turnsRight;
+            // Right of way the game gives the lane: 1 main road, 0 equal roads, -1 yield, -2 stop.
+            // The Traffic mod's priority signs set the same lane flags.
+            public int priority;
         }
 
         private struct AutoLine
@@ -77,6 +81,8 @@ namespace TownRoadLane.Systems.Tool
             public bool splitByTraffic;
             // Drawn dashed where traffic crosses it, instead of leaving a gap.
             public bool dashedInTraffic;
+            public bool isTurn;
+            public int priority;
         }
 
         /// <summary>Marks the selected node, or moves its automatic marking on to the next level.
@@ -149,8 +155,14 @@ namespace TownRoadLane.Systems.Tool
             }
             em.MarkUpdated(node);
 
+            int main = 0, yielding = 0;
+            foreach (AutoLane lane in lanes)
+            {
+                if (lane.priority > 0) main++;
+                if (lane.priority < 0) yielding++;
+            }
             // Info: in-game tests are read from this line.
-            log.Info($"auto: node #{node.Index}: level {_autoLevel}, {traffic.Count} car lane(s), {lanes.Count} matched to dots, {removed} line(s) replaced, {wanted.Count} added{(exact ? ", exact cuts" : "")}");
+            log.Info($"auto: node #{node.Index}: level {_autoLevel}, {traffic.Count} car lane(s), {lanes.Count} matched to dots ({main} main, {yielding} yielding), {removed} line(s) replaced, {wanted.Count} added{(exact ? ", exact cuts" : "")}");
             return wanted.Count;
         }
 
@@ -201,7 +213,8 @@ namespace TownRoadLane.Systems.Tool
                 if (!em.HasComponent<Curve>(lane) || !em.HasComponent<CarLane>(lane)) continue;
                 // A master lane is the container of a lane group; secondary lanes are markings.
                 if (em.HasComponent<MasterLane>(lane) || em.HasComponent<SecondaryLane>(lane)) continue;
-                if ((em.GetComponentData<CarLane>(lane).m_Flags & kSkipped) != 0) continue;
+                CarLaneFlags flags = em.GetComponentData<CarLane>(lane).m_Flags;
+                if ((flags & kSkipped) != 0) continue;
 
                 Bezier4x3 curve = em.GetComponentData<Curve>(lane).m_Bezier;
                 traffic.Add(curve);
@@ -216,6 +229,7 @@ namespace TownRoadLane.Systems.Tool
                     curve = curve,
                     halfWidth = math.distance(fromLeft.position.xz, fromRight.position.xz) * 0.5f,
                     isTurn = straightness < math.cos(kAutoTurnRad),
+                    priority = (flags & CarLaneFlags.Stop) != 0 ? -2 : (flags & CarLaneFlags.Yield) != 0 ? -1 : (flags & CarLaneFlags.RightOfWay) != 0 ? 1 : 0,
                     turnsRight = math.dot(toLeft.tangent, new float2(heading.y, -heading.x)) > 0f,
                 });
             }
@@ -270,7 +284,9 @@ namespace TownRoadLane.Systems.Tool
             {
                 from = from,
                 to = to,
-                style = opposite ? MarkingStyle.DoubleSolid : divider ? MarkingStyle.Dashed : MarkingStyle.Solid,
+                style = opposite ? CentreLineStyle(lanes, from.edge, to.edge) : divider ? MarkingStyle.Dashed : MarkingStyle.Solid,
+                isTurn = lane.isTurn,
+                priority = lane.priority,
                 dashedInTraffic = insideOfTurn || (divider && lane.isTurn),
                 splitByTraffic = level == AutoLevel.Detailed,
             };
@@ -324,10 +340,40 @@ namespace TownRoadLane.Systems.Tool
                     lineIndex = lineIndex,
                     tStart = starts[i],
                     tEnd = starts[i + 1],
-                    visible = !crossed || line.dashedInTraffic,
+                    visible = !crossed || line.dashedInTraffic || HasPriorityAt(curve, (starts[i] + starts[i + 1]) * 0.5f, line, lanes),
                     style = (int)(crossed ? MarkingStyle.DashedDense : line.style),
                 });
             }
+        }
+
+        /// <summary>True when every lane across this point has to give way to the line's lane. On
+        /// a main road that includes traffic turning off it: the road's edge runs on past the
+        /// side road. Equal roads give no answer, and the line then has a gap.</summary>
+        private static bool HasPriorityAt(Bezier4x3 curve, float t, AutoLine line, List<AutoLane> lanes)
+        {
+            foreach (AutoLane lane in lanes)
+            {
+                bool givesWay = lane.priority < line.priority || (line.priority > 0 && !line.isTurn && lane.isTurn);
+                if (!givesWay && IsOnLane(curve, t, line, lane, 0f)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Double solid, as the game paints wide roads, or dashed where both roads have a
+        /// single lane towards the node.</summary>
+        private static MarkingStyle CentreLineStyle(List<AutoLane> lanes, Entity edgeA, Entity edgeB)
+            => HasOneLaneIn(lanes, edgeA) && HasOneLaneIn(lanes, edgeB) ? MarkingStyle.Dashed : MarkingStyle.DoubleSolid;
+
+        private static bool HasOneLaneIn(List<AutoLane> lanes, Entity edge)
+        {
+            int gap = -1;
+            foreach (AutoLane lane in lanes)
+            {
+                if (lane.fromLeft.edge != edge) continue;
+                if (gap >= 0 && gap != lane.fromLeft.gapIndex) return false;
+                gap = lane.fromLeft.gapIndex;
+            }
+            return true;
         }
 
         private static float LengthBetween(Bezier4x3 curve, float from, float to)
@@ -355,17 +401,21 @@ namespace TownRoadLane.Systems.Tool
         /// inside a lane the line is not a border of.</summary>
         private static bool IsInsideLane(Bezier4x3 curve, float t, AutoLine line, List<AutoLane> lanes, float depth)
         {
-            float2 point = MathUtils.Position(curve, t).xz;
             foreach (AutoLane lane in lanes)
+                if (IsOnLane(curve, t, line, lane, depth)) return true;
+            return false;
+        }
+
+        private static bool IsOnLane(Bezier4x3 curve, float t, AutoLine line, AutoLane lane, float depth)
+        {
+            if (IsBorder(lane.fromLeft, lane.toLeft, line) || IsBorder(lane.fromRight, lane.toRight, line)) return false;
+            float2 point = MathUtils.Position(curve, t).xz;
+            float reach = lane.halfWidth - depth;
+            for (int j = 0; j < kAutoCrossingSteps; j++)
             {
-                if (IsBorder(lane.fromLeft, lane.toLeft, line) || IsBorder(lane.fromRight, lane.toRight, line)) continue;
-                float reach = lane.halfWidth - depth;
-                for (int j = 0; j < kAutoCrossingSteps; j++)
-                {
-                    float2 a = PointAt(lane.curve, j), b = PointAt(lane.curve, j + 1);
-                    float along = math.saturate(math.dot(point - a, b - a) / math.max(1e-6f, math.lengthsq(b - a)));
-                    if (math.distancesq(point, math.lerp(a, b, along)) < reach * reach) return true;
-                }
+                float2 a = PointAt(lane.curve, j), b = PointAt(lane.curve, j + 1);
+                float along = math.saturate(math.dot(point - a, b - a) / math.max(1e-6f, math.lengthsq(b - a)));
+                if (math.distancesq(point, math.lerp(a, b, along)) < reach * reach) return true;
             }
             return false;
         }
