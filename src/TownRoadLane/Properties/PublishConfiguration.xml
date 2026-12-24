@@ -135,6 +135,10 @@ New:
 
 Fixed:
 - Cities saved with an early version of the mod could lose their lines when the old data was converted (by CrNet0). Lines that are already lost do not come back.
+
+Thanks to the contributors:
+- Azzadeltta: https://github.com/Azzadeltta
+- CrNet0: https://github.com/CrNet0
 	</ChangeLog>
 	<!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
 	<ExternalLink Type="github" Url="https://github.com/mxerf/town-road-lane" />
