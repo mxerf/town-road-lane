@@ -132,7 +132,7 @@ const PanelErrorFallback = ({ error, onRetry }: { error: Error; onRetry: () => v
 };
 
 // MarkingStyle values from C#, in dropdown order.
-const STYLE_VALUES = [0, 1, 14, 5, 8, 4, 10, 11, 13, 12, 2, 3, 6, 7, 9] as const;
+const STYLE_VALUES = [0, 1, 14, 5, 8, 4, 10, 11, 15, 13, 12, 2, 3, 6, 7, 9] as const;
 type StyleValue = typeof STYLE_VALUES[number];
 
 // STYLE_VALUES groups related looks for the dropdown (vanilla white, vanilla yellow, G87,
@@ -154,6 +154,7 @@ const STYLE_KEYS: Record<number, StringKey> = {
   12: "style.yellowDoubleSolid",
   13: "style.yellowSolidDashed",
   14: "style.dashedShort",
+  15: "style.yellowDashedShort",
 };
 
 const styleLabel = (t: ReturnType<typeof useT>, style: number): string =>

@@ -97,6 +97,7 @@ namespace TownRoadLane.Systems.Prefabs
             { log.Warn($"parallel parking lane '{kParkingLaneName}' not found — aborting"); return; }
             if (carriageway.Count == 0) { log.Warn("no carriageway host lanes found — aborting"); return; }
 
+            ShortDashMeshes.Ensure(_prefabSystem, _meshPrefabQuery);
             var meshByName = LaneCloning.ResolveMeshes(_prefabSystem, _meshPrefabQuery, new[] { lineMeshName, endMeshName, kFallbackLineMesh, kFallbackEndMesh });
 
             int touched = 0;

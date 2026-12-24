@@ -182,7 +182,7 @@ namespace TownRoadLane.Systems.Emission
                         var style = (MarkingStyle)seg.style;
                         if (!prefabByStyle.TryGetValue(style, out var pair))
                         {
-                            if (style == MarkingStyle.DashedShort || !TryResolveStylePrefab(style, isNA, out pair))
+                            if (!TryResolveStylePrefab(style.MeshStyle(), isNA, out pair))
                                 pair = solidPair;
                             prefabByStyle[style] = pair;
                         }
@@ -250,7 +250,7 @@ namespace TownRoadLane.Systems.Emission
                 var seg = segs[s];
                 if (!seg.visible) continue;
                 if (seg.lineIndex < 0 || seg.lineIndex >= lineCount) continue;
-                if ((MarkingStyle)seg.style == MarkingStyle.DashedShort)
+                if (((MarkingStyle)seg.style).IsShortDashed())
                 {
                     curves ??= BuildLineCurves(node);
                     // Without a curve nothing is drawn yet; one key keeps the pass waiting for it.

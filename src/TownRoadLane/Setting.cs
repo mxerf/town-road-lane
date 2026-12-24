@@ -5,6 +5,7 @@ using Game.Input;
 using Game.Modding;
 using Game.Settings;
 using Game.UI;
+using TownRoadLane.Systems.Prefabs;
 using TownRoadLane.Systems.Tool;
 using TownRoadLane.Systems.Topology;
 
@@ -277,6 +278,8 @@ namespace TownRoadLane
         {
             ParkingLineStyleEnum.WhiteDashedDense => "White Dashed Line Mesh - Dense",
             ParkingLineStyleEnum.WhiteDashed => "White Dashed Line Mesh",
+            ParkingLineStyleEnum.WhiteDashedShort => ShortDashMeshes.kWhite,
+            ParkingLineStyleEnum.YellowDashedShort => ShortDashMeshes.kYellow,
             ParkingLineStyleEnum.WhiteSolid => "White Solid Line Mesh",
             ParkingLineStyleEnum.YellowDashed => "Yellow Dashed Line Mesh - Long",
             ParkingLineStyleEnum.YellowSolid => "Yellow Solid Line Mesh",
@@ -325,6 +328,8 @@ namespace TownRoadLane
             YellowDashed_G87,
             BlueSolid_G87,
             BlueDashed_G87,
+            WhiteDashedShort,
+            YellowDashedShort,
         }
 
         public enum ParkingEndStyleEnum
