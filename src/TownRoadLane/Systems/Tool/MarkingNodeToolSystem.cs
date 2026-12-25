@@ -83,6 +83,10 @@ namespace TownRoadLane.Systems.Tool
         // all rows.
         private int _lastClickedLine = -1;
         private int _lastClickedTick;
+        // Area the same kind of click landed in, when it hit no line; -1 for none. The panel
+        // opens that area's row. In area mode it is set by a click inside an area while no
+        // point has been placed, and that click also leaves area mode.
+        private int _lastClickedArea = -1;
 
         // Line under the cursor in NodeSelected, for the overlay highlight. Kept apart from the
         // UI hover so hovering the panel doesn't override it; the overlay prefers the UI hover.
@@ -107,6 +111,19 @@ namespace TownRoadLane.Systems.Tool
         public int CurrentAreaStyle => _currentAreaStyle;
         public int LastClickedLine => _lastClickedLine;
         public int LastClickedTick => _lastClickedTick;
+        public int LastClickedArea => _lastClickedArea;
+
+        // True while the panel shows the Areas tab. Outside area mode the tool then works on
+        // areas only: dots and lines are not targets, so a click cannot start a line.
+        private bool _areasOnly;
+        public bool AreasOnly => _areasOnly;
+
+        /// <summary>Sent by the panel whenever its tab changes.</summary>
+        public void SetAreasOnly(bool value)
+        {
+            _areasOnly = value;
+            if (value && _state == MarkingToolState.SourceSelected) DropSource();
+        }
         public int HoveredLineInGame => _hoveredLineInGame;
         public int HoveredAreaInGame => _hoveredAreaInGame;
         public int HistoryTick => _historyTick;
@@ -258,6 +275,7 @@ namespace TownRoadLane.Systems.Tool
             _lastLoggedHoverIdx = -2;
             _hoveredNode = Entity.Null;
             _lastClickedLine = -1; // so a new selection doesn't expand a stale panel row
+            _lastClickedArea = -1;
             _lastClickedTick++;
             _hoveredLineInGame = -1;
         }
@@ -277,19 +295,23 @@ namespace TownRoadLane.Systems.Tool
             bool hitNode = hitSomething && EntityManager.HasComponent<Node>(hitEntity);
             _cursorWorldPos = hitSomething ? hit.m_HitPosition : float3.zero;
             _hoveredNode = hitNode ? hitEntity : Entity.Null;
-            _hoverIdx = (_state != MarkingToolState.Default && _state != MarkingToolState.AreaSelecting && hitSomething) ? FindHoveredEndpoint(_cursorWorldPos) : -1;
+            _hoverIdx = (_state != MarkingToolState.Default && _state != MarkingToolState.AreaSelecting && !_areasOnly && hitSomething) ? FindHoveredEndpoint(_cursorWorldPos) : -1;
             // Lines can change from the panel while an area is being drawn.
             if (_state == MarkingToolState.AreaSelecting) RefreshIntersectionAnchorsIfStale();
             _areaHover = (_state == MarkingToolState.AreaSelecting && hitSomething) ? FindHoveredAreaCandidate(_cursorWorldPos) : AreaCandidate.None;
 
             // Skipped in SourceSelected, where the cursor is aiming at a target dot and line
             // highlights would be noise.
-            _hoveredLineInGame = (_state == MarkingToolState.NodeSelected && _hoverIdx < 0 && hitSomething)
+            _hoveredLineInGame = (_state == MarkingToolState.NodeSelected && !_areasOnly && _hoverIdx < 0 && hitSomething)
                 ? HitTestLines(_cursorWorldPos)
                 : -1;
 
             // Dots and lines are more specific targets, so they take priority over areas.
-            _hoveredAreaInGame = (_state == MarkingToolState.NodeSelected && _hoverIdx < 0 && _hoveredLineInGame < 0 && hitSomething)
+            // In area mode an area is a target only before the first point, and never under a dot.
+            bool areaIsTarget = _state == MarkingToolState.NodeSelected
+                ? _hoverIdx < 0 && _hoveredLineInGame < 0
+                : _state == MarkingToolState.AreaSelecting && _areaPolygon.Count == 0 && !_areaHover.IsValid;
+            _hoveredAreaInGame = (areaIsTarget && hitSomething)
                 ? HitTestAreas(_cursorWorldPos)
                 : -1;
 
@@ -422,11 +444,12 @@ namespace TownRoadLane.Systems.Tool
                     else if (hitSomething)
                     {
                         // Neither a dot nor another node: expand the panel row of the line
-                        // under the cursor, if any.
-                        int clickedLine = HitTestLines(_cursorWorldPos);
+                        // under the cursor, if any, else of the area the click is inside.
+                        int clickedLine = _areasOnly ? -1 : HitTestLines(_cursorWorldPos);
                         _lastClickedLine = clickedLine;
+                        _lastClickedArea = clickedLine < 0 ? HitTestAreas(_cursorWorldPos) : -1;
                         _lastClickedTick++;
-                        log.Debug($"tool: click on line #{clickedLine} (or -1 = empty space)");
+                        log.Debug($"tool: click on line #{clickedLine}, area #{_lastClickedArea} (-1 = none)");
                     }
                     else
                     {
@@ -448,7 +471,23 @@ namespace TownRoadLane.Systems.Tool
 
                 case MarkingToolState.AreaSelecting:
                     if (!_areaHover.IsValid)
-                        log.Debug("area: LMB with no hovered candidate, ignored");
+                    {
+                        // Before the first point, a click inside an existing area opens its
+                        // panel row and ends area mode, so it can be configured.
+                        int clickedArea = (_areaPolygon.Count == 0 && hitSomething) ? HitTestAreas(_cursorWorldPos) : -1;
+                        if (clickedArea >= 0)
+                        {
+                            _lastClickedLine = -1;
+                            _lastClickedArea = clickedArea;
+                            _lastClickedTick++;
+                            log.Debug($"area: click on area #{clickedArea} → leave AreaSelecting");
+                            LeaveAreaSelecting();
+                        }
+                        else
+                        {
+                            log.Debug("area: LMB with no hovered candidate, ignored");
+                        }
+                    }
                     else if (AreaCanCloseOn(_areaHover))
                         AreaClose();
                     else

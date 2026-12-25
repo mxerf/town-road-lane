@@ -225,6 +225,19 @@ namespace TownRoadLane.Systems.UI
                 _tool.TryEnterAreaMode();
         }
 
+        /// <summary>Leaves area mode if the tool is in it; does nothing otherwise. Unlike the
+        /// toggle it is safe to send after another command that already left the mode.</summary>
+        private void OnExitAreaMode()
+        {
+            _tool.ExitAreaMode();
+        }
+
+        /// <summary>The panel's tab changed. On the Areas tab the tool works on areas only.</summary>
+        private void OnSetAreasTab(bool areasTab)
+        {
+            _tool.SetAreasOnly(areasTab);
+        }
+
         // Pinned styles. Apply(), not ApplyAndSave(): each ApplyAndSave is a separate async
         // read-modify-write of the settings file that races with the Options screen's own saves
         // and loses edits. Apply() marks the settings dirty and the coalescing saver in

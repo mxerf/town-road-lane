@@ -93,6 +93,8 @@ namespace TownRoadLane.Systems.UI
             CreateTrigger<int>("TogglePinLineStyle", OnTogglePinLineStyle);
             CreateTrigger<int>("TogglePinAreaStyle", OnTogglePinAreaStyle);
             CreateTrigger("ToggleAreaMode", OnToggleAreaMode);
+            CreateTrigger("ExitAreaMode", OnExitAreaMode);
+            CreateTrigger<bool>("SetAreasTab", OnSetAreasTab);
             CreateTrigger<int, int>("SetAreaStyle", OnSetAreaStyle);
             CreateTrigger<int, string, int>("SetAreaPattern", OnSetAreaPattern);
             CreateTrigger<int, int>("SetAreaOpacity", OnSetAreaOpacity);
@@ -245,6 +247,7 @@ namespace TownRoadLane.Systems.UI
                 // the matching row.
                 lastClickedLine = _tool.LastClickedLine,
                 lastClickedTick = _tool.LastClickedTick,
+                lastClickedArea = _tool.LastClickedArea,
                 hoveredLineInGame = _tool.HoveredLineInGame,
                 hoveredAreaInGame = _tool.HoveredAreaInGame,
                 canUndo = isActive && _tool.CanUndo,

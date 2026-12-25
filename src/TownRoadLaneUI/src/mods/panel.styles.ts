@@ -182,6 +182,44 @@ export const PanelDock = styled.div`
   pointer-events: none;
 `;
 
+// Top-middle strip for the area mode notice. The strip spans the screen and lets clicks
+// through; only the box inside takes them.
+export const ModeNoticeStrip = styled.div`
+  position: fixed;
+  top: 64rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 999997;
+`;
+
+export const ModeNoticeBox = styled.button`
+  display: flex;
+  align-items: center;
+  padding: ${T.space2} ${T.space3};
+  background-color: ${T.colorPanelBg};
+  color: ${T.colorTextPrimary};
+  border: 1rem solid ${T.colorAccentSoft};
+  border-radius: ${T.radiusMd};
+  font-size: ${T.fontSizeSm};
+  font-weight: ${T.fontWeightMedium};
+  cursor: pointer;
+  pointer-events: auto;
+  transition: border-color ${T.transitionFast};
+
+  > svg {
+    flex-shrink: 0;
+    display: block;
+    margin-right: ${T.space2};
+  }
+
+  &:hover {
+    border-color: ${T.colorAccent};
+  }
+`;
+
 // Column of square tabs on the panel's left edge. The top padding drops them below the
 // title row. Each tab is wrapped in a Tooltip span.
 export const SideTabs = styled.div`
