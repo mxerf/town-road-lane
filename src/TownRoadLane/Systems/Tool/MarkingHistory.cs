@@ -31,6 +31,7 @@ namespace TownRoadLane.Systems.Tool
         ResetAreaPattern,
         ToggleAreaVisible,
         DeleteArea,
+        PasteArea,
         ResetNode,
     }
 
