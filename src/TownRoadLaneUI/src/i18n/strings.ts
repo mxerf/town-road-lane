@@ -30,7 +30,9 @@ const enUS = {
   "section.node":             "Intersection",
 
   // Node block
-  "node.vanilla.label":       "Vanilla markings",
+  "node.vanilla.short":       "Vanilla",
+  "node.lanes.short":         "Lane viewer",
+  "node.lanes.tooltip":       "Show the game's driving lanes through this junction as faint coloured bands, one colour per incoming lane.",
 
   // Mode switch
   "mode.lines":               "Lines",
@@ -192,7 +194,9 @@ const ruRU: LocaleDict = {
   "section.node":             "Перекрёсток",
 
   // Node block
-  "node.vanilla.label":       "Ванильная разметка",
+  "node.vanilla.short":       "Ваниль",
+  "node.lanes.short":         "Полосы",
+  "node.lanes.tooltip":       "Показать полосы движения игры на этом перекрёстке бледными цветными лентами: один цвет на каждую входящую полосу.",
 
   // Mode switch
   "mode.lines":               "Линии",
@@ -352,7 +356,9 @@ const ptBR: LocaleDict = {
   "section.node":             "Cruzamento",
 
   // Node block
-  "node.vanilla.label":       "Marcações do jogo",
+  "node.vanilla.short":       "Jogo",
+  "node.lanes.short":         "Faixas",
+  "node.lanes.tooltip":       "Mostra as faixas de tráfego do jogo neste cruzamento como bandas coloridas suaves, uma cor por faixa de entrada.",
 
   // Mode switch
   "mode.lines":               "Linhas",
@@ -512,7 +518,9 @@ const zhHANS: LocaleDict = {
   "section.node":             "路口",
 
   // Node block
-  "node.vanilla.label":       "原版标线",
+  "node.vanilla.short":       "原版",
+  "node.lanes.short":         "车道",
+  "node.lanes.tooltip":       "以淡色带显示游戏在此路口的行车车道，每条驶入车道一种颜色。",
 
   // Mode switch
   "mode.lines":               "线条",

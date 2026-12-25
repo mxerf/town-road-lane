@@ -335,39 +335,6 @@ export const StatusDot = styled.span`
   margin-right: ${T.space2};
 `;
 
-// Label and toggle row for node settings (hide vanilla markings).
-export const ToggleRow = styled.div`
-  display: flex;
-  align-items: center;
-  margin-top: ${T.space1};
-
-  > *:first-child {
-    flex: 1;
-  }
-`;
-
-// Square icon toggle; $active is accent-tinted.
-export const IconToggleBtn = styled.button<{ $active?: boolean }>`
-  width: 26rem;
-  height: 26rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: ${(p) => (p.$active ? T.colorAccentDim : T.colorBtnBg)};
-  color: ${(p) => (p.$active ? T.colorAccent : T.colorTextPrimary)};
-  border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : T.colorBorderSoft)};
-  border-radius: ${T.radiusSm};
-  cursor: pointer;
-  pointer-events: auto;
-  padding: 0;
-  transition: background ${T.transitionFast}, border-color ${T.transitionFast}, color ${T.transitionFast};
-
-  &:hover {
-    background: ${(p) => (p.$active ? T.colorAccentDim : T.colorBtnBgHover)};
-    border-color: ${T.colorBorderMid};
-  }
-`;
-
 // Header of the collapsible hotkeys list: SectionTitle look plus a chevron.
 export const FoldoutHeader = styled.div`
   display: flex;
