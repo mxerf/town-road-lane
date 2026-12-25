@@ -7,6 +7,7 @@ export { Eye, EyeOff } from "./Eye";
 export { Trash } from "./Trash";
 export { Cycle } from "./Cycle";
 export { Plus } from "./Plus";
+export { Copy, Paste } from "./Clipboard";
 export { Road } from "./Road";
 export { Undo, Redo } from "./UndoRedo";
 export { LineMark, AreaMark } from "./Marks";

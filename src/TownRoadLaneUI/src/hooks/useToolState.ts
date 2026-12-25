@@ -78,6 +78,7 @@ export interface ToolStateVM {
   // The selected node carries MarkingOverride{All}: its vanilla markings are hidden
   // regardless of user lines.
   vanillaHidden: boolean;
+  hasAreaClipboard?: boolean;
   lines: LineVM[];
   areas: AreaVM[];
   // Whether Undo / Redo have anything to act on. Optional: a C# build without the undo
@@ -202,6 +203,15 @@ export const cmdToggleAreaVisible = (areaIndex: number) => {
 // The area's pieces and vanilla Area entities go away on the next tick.
 export const cmdDeleteArea = (areaIndex: number) => {
   trigger(BINDING_GROUP, "DeleteArea", areaIndex);
+};
+
+// Copy keeps one area's fill and settings; paste gives them to another area.
+export const cmdCopyArea = (areaIndex: number) => {
+  trigger(BINDING_GROUP, "CopyArea", areaIndex);
+};
+
+export const cmdPasteArea = (areaIndex: number) => {
+  trigger(BINDING_GROUP, "PasteArea", areaIndex);
 };
 
 // Removes all lines and areas from the selected node and clears the vanilla-hide override.

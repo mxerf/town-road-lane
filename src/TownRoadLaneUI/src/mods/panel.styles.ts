@@ -795,3 +795,16 @@ export const Btn = styled.button<{ $danger?: boolean; $full?: boolean }>`
     border-color: ${(p) => (p.$danger ? T.colorDanger : T.colorBorderMid)};
   }
 `;
+
+// Confirm button of the two-click paste: the active tab's blue, not the delete red, since
+// a paste is undone with one Ctrl+Z.
+export const PasteConfirmBtn = styled(Btn)`
+  background: rgb(40, 74, 128);
+  color: #ffffff;
+  border-color: ${T.colorAccentSoft};
+
+  &:hover {
+    background: rgb(52, 92, 156);
+    border-color: ${T.colorAccent};
+  }
+`;
