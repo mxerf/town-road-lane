@@ -78,6 +78,7 @@ export interface ToolStateVM {
   // The selected node carries MarkingOverride{All}: its vanilla markings are hidden
   // regardless of user lines.
   vanillaHidden: boolean;
+  laneViewer?: boolean;
   lines: LineVM[];
   areas: AreaVM[];
   // Whether Undo / Redo have anything to act on. Optional: a C# build without the undo
@@ -171,6 +172,11 @@ export const cmdSetCurrentAreaStyle = (styleId: number) => {
 
 // Switches between line drawing (NodeSelected) and area drawing (AreaSelecting), like the
 // A hotkey. Leaving area mode drops an unfinished contour.
+// Lane viewer: the game's driving lanes through the junction as faint coloured bands.
+export const cmdToggleLaneViewer = () => {
+  trigger(BINDING_GROUP, "ToggleLaneViewer");
+};
+
 export const cmdToggleAreaMode = () => {
   trigger(BINDING_GROUP, "ToggleAreaMode");
 };

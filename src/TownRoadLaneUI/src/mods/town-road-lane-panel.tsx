@@ -14,6 +14,7 @@ import {
   cmdClearHoveredArea,
   cmdSetLineCurvature,
   cmdToggleVanillaMarkings,
+  cmdToggleLaneViewer,
   cmdActivateTool,
   cmdSetCurrentStyle,
   cmdSetCurrentAreaStyle,
@@ -40,7 +41,7 @@ import {
 } from "../hooks/usePinnedStyles";
 import { registerSegmentAnchor, setAnchorExpanded, segKey, areaKey } from "../hooks/positionRegistry";
 import { useConfirm, useKeyedConfirm, Confirm } from "../hooks/useConfirm";
-import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark } from "../components/icons";
+import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark, LaneViewerIcon } from "../components/icons";
 import { LineStylePreview, AreaStylePreview, isG87LineStyle } from "../components/stylePreviews";
 import { Dropdown, DropdownOption } from "../components/Dropdown";
 import { TooltipProvider, Tooltip } from "../components/Tooltip";
@@ -665,6 +666,15 @@ const TownRoadLanePanelInner = () => {
                 ? <EyeOff size={18} color={T.colorIconMuted} />
                 : <Eye size={18} color={T.colorIcon} />}
               <span>{t("node.vanilla.short")}</span>
+            </SideTab>
+          </Tooltip>
+          {/* Optional view, off until switched on. One word of the label per line. */}
+          <Tooltip content={t("node.lanes.tooltip")}>
+            <SideTab $active={!!state.laneViewer} onClick={cmdToggleLaneViewer}>
+              <LaneViewerIcon size={18} on={!!state.laneViewer} />
+              {t("node.lanes.short").split(" ").map((word) => (
+                <span key={word}>{word}</span>
+              ))}
             </SideTab>
           </Tooltip>
           {(state.lines.length > 0 || state.areas.length > 0 || state.vanillaHidden) && <ResetNodeSquare />}

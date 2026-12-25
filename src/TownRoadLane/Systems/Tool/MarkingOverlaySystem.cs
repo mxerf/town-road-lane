@@ -99,6 +99,10 @@ namespace TownRoadLane.Systems.Tool
                 DrawNodeRing(buf, _tool.HoveredNode, kColNodeHoverRing, kNodeHoverDiameter, kNodeHoverOutlineWidth);
             }
 
+            // Drawn first, so the dots and lines stay on top of the bands.
+            if (_tool.LaneViewer && _tool.SelectedNode != Entity.Null)
+                DrawLaneViewer(buf, _tool.SelectedNode);
+
             // Area mode replaces the line overlay. Checked before the early return on empty
             // endpoints so an area built only from corner anchors still draws.
             if (_tool.ToolState == MarkingToolState.AreaSelecting)
@@ -145,6 +149,106 @@ namespace TownRoadLane.Systems.Tool
         /// hovered in the UI panel (or, failing that, under the cursor in the world) lights all of
         /// its segments.
         /// </summary>
+        // Lane viewer. Faint enough to read the road through it.
+        private const float kLaneViewerAlpha = 0.1f;
+        // A band covers this share of its lane, centred. The strips left clear between
+        // neighbouring bands are where lane lines run, so markings are never covered.
+        private const float kLaneViewerWidthShare = 0.8f;
+        // How far the bands run back along each road: to the setback row of kerb anchors
+        // (kSetbackDistanceM in MarkingEndpointExtractor).
+        private const float kLaneViewerTailM = 8f;
+        private readonly List<Game.Pathfind.PathNode> _laneViewerStarts = new List<Game.Pathfind.PathNode>();
+
+        /// <summary>The game's own driving lanes through the node (its sub-lanes, never the
+        /// mod's lines), each as a band. All lanes that begin at the same incoming lane share one
+        /// colour, so a lane's straight path and its turns match. Each band also runs back along
+        /// its road to the setback row, where the kerb anchors start.</summary>
+        private void DrawLaneViewer(OverlayRenderSystem.Buffer buf, Entity node)
+        {
+            if (!EntityManager.HasBuffer<SubLane>(node)) return;
+            var subLanes = EntityManager.GetBuffer<SubLane>(node, isReadOnly: true);
+            _laneViewerStarts.Clear();
+            for (int i = 0; i < subLanes.Length; i++)
+            {
+                Entity lane = subLanes[i].m_SubLane;
+                if (!IsDrivingLane(lane)) continue;
+                float width = LaneWidth(lane) * kLaneViewerWidthShare;
+                if (width <= 0f) continue;
+
+                var ends = EntityManager.GetComponentData<Game.Net.Lane>(lane);
+                int group = -1;
+                for (int g = 0; g < _laneViewerStarts.Count; g++)
+                    if (_laneViewerStarts[g].Equals(ends.m_StartNode)) { group = g; break; }
+                bool firstOfGroup = group < 0;
+                if (firstOfGroup)
+                {
+                    group = _laneViewerStarts.Count;
+                    _laneViewerStarts.Add(ends.m_StartNode);
+                }
+                Color color = LaneViewerPalette.Get(group, kLaneViewerAlpha);
+
+                buf.DrawCurve(color, EntityManager.GetComponentData<Curve>(lane).m_Bezier, width);
+                // The road lane it comes from, once per incoming lane, and the one it leaves by.
+                if (firstOfGroup && TryFindRoadLane(node, ends.m_StartNode, entering: true, out Bezier4x3 entry))
+                    buf.DrawCurve(color, entry, width);
+                if (TryFindRoadLane(node, ends.m_EndNode, entering: false, out Bezier4x3 exit))
+                    buf.DrawCurve(color, exit, width);
+            }
+        }
+
+        /// <summary>A lane vehicles or bicycles travel on. Markings are secondary lanes, and a
+        /// master lane is only the container of a lane group. Bicycle lanes on a road are car
+        /// lanes; a bicycle path is a pedestrian lane that allows bicycles. Crosswalks are left
+        /// out even where bicycles may use them.</summary>
+        private bool IsDrivingLane(Entity lane)
+        {
+            if (!EntityManager.HasComponent<Curve>(lane)
+                || !EntityManager.HasComponent<Game.Net.Lane>(lane)
+                || EntityManager.HasComponent<SecondaryLane>(lane)
+                || EntityManager.HasComponent<MasterLane>(lane)) return false;
+            if (EntityManager.HasComponent<CarLane>(lane)) return true;
+            if (!EntityManager.HasComponent<PedestrianLane>(lane)) return false;
+            var flags = EntityManager.GetComponentData<PedestrianLane>(lane).m_Flags;
+            return (flags & PedestrianLaneFlags.AllowBicycle) != 0 && (flags & PedestrianLaneFlags.Crosswalk) == 0;
+        }
+
+        private float LaneWidth(Entity lane)
+        {
+            if (!EntityManager.HasComponent<Game.Prefabs.PrefabRef>(lane)) return 0f;
+            Entity prefab = EntityManager.GetComponentData<Game.Prefabs.PrefabRef>(lane).m_Prefab;
+            return EntityManager.HasComponent<Game.Prefabs.NetLaneData>(prefab)
+                ? EntityManager.GetComponentData<Game.Prefabs.NetLaneData>(prefab).m_Width
+                : 0f;
+        }
+
+        /// <summary>The last (entering) or first (leaving) kLaneViewerTailM of the road lane that
+        /// meets the node at <paramref name="at"/>.</summary>
+        private bool TryFindRoadLane(Entity node, Game.Pathfind.PathNode at, bool entering, out Bezier4x3 piece)
+        {
+            piece = default;
+            if (!EntityManager.HasBuffer<ConnectedEdge>(node)) return false;
+            var edges = EntityManager.GetBuffer<ConnectedEdge>(node, isReadOnly: true);
+            for (int e = 0; e < edges.Length; e++)
+            {
+                Entity edge = edges[e].m_Edge;
+                if (!EntityManager.HasBuffer<SubLane>(edge)) continue;
+                var lanes = EntityManager.GetBuffer<SubLane>(edge, isReadOnly: true);
+                for (int i = 0; i < lanes.Length; i++)
+                {
+                    Entity lane = lanes[i].m_SubLane;
+                    if (!IsDrivingLane(lane)) continue;
+                    var ends = EntityManager.GetComponentData<Game.Net.Lane>(lane);
+                    if (!(entering ? ends.m_EndNode : ends.m_StartNode).Equals(at)) continue;
+
+                    var curve = EntityManager.GetComponentData<Curve>(lane);
+                    float part = curve.m_Length > 0.01f ? math.saturate(kLaneViewerTailM / curve.m_Length) : 1f;
+                    piece = MathUtils.Cut(curve.m_Bezier, entering ? new float2(1f - part, 1f) : new float2(0f, part));
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private void DrawCommittedLines(OverlayRenderSystem.Buffer buf, Entity node, IReadOnlyList<MarkingEndpoint> endpoints)
         {
             if (node == Entity.Null || !EntityManager.HasBuffer<MarkingLine>(node) || !EntityManager.HasBuffer<MarkingSegment>(node))
