@@ -184,6 +184,8 @@ export interface QuickPickerProps {
   /** Areas: while the current style has a single version, both swatches are grey and do
    *  nothing. Lines keep them, since most line styles have a yellow version. */
   greySwatches?: boolean;
+  /** Extra icon buttons (PickerIconBtn) shown before the favourite star. */
+  extra?: ReactNode;
 }
 
 export const QuickPicker = ({
@@ -200,6 +202,7 @@ export const QuickPicker = ({
   onDelete,
   labels,
   greySwatches,
+  extra,
 }: QuickPickerProps) => {
   const current = tiles.find((tile) => tile.white === value || tile.yellow === value);
   const twoColors = hasBothColors(current);
@@ -233,6 +236,7 @@ export const QuickPicker = ({
             </Tooltip>
           </TopGroup>
           <TopGroup>
+            {extra}
             <Tooltip content={labels.pin}>
               <PickerIconBtn onClick={onTogglePin}>
                 <StarIcon active={pinned} />

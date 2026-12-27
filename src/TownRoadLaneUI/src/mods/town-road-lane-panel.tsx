@@ -45,7 +45,7 @@ import { useConfirm, useKeyedConfirm } from "../hooks/useConfirm";
 import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark, Copy, Paste, Check } from "../components/icons";
 import { LineStylePreview, AreaStylePreview, isG87LineStyle } from "../components/stylePreviews";
 import { Dropdown, DropdownOption } from "../components/Dropdown";
-import { QuickPicker, PickerTile } from "../components/QuickPicker";
+import { QuickPicker, PickerTile, PickerIconBtn } from "../components/QuickPicker";
 import { TooltipProvider, Tooltip } from "../components/Tooltip";
 import { useT } from "../i18n";
 import type { StringKey } from "../i18n";
@@ -338,8 +338,16 @@ const SegmentPopover = ({ seg }: { seg: SegmentVM }) => {
 
 // In-world popover at an area's centroid (sent on GetScreenPoints under an `area:` key).
 // Works like SegmentPopover, but the marker is the area's fill swatch.
-const AreaPopover = ({ area }: { area: AreaVM }) => {
+const AreaPopover = ({ area, canPaste }: { area: AreaVM; canPaste: boolean }) => {
   const t = useT();
+  // Paste takes two presses, like delete. Copy shows a tick for a moment.
+  const pasteConfirm = useConfirm();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const id = window.setTimeout(() => setCopied(false), 1200);
+    return () => window.clearTimeout(id);
+  }, [copied]);
   const pinned = usePinnedStyles();
   const key = areaKey(area.areaIndex);
   const popover = usePopoverHover(
@@ -361,6 +369,31 @@ const AreaPopover = ({ area }: { area: AreaVM }) => {
           columns={6}
           tileWidth={66}
           greySwatches
+          extra={
+            <>
+              <Tooltip content={t("area.copy")}>
+                <PickerIconBtn
+                  onClick={() => {
+                    cmdCopyArea(area.areaIndex);
+                    setCopied(true);
+                  }}
+                >
+                  {copied ? <Check size={14} color="#7ee0a1" /> : <Copy size={14} />}
+                </PickerIconBtn>
+              </Tooltip>
+              <Tooltip content={pasteConfirm.armed ? t("area.paste.confirm") : t("area.paste")}>
+                <PickerIconBtn
+                  $dim={!canPaste}
+                  style={pasteConfirm.armed ? { background: "rgb(40, 74, 128)", borderColor: T.colorAccentSoft } : undefined}
+                  onClick={() => {
+                    if (canPaste) pasteConfirm.press(() => cmdPasteArea(area.areaIndex));
+                  }}
+                >
+                  {pasteConfirm.armed ? <Check size={14} color="#ffffff" /> : <Paste size={14} />}
+                </PickerIconBtn>
+              </Tooltip>
+            </>
+          }
           value={area.styleId}
           onPick={(s) => cmdSetAreaStyle(area.areaIndex, s)}
           visible={area.visible}
@@ -810,7 +843,7 @@ const TownRoadLanePanelInner = () => {
         />
       ))}
       {!inAreaMode && popoverArea && (
-        <AreaPopover key={`pop-area-${popoverArea.areaIndex}`} area={popoverArea} />
+        <AreaPopover key={`pop-area-${popoverArea.areaIndex}`} area={popoverArea} canPaste={!!state.hasAreaClipboard} />
       )}
     </>
   );
