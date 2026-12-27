@@ -92,6 +92,13 @@ namespace TownRoadLane.Systems.Tool
         // since those are more specific). -1 means none. Highlights the panel row and the overlay.
         private int _hoveredAreaInGame = -1;
 
+        /// <summary>Lane viewer: the overlay shows the game's driving lanes through the selected
+        /// junction as faint bands. Off by default and not saved.</summary>
+        public bool LaneViewer { get; set; }
+
+        /// <summary>Lane viewer in one colour: every band the same soft white.</summary>
+        public bool LaneViewerMono { get; set; }
+
         public MarkingToolState ToolState => _state;
         public Entity SelectedNode => _selectedNode;
         public Entity HoveredNode => _hoveredNode;

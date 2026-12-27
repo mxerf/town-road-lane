@@ -14,6 +14,8 @@ import {
   cmdClearHoveredArea,
   cmdSetLineCurvature,
   cmdToggleVanillaMarkings,
+  cmdToggleLaneViewer,
+  cmdSetLaneViewerMono,
   cmdActivateTool,
   cmdSetCurrentStyle,
   cmdSetCurrentAreaStyle,
@@ -40,7 +42,7 @@ import {
 } from "../hooks/usePinnedStyles";
 import { registerSegmentAnchor, setAnchorExpanded, segKey, areaKey } from "../hooks/positionRegistry";
 import { useConfirm, useKeyedConfirm, Confirm } from "../hooks/useConfirm";
-import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark } from "../components/icons";
+import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark, LaneViewerIcon } from "../components/icons";
 import { LineStylePreview, AreaStylePreview, isG87LineStyle } from "../components/stylePreviews";
 import { Dropdown, DropdownOption } from "../components/Dropdown";
 import { TooltipProvider, Tooltip } from "../components/Tooltip";
@@ -56,8 +58,6 @@ import {
   CloseBtn,
   StatusRow,
   StatusDot,
-  ToggleRow,
-  IconToggleBtn,
   FoldoutHeader,
   NodeIdText,
   PanelHint,
@@ -67,6 +67,9 @@ import {
   SideTab,
   SideTabCount,
   SideTabAsk,
+  LaneModeWrap,
+  LaneModes,
+  LaneModeBtn,
   DraftBox,
   DraftHint,
   FieldRow,
@@ -659,6 +662,42 @@ const TownRoadLanePanelInner = () => {
               <SideTabCount $active={tab === "areas"}>{state.areas.length}</SideTabCount>
             </SideTab>
           </Tooltip>
+          {/* A switch, not a tab: it never changes what the panel shows. Lit with an open
+              eye while the game's markings are shown, plain with a closed eye while hidden. */}
+          <Tooltip content={t("vanilla.tooltip")}>
+            <SideTab $active={!state.vanillaHidden} onClick={cmdToggleVanillaMarkings}>
+              {state.vanillaHidden
+                ? <EyeOff size={18} color={T.colorIconMuted} />
+                : <Eye size={18} color={T.colorIcon} />}
+              <span>{t("node.vanilla.short")}</span>
+            </SideTab>
+          </Tooltip>
+          {/* Optional view, off until switched on. One word of the label per line. */}
+          <LaneModeWrap>
+            {/* While the viewer is on: coloured or single-colour bands. */}
+            {state.laneViewer && (
+              <LaneModes>
+                <Tooltip content={t("node.lanes.color")}>
+                  <LaneModeBtn $active={!state.laneViewerMono} onClick={() => cmdSetLaneViewerMono(false)}>
+                    <LaneViewerIcon size={15} on />
+                  </LaneModeBtn>
+                </Tooltip>
+                <Tooltip content={t("node.lanes.mono")}>
+                  <LaneModeBtn $active={!!state.laneViewerMono} onClick={() => cmdSetLaneViewerMono(true)}>
+                    <LaneViewerIcon size={15} on mono />
+                  </LaneModeBtn>
+                </Tooltip>
+              </LaneModes>
+            )}
+            <Tooltip content={t("node.lanes.tooltip")}>
+              <SideTab $active={!!state.laneViewer} onClick={cmdToggleLaneViewer}>
+                <LaneViewerIcon size={18} on={!!state.laneViewer} mono={!!state.laneViewerMono} />
+                {t("node.lanes.short").split(" ").map((word) => (
+                  <span key={word}>{word}</span>
+                ))}
+              </SideTab>
+            </Tooltip>
+          </LaneModeWrap>
           {(state.lines.length > 0 || state.areas.length > 0 || state.vanillaHidden) && <ResetNodeSquare />}
         </SideTabs>
       <Panel $fixedHeader $docked>
@@ -792,20 +831,7 @@ const TownRoadLanePanelInner = () => {
           </>
         )}
 
-        {/* Node settings sit at the bottom: the vanilla toggle is a setting, not an action,
-            and the full reset is rare and destructive. */}
         <SectionTitle>{t("section.node")}</SectionTitle>
-        <ToggleRow>
-          <FieldLabel>{t("node.vanilla.label")}</FieldLabel>
-          <Tooltip content={t("vanilla.tooltip")}>
-            <IconToggleBtn
-              $active={state.vanillaHidden}
-              onClick={cmdToggleVanillaMarkings}
-            >
-              {state.vanillaHidden ? <EyeOff size={14} /> : <Eye size={14} />}
-            </IconToggleBtn>
-          </Tooltip>
-        </ToggleRow>
         <NodeIdText>{t("panel.title", { n: state.selectedNodeIndex })}</NodeIdText>
 
         <HotkeysFoldout />

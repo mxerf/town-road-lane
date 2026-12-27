@@ -87,6 +87,8 @@ namespace TownRoadLane.Systems.UI
             CreateTrigger<int>("DeleteLine", OnDeleteLine);
             CreateTrigger<int, int>("SetLineCurvature", OnSetLineCurvature);
             CreateTrigger("ToggleVanillaMarkings", OnToggleVanillaMarkings);
+            CreateTrigger("ToggleLaneViewer", OnToggleLaneViewer);
+            CreateTrigger<bool>("SetLaneViewerMono", OnSetLaneViewerMono);
             CreateTrigger("ActivateTool", OnActivateTool);
             CreateTrigger<int>("SetCurrentStyle", OnSetCurrentStyle);
             CreateTrigger<int>("SetCurrentAreaStyle", OnSetCurrentAreaStyle);
@@ -168,6 +170,8 @@ namespace TownRoadLane.Systems.UI
             h.Add(node != Entity.Null ? node.Index : -1);
             h.Add((int)_tool.CurrentStyle);
             h.Add(IsVanillaHidden(node));
+            h.Add(_tool.LaneViewer);
+            h.Add(_tool.LaneViewerMono);
             h.Add(_tool.LastClickedLine);
             h.Add(_tool.LastClickedTick);
             h.Add(_tool.HoveredLineInGame);
@@ -241,6 +245,8 @@ namespace TownRoadLane.Systems.UI
                 selectedNodeIndex = node != Entity.Null ? node.Index : -1,
                 currentStyle = (int)_tool.CurrentStyle,
                 vanillaHidden = IsVanillaHidden(node),
+                laneViewer = _tool.LaneViewer,
+                laneViewerMono = _tool.LaneViewerMono,
                 // Line or area under the cursor in the world (-1 = none), so React can highlight
                 // the matching row.
                 lastClickedLine = _tool.LastClickedLine,

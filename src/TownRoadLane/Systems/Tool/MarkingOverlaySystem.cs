@@ -99,6 +99,10 @@ namespace TownRoadLane.Systems.Tool
                 DrawNodeRing(buf, _tool.HoveredNode, kColNodeHoverRing, kNodeHoverDiameter, kNodeHoverOutlineWidth);
             }
 
+            // Drawn first, so the dots and lines stay on top of the bands.
+            if (_tool.LaneViewer && _tool.SelectedNode != Entity.Null)
+                DrawLaneViewer(buf, _tool.SelectedNode);
+
             // Area mode replaces the line overlay. Checked before the early return on empty
             // endpoints so an area built only from corner anchors still draws.
             if (_tool.ToolState == MarkingToolState.AreaSelecting)
@@ -145,6 +149,219 @@ namespace TownRoadLane.Systems.Tool
         /// hovered in the UI panel (or, failing that, under the cursor in the world) lights all of
         /// its segments.
         /// </summary>
+        // Lane viewer. Faint enough to read the road through it.
+        private const float kLaneViewerAlpha = 0.1f;
+        // Monochrome mode: where the lanes run, without telling them apart.
+        private static readonly Color kColLaneViewerMono = new Color(0.92f, 0.94f, 0.97f, kLaneViewerAlpha);
+        // A band covers this share of its lane, centred. The strips left clear between
+        // neighbouring bands are where lane lines run, so markings are never covered.
+        private const float kLaneViewerWidthShare = 0.8f;
+        // How far the bands run back along each road: to the setback row of kerb anchors
+        // (kSetbackDistanceM in MarkingEndpointExtractor).
+        private const float kLaneViewerTailM = 8f;
+        // On a roundabout a ring lane is cut into pieces between the roads. A piece follows the
+        // ring when its distance from the centre stays within this (the same test as
+        // RingGeometry), and pieces at the same distance are one ring lane.
+        private const float kLaneViewerRingToleranceM = 0.75f;
+        private const float kLaneViewerRingToleranceFraction = 0.04f;
+        private const float kLaneViewerSameRingLaneM = 1f;
+        // The bands are worked out once and redrawn from this list; it is rebuilt when another
+        // junction is selected and a couple of times a second, to follow lane changes.
+        private const int kLaneViewerRefreshFrames = 30;
+
+        private struct LaneViewerBand
+        {
+            public Bezier4x3 curve;
+            public float width;
+            public int color;
+        }
+
+        private struct LaneViewerLane
+        {
+            public Bezier4x3 curve;
+            public float width;
+            public Game.Pathfind.PathNode start, end;
+            public int group;
+            public bool ringPiece;
+            public float ringRadius;
+        }
+
+        private readonly List<LaneViewerBand> _laneViewerBands = new List<LaneViewerBand>();
+        private readonly List<LaneViewerLane> _laneViewerLanes = new List<LaneViewerLane>();
+        private readonly List<Game.Pathfind.PathNode> _laneViewerStarts = new List<Game.Pathfind.PathNode>();
+        private readonly List<int> _laneViewerParent = new List<int>();
+        private readonly List<int> _laneViewerColor = new List<int>();
+        private readonly List<bool> _laneViewerEntryDrawn = new List<bool>();
+        private Entity _laneViewerNode;
+        private int _laneViewerAge;
+
+        /// <summary>The game's own driving lanes through the node (its sub-lanes, never the
+        /// mod's lines), each as a band. All lanes that begin at the same incoming lane share one
+        /// colour, so a lane's straight path and its turns match. Each band also runs back along
+        /// its road to the setback row, where the kerb anchors start.</summary>
+        private void DrawLaneViewer(OverlayRenderSystem.Buffer buf, Entity node)
+        {
+            if (node != _laneViewerNode || --_laneViewerAge <= 0)
+            {
+                _laneViewerNode = node;
+                _laneViewerAge = kLaneViewerRefreshFrames;
+                BuildLaneViewerBands(node);
+            }
+            for (int i = 0; i < _laneViewerBands.Count; i++)
+            {
+                var band = _laneViewerBands[i];
+                Color color = _tool.LaneViewerMono ? kColLaneViewerMono : LaneViewerPalette.Get(band.color, kLaneViewerAlpha);
+                buf.DrawCurve(color, band.curve, band.width);
+            }
+        }
+
+        private void BuildLaneViewerBands(Entity node)
+        {
+            _laneViewerBands.Clear();
+            _laneViewerLanes.Clear();
+            _laneViewerStarts.Clear();
+            _laneViewerParent.Clear();
+            if (!EntityManager.HasBuffer<SubLane>(node)) return;
+            float2 centre = EntityManager.HasComponent<Node>(node) ? EntityManager.GetComponentData<Node>(node).m_Position.xz : default;
+
+            // 1. The lanes, grouped by the point they start at.
+            var subLanes = EntityManager.GetBuffer<SubLane>(node, isReadOnly: true);
+            for (int i = 0; i < subLanes.Length; i++)
+            {
+                Entity lane = subLanes[i].m_SubLane;
+                if (!IsDrivingLane(lane)) continue;
+                float width = LaneWidth(lane) * kLaneViewerWidthShare;
+                if (width <= 0f) continue;
+
+                var ends = EntityManager.GetComponentData<Game.Net.Lane>(lane);
+                var curve = EntityManager.GetComponentData<Curve>(lane).m_Bezier;
+                int group = _laneViewerStarts.IndexOf(ends.m_StartNode);
+                if (group < 0)
+                {
+                    group = _laneViewerStarts.Count;
+                    _laneViewerStarts.Add(ends.m_StartNode);
+                    _laneViewerParent.Add(group);
+                }
+                // A piece of a roundabout's ring: it keeps its distance from the centre. Entries,
+                // exits and moves between ring lanes carry the same flag but do not.
+                bool ringPiece = false;
+                float ringRadius = 0f;
+                if (EntityManager.HasComponent<CarLane>(lane)
+                    && (EntityManager.GetComponentData<CarLane>(lane).m_Flags & CarLaneFlags.Roundabout) != 0)
+                {
+                    float r0 = math.distance(curve.a.xz, centre);
+                    float r1 = math.distance(MathUtils.Position(curve, 0.5f).xz, centre);
+                    float r2 = math.distance(curve.d.xz, centre);
+                    ringRadius = (r0 + r1 + r2) / 3f;
+                    float spread = math.max(r0, math.max(r1, r2)) - math.min(r0, math.min(r1, r2));
+                    ringPiece = spread <= math.max(kLaneViewerRingToleranceM, ringRadius * kLaneViewerRingToleranceFraction);
+                }
+                _laneViewerLanes.Add(new LaneViewerLane { curve = curve, width = width, start = ends.m_StartNode, end = ends.m_EndNode, group = group, ringPiece = ringPiece, ringRadius = ringRadius });
+            }
+
+            // 2. All pieces of one ring lane share a colour, so the lane has one colour all the
+            // way round. What leaves the ring from the start of a piece shares it too, like a
+            // turn shares its incoming lane's colour.
+            for (int i = 0; i < _laneViewerLanes.Count; i++)
+            {
+                if (!_laneViewerLanes[i].ringPiece) continue;
+                for (int j = i + 1; j < _laneViewerLanes.Count; j++)
+                {
+                    if (!_laneViewerLanes[j].ringPiece) continue;
+                    if (math.abs(_laneViewerLanes[i].ringRadius - _laneViewerLanes[j].ringRadius) >= kLaneViewerSameRingLaneM) continue;
+                    int a = LaneViewerRoot(_laneViewerLanes[i].group), b = LaneViewerRoot(_laneViewerLanes[j].group);
+                    if (a != b) _laneViewerParent[math.max(a, b)] = math.min(a, b);
+                }
+            }
+
+            // 3. Colours in order of first use, so the most distinct ones are used first.
+            _laneViewerColor.Clear();
+            _laneViewerEntryDrawn.Clear();
+            for (int g = 0; g < _laneViewerStarts.Count; g++)
+            {
+                _laneViewerColor.Add(-1);
+                _laneViewerEntryDrawn.Add(false);
+            }
+            int used = 0;
+            for (int i = 0; i < _laneViewerLanes.Count; i++)
+            {
+                var lane = _laneViewerLanes[i];
+                int root = LaneViewerRoot(lane.group);
+                if (_laneViewerColor[root] < 0) _laneViewerColor[root] = used++;
+                int color = _laneViewerColor[root];
+
+                _laneViewerBands.Add(new LaneViewerBand { curve = lane.curve, width = lane.width, color = color });
+                // The road lane it comes from, once per incoming lane, and the one it leaves by.
+                if (!_laneViewerEntryDrawn[lane.group])
+                {
+                    _laneViewerEntryDrawn[lane.group] = true;
+                    if (TryFindRoadLane(node, lane.start, entering: true, out Bezier4x3 entry))
+                        _laneViewerBands.Add(new LaneViewerBand { curve = entry, width = lane.width, color = color });
+                }
+                if (TryFindRoadLane(node, lane.end, entering: false, out Bezier4x3 exit))
+                    _laneViewerBands.Add(new LaneViewerBand { curve = exit, width = lane.width, color = color });
+            }
+        }
+
+        private int LaneViewerRoot(int group)
+        {
+            while (_laneViewerParent[group] != group) group = _laneViewerParent[group];
+            return group;
+        }
+
+        /// <summary>A lane vehicles or bicycles travel on. Markings are secondary lanes, and a
+        /// master lane is only the container of a lane group. Bicycle lanes on a road are car
+        /// lanes; a bicycle path is a pedestrian lane that allows bicycles. Crosswalks are left
+        /// out even where bicycles may use them.</summary>
+        private bool IsDrivingLane(Entity lane)
+        {
+            if (!EntityManager.HasComponent<Curve>(lane)
+                || !EntityManager.HasComponent<Game.Net.Lane>(lane)
+                || EntityManager.HasComponent<SecondaryLane>(lane)
+                || EntityManager.HasComponent<MasterLane>(lane)) return false;
+            if (EntityManager.HasComponent<CarLane>(lane)) return true;
+            if (!EntityManager.HasComponent<PedestrianLane>(lane)) return false;
+            var flags = EntityManager.GetComponentData<PedestrianLane>(lane).m_Flags;
+            return (flags & PedestrianLaneFlags.AllowBicycle) != 0 && (flags & PedestrianLaneFlags.Crosswalk) == 0;
+        }
+
+        private float LaneWidth(Entity lane)
+        {
+            if (!EntityManager.HasComponent<Game.Prefabs.PrefabRef>(lane)) return 0f;
+            Entity prefab = EntityManager.GetComponentData<Game.Prefabs.PrefabRef>(lane).m_Prefab;
+            return EntityManager.HasComponent<Game.Prefabs.NetLaneData>(prefab)
+                ? EntityManager.GetComponentData<Game.Prefabs.NetLaneData>(prefab).m_Width
+                : 0f;
+        }
+
+        /// <summary>The last (entering) or first (leaving) kLaneViewerTailM of the road lane that
+        /// meets the node at <paramref name="at"/>.</summary>
+        private bool TryFindRoadLane(Entity node, Game.Pathfind.PathNode at, bool entering, out Bezier4x3 piece)
+        {
+            piece = default;
+            if (!EntityManager.HasBuffer<ConnectedEdge>(node)) return false;
+            var edges = EntityManager.GetBuffer<ConnectedEdge>(node, isReadOnly: true);
+            for (int e = 0; e < edges.Length; e++)
+            {
+                Entity edge = edges[e].m_Edge;
+                if (!EntityManager.HasBuffer<SubLane>(edge)) continue;
+                var lanes = EntityManager.GetBuffer<SubLane>(edge, isReadOnly: true);
+                for (int i = 0; i < lanes.Length; i++)
+                {
+                    Entity lane = lanes[i].m_SubLane;
+                    if (!IsDrivingLane(lane)) continue;
+                    var ends = EntityManager.GetComponentData<Game.Net.Lane>(lane);
+                    if (!(entering ? ends.m_EndNode : ends.m_StartNode).Equals(at)) continue;
+
+                    var curve = EntityManager.GetComponentData<Curve>(lane);
+                    float part = curve.m_Length > 0.01f ? math.saturate(kLaneViewerTailM / curve.m_Length) : 1f;
+                    piece = MathUtils.Cut(curve.m_Bezier, entering ? new float2(1f - part, 1f) : new float2(0f, part));
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private void DrawCommittedLines(OverlayRenderSystem.Buffer buf, Entity node, IReadOnlyList<MarkingEndpoint> endpoints)
         {
             if (node == Entity.Null || !EntityManager.HasBuffer<MarkingLine>(node) || !EntityManager.HasBuffer<MarkingSegment>(node))

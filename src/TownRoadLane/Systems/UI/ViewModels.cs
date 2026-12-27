@@ -23,6 +23,10 @@ namespace TownRoadLane.Systems.UI
         public int selectedNodeIndex = -1;
         public int currentStyle;
         public bool vanillaHidden;
+        // The lane viewer is on.
+        public bool laneViewer;
+        // The lane viewer draws every band in one colour.
+        public bool laneViewerMono;
         public int lastClickedLine = -1;
         public int lastClickedTick;
         public int hoveredLineInGame = -1;
