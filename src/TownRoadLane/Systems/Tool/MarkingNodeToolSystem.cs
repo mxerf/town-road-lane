@@ -96,6 +96,9 @@ namespace TownRoadLane.Systems.Tool
         /// junction as faint bands. Off by default and not saved.</summary>
         public bool LaneViewer { get; set; }
 
+        /// <summary>Lane viewer in one colour: every band the same soft white.</summary>
+        public bool LaneViewerMono { get; set; }
+
         public MarkingToolState ToolState => _state;
         public Entity SelectedNode => _selectedNode;
         public Entity HoveredNode => _hoveredNode;

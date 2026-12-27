@@ -229,6 +229,35 @@ export const SideTab = styled.button<{ $active?: boolean; $tone?: "danger" | "co
   }
 `;
 
+// The lane viewer tab with its two mode buttons, which sit to the left of the tab, over the map.
+export const LaneModeWrap = styled.div`
+  position: relative;
+  display: flex;
+`;
+
+export const LaneModes = styled.div`
+  position: absolute;
+  right: 52rem;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+`;
+
+export const LaneModeBtn = styled.button<{ $active?: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 23rem;
+  height: 23rem;
+  padding: 0;
+  margin-bottom: 2rem;
+  background-color: ${(p) => (p.$active ? "rgb(40, 74, 128)" : "rgb(29, 37, 48)")};
+  border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : "rgba(255, 255, 255, 0.12)")};
+  border-radius: ${T.radiusSm};
+  cursor: pointer;
+  pointer-events: auto;
+`;
+
 // "Reset all markings here?" beside the reset square while it waits for the second click.
 export const SideTabAsk = styled.span`
   position: absolute;

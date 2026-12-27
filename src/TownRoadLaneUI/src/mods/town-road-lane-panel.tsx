@@ -15,6 +15,7 @@ import {
   cmdSetLineCurvature,
   cmdToggleVanillaMarkings,
   cmdToggleLaneViewer,
+  cmdSetLaneViewerMono,
   cmdActivateTool,
   cmdSetCurrentStyle,
   cmdSetCurrentAreaStyle,
@@ -66,6 +67,9 @@ import {
   SideTab,
   SideTabCount,
   SideTabAsk,
+  LaneModeWrap,
+  LaneModes,
+  LaneModeBtn,
   DraftBox,
   DraftHint,
   FieldRow,
@@ -669,14 +673,31 @@ const TownRoadLanePanelInner = () => {
             </SideTab>
           </Tooltip>
           {/* Optional view, off until switched on. One word of the label per line. */}
-          <Tooltip content={t("node.lanes.tooltip")}>
-            <SideTab $active={!!state.laneViewer} onClick={cmdToggleLaneViewer}>
-              <LaneViewerIcon size={18} on={!!state.laneViewer} />
-              {t("node.lanes.short").split(" ").map((word) => (
-                <span key={word}>{word}</span>
-              ))}
-            </SideTab>
-          </Tooltip>
+          <LaneModeWrap>
+            {/* While the viewer is on: coloured or single-colour bands. */}
+            {state.laneViewer && (
+              <LaneModes>
+                <Tooltip content={t("node.lanes.color")}>
+                  <LaneModeBtn $active={!state.laneViewerMono} onClick={() => cmdSetLaneViewerMono(false)}>
+                    <LaneViewerIcon size={15} on />
+                  </LaneModeBtn>
+                </Tooltip>
+                <Tooltip content={t("node.lanes.mono")}>
+                  <LaneModeBtn $active={!!state.laneViewerMono} onClick={() => cmdSetLaneViewerMono(true)}>
+                    <LaneViewerIcon size={15} on mono />
+                  </LaneModeBtn>
+                </Tooltip>
+              </LaneModes>
+            )}
+            <Tooltip content={t("node.lanes.tooltip")}>
+              <SideTab $active={!!state.laneViewer} onClick={cmdToggleLaneViewer}>
+                <LaneViewerIcon size={18} on={!!state.laneViewer} mono={!!state.laneViewerMono} />
+                {t("node.lanes.short").split(" ").map((word) => (
+                  <span key={word}>{word}</span>
+                ))}
+              </SideTab>
+            </Tooltip>
+          </LaneModeWrap>
           {(state.lines.length > 0 || state.areas.length > 0 || state.vanillaHidden) && <ResetNodeSquare />}
         </SideTabs>
       <Panel $fixedHeader $docked>

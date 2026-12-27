@@ -1,5 +1,6 @@
 // Lane viewer tab icon: the lane paths of a small crossing. Four lanes, each going straight on,
-// turning right and turning left, in its own colour with a thin lighter outline. Grey when off.
+// turning right and turning left, in its own colour with a thin lighter outline. Grey when off,
+// white in monochrome mode.
 // Not an IconBase icon, because it has more than one colour.
 
 const LANES: { d: string; fill: string; edge: string }[] = [
@@ -11,13 +12,15 @@ const LANES: { d: string; fill: string; edge: string }[] = [
 
 const OFF_FILL = "#6b7686";
 const OFF_EDGE = "#b9c2ce";
+const MONO_FILL = "#e6eaf0";
+const MONO_EDGE = "#ffffff";
 
-export const LaneViewerIcon = ({ size = 18, on }: { size?: number; on: boolean }) => (
+export const LaneViewerIcon = ({ size = 18, on, mono }: { size?: number; on: boolean; mono?: boolean }) => (
   <svg width={size} height={size} viewBox="0 0 160 160" fill="none" role="presentation">
     {LANES.map((lane) => (
       <g key={lane.d} opacity={on ? 0.78 : 0.85}>
-        <path d={lane.d} stroke={on ? lane.edge : OFF_EDGE} strokeWidth={23} />
-        <path d={lane.d} stroke={on ? lane.fill : OFF_FILL} strokeWidth={19} />
+        <path d={lane.d} stroke={!on ? OFF_EDGE : mono ? MONO_EDGE : lane.edge} strokeWidth={23} />
+        <path d={lane.d} stroke={!on ? OFF_FILL : mono ? MONO_FILL : lane.fill} strokeWidth={19} />
       </g>
     ))}
   </svg>

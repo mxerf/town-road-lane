@@ -32,6 +32,8 @@ const enUS = {
   // Node block
   "node.vanilla.short":       "Vanilla",
   "node.lanes.short":         "Lane viewer",
+  "node.lanes.color":         "Coloured lanes",
+  "node.lanes.mono":          "Single-colour lanes",
   "node.lanes.tooltip":       "Show the game's driving lanes through this junction as faint coloured bands, one colour per incoming lane.",
 
   // Mode switch
@@ -196,6 +198,8 @@ const ruRU: LocaleDict = {
   // Node block
   "node.vanilla.short":       "Ваниль",
   "node.lanes.short":         "Полосы",
+  "node.lanes.color":         "Цветные полосы",
+  "node.lanes.mono":          "Одноцветные полосы",
   "node.lanes.tooltip":       "Показать полосы движения игры на этом перекрёстке бледными цветными лентами: один цвет на каждую входящую полосу.",
 
   // Mode switch
@@ -358,6 +362,8 @@ const ptBR: LocaleDict = {
   // Node block
   "node.vanilla.short":       "Jogo",
   "node.lanes.short":         "Faixas",
+  "node.lanes.color":         "Faixas coloridas",
+  "node.lanes.mono":          "Faixas de uma cor",
   "node.lanes.tooltip":       "Mostra as faixas de tráfego do jogo neste cruzamento como bandas coloridas suaves, uma cor por faixa de entrada.",
 
   // Mode switch
@@ -520,6 +526,8 @@ const zhHANS: LocaleDict = {
   // Node block
   "node.vanilla.short":       "原版",
   "node.lanes.short":         "车道",
+  "node.lanes.color":         "彩色车道",
+  "node.lanes.mono":          "单色车道",
   "node.lanes.tooltip":       "以淡色带显示游戏在此路口的行车车道，每条驶入车道一种颜色。",
 
   // Mode switch

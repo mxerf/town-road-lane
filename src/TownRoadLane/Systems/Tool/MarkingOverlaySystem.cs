@@ -151,6 +151,8 @@ namespace TownRoadLane.Systems.Tool
         /// </summary>
         // Lane viewer. Faint enough to read the road through it.
         private const float kLaneViewerAlpha = 0.1f;
+        // Monochrome mode: where the lanes run, without telling them apart.
+        private static readonly Color kColLaneViewerMono = new Color(0.92f, 0.94f, 0.97f, kLaneViewerAlpha);
         // A band covers this share of its lane, centred. The strips left clear between
         // neighbouring bands are where lane lines run, so markings are never covered.
         private const float kLaneViewerWidthShare = 0.8f;
@@ -208,7 +210,8 @@ namespace TownRoadLane.Systems.Tool
             for (int i = 0; i < _laneViewerBands.Count; i++)
             {
                 var band = _laneViewerBands[i];
-                buf.DrawCurve(LaneViewerPalette.Get(band.color, kLaneViewerAlpha), band.curve, band.width);
+                Color color = _tool.LaneViewerMono ? kColLaneViewerMono : LaneViewerPalette.Get(band.color, kLaneViewerAlpha);
+                buf.DrawCurve(color, band.curve, band.width);
             }
         }
 

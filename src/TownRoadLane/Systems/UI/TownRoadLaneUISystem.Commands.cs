@@ -232,6 +232,13 @@ namespace TownRoadLane.Systems.UI
             _tool.LaneViewer = !_tool.LaneViewer;
         }
 
+        /// <summary>Lane viewer in colours (false) or in one colour (true). Kept while the game
+        /// runs, so the viewer comes back in the mode last used.</summary>
+        private void OnSetLaneViewerMono(bool mono)
+        {
+            _tool.LaneViewerMono = mono;
+        }
+
         // Pinned styles. Apply(), not ApplyAndSave(): each ApplyAndSave is a separate async
         // read-modify-write of the settings file that races with the Options screen's own saves
         // and loses edits. Apply() marks the settings dirty and the coalescing saver in

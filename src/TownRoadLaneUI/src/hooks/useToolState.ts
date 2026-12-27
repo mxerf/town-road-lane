@@ -79,6 +79,7 @@ export interface ToolStateVM {
   // regardless of user lines.
   vanillaHidden: boolean;
   laneViewer?: boolean;
+  laneViewerMono?: boolean;
   lines: LineVM[];
   areas: AreaVM[];
   // Whether Undo / Redo have anything to act on. Optional: a C# build without the undo
@@ -175,6 +176,10 @@ export const cmdSetCurrentAreaStyle = (styleId: number) => {
 // Lane viewer: the game's driving lanes through the junction as faint coloured bands.
 export const cmdToggleLaneViewer = () => {
   trigger(BINDING_GROUP, "ToggleLaneViewer");
+};
+
+export const cmdSetLaneViewerMono = (mono: boolean) => {
+  trigger(BINDING_GROUP, "SetLaneViewerMono", mono);
 };
 
 export const cmdToggleAreaMode = () => {
