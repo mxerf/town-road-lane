@@ -96,7 +96,7 @@ export const PickerIconBtn = styled.button<{ $active?: boolean; $dim?: boolean; 
   }
 `;
 
-const Swatch = styled.button<{ $fill: string; $active?: boolean }>`
+const Swatch = styled.button<{ $fill: string; $active?: boolean; $off?: boolean }>`
   width: 28rem;
   height: 16rem;
   padding: 0;
@@ -104,7 +104,7 @@ const Swatch = styled.button<{ $fill: string; $active?: boolean }>`
   background-color: ${(p) => p.$fill};
   border: 2rem solid ${(p) => (p.$active ? "#ffffff" : "rgba(10, 14, 20, 0.85)")};
   border-radius: 4rem;
-  cursor: pointer;
+  cursor: ${(p) => (p.$off ? "default" : "pointer")};
   pointer-events: auto;
 `;
 
@@ -144,6 +144,7 @@ const TileLabel = styled.span`
 
 const WHITE = "rgb(240, 246, 250)";
 const YELLOW = "#f2c94c";
+const GREY = "rgb(107, 118, 134)";
 
 const StarIcon = ({ active }: { active: boolean }) => (
   <svg width={14} height={14} viewBox="0 0 12 12" fill="none">
@@ -180,6 +181,9 @@ export interface QuickPickerProps {
   deleteArmed: boolean;
   onDelete: () => void;
   labels: QuickPickerLabels;
+  /** Areas: while the current style has a single version, both swatches are grey and do
+   *  nothing. Lines keep them, since most line styles have a yellow version. */
+  greySwatches?: boolean;
 }
 
 export const QuickPicker = ({
@@ -195,6 +199,7 @@ export const QuickPicker = ({
   deleteArmed,
   onDelete,
   labels,
+  greySwatches,
 }: QuickPickerProps) => {
   const current = tiles.find((tile) => tile.white === value || tile.yellow === value);
   const twoColors = hasBothColors(current);
@@ -206,7 +211,10 @@ export const QuickPicker = ({
     if (current && current.white !== current.yellow) setColor(valueColor);
   }, [value]);
 
+  const swatchesOff = !!greySwatches && !twoColors;
+
   const chooseColor = (next: PickerColor) => {
+    if (swatchesOff) return;
     setColor(next);
     if (!current || !twoColors) return;
     const id = idFor(current, next);
@@ -263,10 +271,10 @@ export const QuickPicker = ({
         </Grid>
         <BottomRow>
             <Tooltip content={labels.white}>
-              <Swatch $fill={WHITE} $active={color === "white"} onClick={() => chooseColor("white")} />
+              <Swatch $fill={swatchesOff ? GREY : WHITE} $active={!swatchesOff && color === "white"} $off={swatchesOff} onClick={() => chooseColor("white")} />
             </Tooltip>
             <Tooltip content={labels.yellow}>
-              <Swatch $fill={YELLOW} $active={color === "yellow"} onClick={() => chooseColor("yellow")} />
+              <Swatch $fill={swatchesOff ? GREY : YELLOW} $active={!swatchesOff && color === "yellow"} $off={swatchesOff} onClick={() => chooseColor("yellow")} />
             </Tooltip>
         </BottomRow>
       </Box>
