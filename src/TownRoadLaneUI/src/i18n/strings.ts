@@ -161,6 +161,10 @@ const enUS = {
   "style.yellowDoubleSolid":  "Yellow double solid",
   "style.yellowSolidDashed":  "Yellow solid + dashed",
   "style.unknown":            "?",
+  "picker.solidDashed":       "Solid + dashed",
+  "picker.white":             "White",
+  "picker.yellow":            "Yellow",
+  "picker.pin":               "Favourite: listed first in the style menus",
 
   // Release note dialog (WhatsNewDialog). Body: blank line = paragraph, "- " / "  - " =
   // list item and nested item, **x** = bold.
@@ -327,6 +331,10 @@ const ruRU: LocaleDict = {
   "style.yellowDoubleSolid":  "Двойная жёлтая",
   "style.yellowSolidDashed":  "Жёлтая сплошная + пунктир",
   "style.unknown":            "?",
+  "picker.solidDashed":       "Сплошная + прерывистая",
+  "picker.white":             "Белый",
+  "picker.yellow":            "Жёлтый",
+  "picker.pin":               "Избранное: первым в списках стилей",
 
   // Release note dialog (WhatsNewDialog). Body: blank line = paragraph, "- " / "  - " =
   // list item and nested item, **x** = bold.
@@ -491,6 +499,10 @@ const ptBR: LocaleDict = {
   "style.yellowDoubleSolid":  "Amarela contínua dupla",
   "style.yellowSolidDashed":  "Amarela contínua + tracejada",
   "style.unknown":            "?",
+  "picker.solidDashed":       "Contínua + tracejada",
+  "picker.white":             "Branco",
+  "picker.yellow":            "Amarelo",
+  "picker.pin":               "Favorito: aparece primeiro nos menus de estilo",
 
   // Release note dialog (WhatsNewDialog). Body: blank line = paragraph, "- " / "  - " =
   // list item and nested item, **x** = bold.
@@ -655,6 +667,10 @@ const zhHANS: LocaleDict = {
   "style.yellowDoubleSolid":  "黄色双实线",
   "style.yellowSolidDashed":  "黄色虚实线",
   "style.unknown":            "?",
+  "picker.solidDashed":       "实线 + 虚线",
+  "picker.white":             "白色",
+  "picker.yellow":            "黄色",
+  "picker.pin":               "收藏：在样式菜单中优先显示",
 
   // Release note dialog (WhatsNewDialog). Body: blank line = paragraph, "- " / "  - " =
   // list item and nested item, **x** = bold.

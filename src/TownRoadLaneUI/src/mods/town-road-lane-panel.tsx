@@ -45,6 +45,7 @@ import { useConfirm, useKeyedConfirm, Confirm } from "../hooks/useConfirm";
 import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark, Copy, Paste, Check } from "../components/icons";
 import { LineStylePreview, AreaStylePreview, isG87LineStyle } from "../components/stylePreviews";
 import { Dropdown, DropdownOption } from "../components/Dropdown";
+import { QuickPicker, PickerTile } from "../components/QuickPicker";
 import { TooltipProvider, Tooltip } from "../components/Tooltip";
 import { useT } from "../i18n";
 import type { StringKey } from "../i18n";
@@ -197,6 +198,24 @@ const makeAreaStyleOptions = (t: ReturnType<typeof useT>, pinned: number[]): Dro
     })),
   );
 
+// Line picker tiles: one per look, with its white and its yellow style id where it has one.
+// Vanilla has no yellow short or long dash and no white solid + dashed, and a curb has no
+// colour.
+const lineTiles = (t: ReturnType<typeof useT>): PickerTile[] => {
+  const preview = (id: number) => <LineStylePreview style={id} width={44} height={10} />;
+  return [
+    { label: t("style.solid"), white: 0, yellow: 10, preview },
+    { label: t("style.dashed"), white: 1, yellow: 11, preview },
+    { label: t("style.dashedDense"), white: 5, preview },
+    { label: t("style.dashedLong"), white: 8, preview },
+    { label: t("style.doubleSolid"), white: 4, yellow: 12, preview },
+    { label: t("picker.solidDashed"), yellow: 13, preview },
+    { label: t("style.g87Solid"), white: 2, yellow: 6, preview },
+    { label: t("style.g87Dashed"), white: 3, yellow: 7, preview },
+    { label: t("style.curb"), white: 9, yellow: 9, preview },
+  ];
+};
+
 // Mounted into GameTopRight by moduleRegistry.
 export const TownRoadLanePanel = () => (
   <PanelErrorBoundary>
@@ -307,36 +326,30 @@ const SegmentPopover = ({ seg }: { seg: SegmentVM }) => {
       onMouseEnter={popover.onMouseEnter}
       onMouseLeave={popover.onMouseLeave}
     >
-      {!popover.showButtons ? (
-        <PopoverMarker $hidden={!seg.visible} />
-      ) : (
-        <>
-          <Tooltip
-            content={seg.visible ? t("segment.hide.tooltip") : t("segment.show.tooltip")}
-          >
-            <PopoverBtn
-              // Highlighted while the segment is hidden.
-              $active={!seg.visible}
-              onClick={() => cmdToggleSegment(seg.lineIndex, seg.segmentIndex)}
-            >
-              {seg.visible ? <Eye size={14} /> : <EyeOff size={14} />}
-            </PopoverBtn>
-          </Tooltip>
-          <PopoverDropdownWrap>
-            <Dropdown
-              value={seg.style as StyleValue}
-              options={makeLineStyleOptions(t, pinned.lineStyles)}
-              onChange={(s) => cmdSetSegmentStyle(seg.lineIndex, seg.segmentIndex, s)}
-              onTogglePin={cmdTogglePinLineStyle}
-              onOpenChange={popover.onStyleOpenChange}
-            />
-          </PopoverDropdownWrap>
-          <PopoverDeleteButton
-            confirm={popover.deleteConfirm}
-            label={t("line.delete")}
-            onDelete={() => cmdDeleteLine(seg.lineIndex)}
-          />
-        </>
+      <PopoverMarker $hidden={!seg.visible} />
+      {popover.showButtons && (
+        <QuickPicker
+          tiles={lineTiles(t)}
+          columns={3}
+          tileWidth={72}
+          value={seg.style}
+          onPick={(s) => cmdSetSegmentStyle(seg.lineIndex, seg.segmentIndex, s)}
+          visible={seg.visible}
+          onToggleVisible={() => cmdToggleSegment(seg.lineIndex, seg.segmentIndex)}
+          pinned={pinned.lineStyles.includes(seg.style)}
+          onTogglePin={() => cmdTogglePinLineStyle(seg.style)}
+          deleteArmed={popover.deleteConfirm.armed}
+          onDelete={() => popover.deleteConfirm.press(() => cmdDeleteLine(seg.lineIndex))}
+          labels={{
+            show: t("segment.show.tooltip"),
+            hide: t("segment.hide.tooltip"),
+            white: t("picker.white"),
+            yellow: t("picker.yellow"),
+            pin: t("picker.pin"),
+            remove: t("line.delete"),
+            removeConfirm: t("line.delete.confirm.btn"),
+          }}
+        />
       )}
     </PopoverRoot>,
     document.body,
