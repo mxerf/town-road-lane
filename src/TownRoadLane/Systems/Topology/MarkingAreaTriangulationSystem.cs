@@ -38,8 +38,9 @@ namespace TownRoadLane.Systems.Topology
     ///  - Area.m_Flags (clears NoTriangles) and the Game.Areas.Geometry component.
     ///
     /// If the ear-clip fails (self-intersecting ring) the vanilla triangles are left as they are.
+    /// It is registered with UpdateAfter GeometrySystem in Modification2B (Mod.OnLoad). The Unity
+    /// attribute is not what places it there.
     /// </summary>
-    [UpdateAfter(typeof(Game.Areas.GeometrySystem))]
     public partial class MarkingAreaTriangulationSystem : GameSystemBase
     {
         private static readonly ILog log = Mod.log;
