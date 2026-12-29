@@ -100,10 +100,6 @@ namespace TownRoadLane.Systems.Topology
 
         protected override void OnUpdate()
         {
-            // GeometrySystem schedules TriangulateAreasJob and returns it on Dependency.
-            // This system reads Triangle on the main thread immediately afterwards.
-            World.GetExistingSystemManaged<Game.Areas.GeometrySystem>()?.Dependency.Complete();
-
             EntityQuery query;
             if (_loaded)
             {
