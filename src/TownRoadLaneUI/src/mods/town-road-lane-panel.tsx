@@ -25,6 +25,8 @@ import {
   cmdSetAreaRotation,
   cmdToggleAreaVisible,
   cmdDeleteArea,
+  cmdCopyArea,
+  cmdPasteArea,
   cmdResetNode,
   cmdUndo,
   cmdRedo,
@@ -39,10 +41,11 @@ import {
   cmdTogglePinAreaStyle,
 } from "../hooks/usePinnedStyles";
 import { registerSegmentAnchor, setAnchorExpanded, segKey, areaKey } from "../hooks/positionRegistry";
-import { useConfirm, useKeyedConfirm, Confirm } from "../hooks/useConfirm";
-import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark } from "../components/icons";
+import { useConfirm, useKeyedConfirm } from "../hooks/useConfirm";
+import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark, Copy, Paste, Check } from "../components/icons";
 import { LineStylePreview, AreaStylePreview, isG87LineStyle } from "../components/stylePreviews";
 import { Dropdown, DropdownOption } from "../components/Dropdown";
+import { QuickPicker, PickerTile, PickerIconBtn } from "../components/QuickPicker";
 import { TooltipProvider, Tooltip } from "../components/Tooltip";
 import { useT } from "../i18n";
 import type { StringKey } from "../i18n";
@@ -52,6 +55,7 @@ import {
   PanelStickyChrome,
   PanelScroll,
   PanelTitle,
+  PasteConfirmBtn,
   PanelHeaderRow,
   CloseBtn,
   StatusRow,
@@ -91,9 +95,7 @@ import {
   CurvResetBtn,
   CurvStepBtn,
   PopoverRoot,
-  PopoverBtn,
   PopoverMarker,
-  PopoverDropdownWrap,
   SegmentRow,
   SegmentInfo,
   SegmentLen,
@@ -194,6 +196,51 @@ const makeAreaStyleOptions = (t: ReturnType<typeof useT>, pinned: number[]): Dro
     })),
   );
 
+// Line picker tiles: one per look, with its white and its yellow style id where it has one.
+// Vanilla has no yellow short or long dash and no white solid + dashed, and a curb has no
+// colour.
+const lineTiles = (t: ReturnType<typeof useT>): PickerTile[] => {
+  const preview = (id: number) => <LineStylePreview style={id} width={44} height={10} />;
+  return [
+    { label: t("style.solid"), white: 0, yellow: 10, preview },
+    { label: t("style.dashed"), white: 1, yellow: 11, preview },
+    { label: t("style.dashedDense"), white: 5, preview },
+    { label: t("style.dashedLong"), white: 8, preview },
+    { label: t("style.doubleSolid"), white: 4, yellow: 12, preview },
+    { label: t("picker.solidDashed"), yellow: 13, preview },
+    { label: t("style.g87Solid"), white: 2, yellow: 6, preview },
+    { label: t("style.g87Dashed"), white: 3, yellow: 7, preview },
+    { label: t("style.curb"), white: 9, yellow: 9, preview },
+  ];
+};
+
+// Area picker tiles, six to a row. Stripes, adjustable stripes and chevrons exist in white and
+// in yellow and are one tile each; every other fill has a single version.
+const areaTiles = (t: ReturnType<typeof useT>): PickerTile[] => {
+  const preview = (id: number) => <AreaStylePreview styleId={id} size={18} />;
+  const one = (label: string, id: number): PickerTile => ({ label, white: id, yellow: id, preview });
+  return [
+    { label: t("picker.area.stripes"), white: 2, yellow: 4, preview },
+    { label: t("picker.area.stripesAdj"), white: 26, yellow: 28, preview },
+    one(t("picker.area.sparse"), 3),
+    one(t("picker.area.sparseAdj"), 27),
+    { label: t("picker.area.chevrons"), white: 23, yellow: 24, preview },
+    one(t("picker.area.box"), 1),
+    one(t("picker.area.boxAdj"), 25),
+    one(t("picker.area.bike"), 5),
+    one(t("picker.area.bus"), 6),
+    one(t("picker.area.concrete"), 0),
+    one(t("picker.area.asphalt"), 14),
+    one(t("picker.area.pavement"), 19),
+    one(t("picker.area.grass"), 15),
+    one(t("picker.area.grassDark"), 17),
+    one(t("picker.area.sand"), 18),
+    one(t("picker.area.tiles1"), 20),
+    one(t("picker.area.tiles2"), 21),
+    one(t("picker.area.tiles3"), 22),
+  ];
+};
+
 // Mounted into GameTopRight by moduleRegistry.
 export const TownRoadLanePanel = () => (
   <PanelErrorBoundary>
@@ -204,15 +251,12 @@ export const TownRoadLanePanel = () => (
 );
 
 // Hover expansion shared by the in-world popovers. Collapsed, a popover is a small marker so
-// a line with many segments doesn't fill the view with buttons; hovering shows its buttons.
+// a line with many segments doesn't fill the view with buttons; hovering opens its picker.
 // `hover` and `unhover` drive the in-world highlight.
 const usePopoverHover = (anchorKey: string, hover: () => void, unhover: () => void) => {
   const [expanded, setExpanded] = useState(false);
-  // The style menu is portalled to document.body, so while it is open the cursor is outside
-  // PopoverRoot. Collapsing then would unmount the dropdown mid-pick.
-  const [styleOpen, setStyleOpen] = useState(false);
   const deleteConfirm = useConfirm();
-  const showButtons = expanded || styleOpen;
+  const showButtons = expanded;
 
   // Lets the registry keep the popover at full size while the buttons are shown. The
   // flag is cleared on unmount when the ref callback unregisters the anchor.
@@ -229,57 +273,15 @@ const usePopoverHover = (anchorKey: string, hover: () => void, unhover: () => vo
     },
     onMouseLeave: () => {
       deleteConfirm.disarm();
-      // Moving into the portalled style menu also leaves the root. Keep the buttons
-      // while the menu is open; onStyleOpenChange collapses them when it closes.
-      if (styleOpen) return;
       setExpanded(false);
       unhover();
-    },
-    onStyleOpenChange: (open: boolean) => {
-      setStyleOpen(open);
-      // The cursor may be over the portalled menu, outside the root, so no mouseleave will
-      // come. Collapse here; hovering again re-expands.
-      if (!open) {
-        setExpanded(false);
-        unhover();
-      }
     },
   };
 };
 
-const ARMED_DELETE_STYLE = {
-  background: T.colorDangerSoft,
-  borderColor: T.colorDanger,
-  color: T.colorDanger,
-};
-
-// Two-press delete in a popover: one button, red while armed like the panel's confirm row.
-const PopoverDeleteButton = ({
-  confirm,
-  label,
-  onDelete,
-}: {
-  confirm: Confirm;
-  label: string;
-  onDelete: () => void;
-}) => {
-  const t = useT();
-  return (
-    <Tooltip content={confirm.armed ? t("line.delete.confirm.btn") : label}>
-      <PopoverBtn
-        $active={confirm.armed}
-        style={confirm.armed ? ARMED_DELETE_STYLE : undefined}
-        onClick={() => confirm.press(onDelete)}
-      >
-        <Trash size={14} color={confirm.armed ? T.colorDanger : undefined} />
-      </PopoverBtn>
-    </Tooltip>
-  );
-};
-
-// In-world popover at a segment's midpoint. The collapsed marker is white when the segment
-// is visible and red when hidden; the buttons are the visibility toggle, style picker and a
-// two-press delete of the whole line.
+// In-world popover at a segment's midpoint. The marker is white when the segment is visible
+// and red when hidden; hovering it opens the quick picker above it (visibility, colour,
+// favourite, two-press delete of the whole line, and the style tiles).
 //
 // Position is not React state: the root registers with positionRegistry, which writes
 // left/top/transform on each GetScreenPoints push, hides the popover while its segment is
@@ -304,36 +306,30 @@ const SegmentPopover = ({ seg }: { seg: SegmentVM }) => {
       onMouseEnter={popover.onMouseEnter}
       onMouseLeave={popover.onMouseLeave}
     >
-      {!popover.showButtons ? (
-        <PopoverMarker $hidden={!seg.visible} />
-      ) : (
-        <>
-          <Tooltip
-            content={seg.visible ? t("segment.hide.tooltip") : t("segment.show.tooltip")}
-          >
-            <PopoverBtn
-              // Highlighted while the segment is hidden.
-              $active={!seg.visible}
-              onClick={() => cmdToggleSegment(seg.lineIndex, seg.segmentIndex)}
-            >
-              {seg.visible ? <Eye size={14} /> : <EyeOff size={14} />}
-            </PopoverBtn>
-          </Tooltip>
-          <PopoverDropdownWrap>
-            <Dropdown
-              value={seg.style as StyleValue}
-              options={makeLineStyleOptions(t, pinned.lineStyles)}
-              onChange={(s) => cmdSetSegmentStyle(seg.lineIndex, seg.segmentIndex, s)}
-              onTogglePin={cmdTogglePinLineStyle}
-              onOpenChange={popover.onStyleOpenChange}
-            />
-          </PopoverDropdownWrap>
-          <PopoverDeleteButton
-            confirm={popover.deleteConfirm}
-            label={t("line.delete")}
-            onDelete={() => cmdDeleteLine(seg.lineIndex)}
-          />
-        </>
+      <PopoverMarker $hidden={!seg.visible} />
+      {popover.showButtons && (
+        <QuickPicker
+          tiles={lineTiles(t)}
+          columns={3}
+          tileWidth={72}
+          value={seg.style}
+          onPick={(s) => cmdSetSegmentStyle(seg.lineIndex, seg.segmentIndex, s)}
+          visible={seg.visible}
+          onToggleVisible={() => cmdToggleSegment(seg.lineIndex, seg.segmentIndex)}
+          pinned={pinned.lineStyles.includes(seg.style)}
+          onTogglePin={() => cmdTogglePinLineStyle(seg.style)}
+          deleteArmed={popover.deleteConfirm.armed}
+          onDelete={() => popover.deleteConfirm.press(() => cmdDeleteLine(seg.lineIndex))}
+          labels={{
+            show: t("segment.show.tooltip"),
+            hide: t("segment.hide.tooltip"),
+            white: t("picker.white"),
+            yellow: t("picker.yellow"),
+            pin: t("picker.pin"),
+            remove: t("line.delete"),
+            removeConfirm: t("line.delete.confirm.btn"),
+          }}
+        />
       )}
     </PopoverRoot>,
     document.body,
@@ -341,9 +337,17 @@ const SegmentPopover = ({ seg }: { seg: SegmentVM }) => {
 };
 
 // In-world popover at an area's centroid (sent on GetScreenPoints under an `area:` key).
-// Works like SegmentPopover, but the collapsed face is the area's fill swatch.
-const AreaPopover = ({ area }: { area: AreaVM }) => {
+// Works like SegmentPopover, but the marker is the area's fill swatch.
+const AreaPopover = ({ area, canPaste }: { area: AreaVM; canPaste: boolean }) => {
   const t = useT();
+  // Paste takes two presses, like delete. Copy shows a tick for a moment.
+  const pasteConfirm = useConfirm();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const id = window.setTimeout(() => setCopied(false), 1200);
+    return () => window.clearTimeout(id);
+  }, [copied]);
   const pinned = usePinnedStyles();
   const key = areaKey(area.areaIndex);
   const popover = usePopoverHover(
@@ -358,37 +362,56 @@ const AreaPopover = ({ area }: { area: AreaVM }) => {
       onMouseEnter={popover.onMouseEnter}
       onMouseLeave={popover.onMouseLeave}
     >
-      {!popover.showButtons ? (
-        area.visible ? (
-          <AreaStylePreview styleId={area.styleId} size={12} />
-        ) : (
-          <PopoverMarker $hidden />
-        )
-      ) : (
-        <>
-          <Tooltip content={area.visible ? t("area.hide.tooltip") : t("area.show.tooltip")}>
-            <PopoverBtn
-              $active={!area.visible}
-              onClick={() => cmdToggleAreaVisible(area.areaIndex)}
-            >
-              {area.visible ? <Eye size={14} /> : <EyeOff size={14} />}
-            </PopoverBtn>
-          </Tooltip>
-          <PopoverDropdownWrap>
-            <Dropdown
-              value={area.styleId}
-              options={makeAreaStyleOptions(t, pinned.areaStyles)}
-              onChange={(s) => cmdSetAreaStyle(area.areaIndex, s)}
-              onTogglePin={cmdTogglePinAreaStyle}
-              onOpenChange={popover.onStyleOpenChange}
-            />
-          </PopoverDropdownWrap>
-          <PopoverDeleteButton
-            confirm={popover.deleteConfirm}
-            label={t("area.delete")}
-            onDelete={() => cmdDeleteArea(area.areaIndex)}
-          />
-        </>
+      {area.visible ? <AreaStylePreview styleId={area.styleId} size={12} /> : <PopoverMarker $hidden />}
+      {popover.showButtons && (
+        <QuickPicker
+          tiles={areaTiles(t)}
+          columns={6}
+          tileWidth={66}
+          greySwatches
+          extra={
+            <>
+              <Tooltip content={t("area.copy")}>
+                <PickerIconBtn
+                  onClick={() => {
+                    cmdCopyArea(area.areaIndex);
+                    setCopied(true);
+                  }}
+                >
+                  {copied ? <Check size={14} color="#7ee0a1" /> : <Copy size={14} />}
+                </PickerIconBtn>
+              </Tooltip>
+              <Tooltip content={pasteConfirm.armed ? t("area.paste.confirm") : t("area.paste")}>
+                <PickerIconBtn
+                  $dim={!canPaste}
+                  style={pasteConfirm.armed ? { background: "rgb(40, 74, 128)", borderColor: T.colorAccentSoft } : undefined}
+                  onClick={() => {
+                    if (canPaste) pasteConfirm.press(() => cmdPasteArea(area.areaIndex));
+                  }}
+                >
+                  {pasteConfirm.armed ? <Check size={14} color="#ffffff" /> : <Paste size={14} />}
+                </PickerIconBtn>
+              </Tooltip>
+            </>
+          }
+          value={area.styleId}
+          onPick={(s) => cmdSetAreaStyle(area.areaIndex, s)}
+          visible={area.visible}
+          onToggleVisible={() => cmdToggleAreaVisible(area.areaIndex)}
+          pinned={pinned.areaStyles.includes(area.styleId)}
+          onTogglePin={() => cmdTogglePinAreaStyle(area.styleId)}
+          deleteArmed={popover.deleteConfirm.armed}
+          onDelete={() => popover.deleteConfirm.press(() => cmdDeleteArea(area.areaIndex))}
+          labels={{
+            show: t("area.show.tooltip"),
+            hide: t("area.hide.tooltip"),
+            white: t("picker.white"),
+            yellow: t("picker.yellow"),
+            pin: t("picker.pin"),
+            remove: t("area.delete"),
+            removeConfirm: t("line.delete.confirm.btn"),
+          }}
+        />
       )}
     </PopoverRoot>,
     document.body,
@@ -781,6 +804,7 @@ const TownRoadLanePanelInner = () => {
                     area={area}
                     isExpanded={expandedArea === area.areaIndex}
                     isGameHovered={state.hoveredAreaInGame === area.areaIndex}
+                    canPaste={!!state.hasAreaClipboard}
                     areaStyleOptions={areaStyleOptions}
                     onToggleExpand={() =>
                       setExpandedArea(expandedArea === area.areaIndex ? -1 : area.areaIndex)
@@ -819,7 +843,7 @@ const TownRoadLanePanelInner = () => {
         />
       ))}
       {!inAreaMode && popoverArea && (
-        <AreaPopover key={`pop-area-${popoverArea.areaIndex}`} area={popoverArea} />
+        <AreaPopover key={`pop-area-${popoverArea.areaIndex}`} area={popoverArea} canPaste={!!state.hasAreaClipboard} />
       )}
     </>
   );
@@ -888,9 +912,11 @@ const AreaRow = ({
   isExpanded,
   isGameHovered,
   areaStyleOptions,
+  canPaste,
   onToggleExpand,
 }: {
   area: AreaVM;
+  canPaste: boolean;
   isExpanded: boolean;
   isGameHovered: boolean;
   areaStyleOptions: DropdownOption<number>[];
@@ -898,6 +924,7 @@ const AreaRow = ({
 }) => {
   const t = useT();
   const deleteConfirm = useConfirm();
+  const pasteConfirm = useConfirm();
 
   return (
     <LineRowOuter
@@ -940,6 +967,38 @@ const AreaRow = ({
             <span>{area.visible ? t("area.hide.tooltip") : t("area.show.tooltip")}</span>
           </Btn>
         </Tooltip>
+        {/* Copy keeps this area's fill and settings; Paste gives the copied ones to this area.
+            Paste overwrites, so it takes a second click, like Delete below. */}
+        {!pasteConfirm.armed ? (
+          <Tooltip content={t("area.paste.tooltip")}>
+            {/* Full width, like the Cancel / Paste row that replaces it, so the two buttons
+                keep their size and place when Paste is clicked. The Tooltip's wrapper would
+                otherwise shrink the row to its content. */}
+            <ConfirmRow style={{ width: "100%" }}>
+              <Btn onClick={() => cmdCopyArea(area.areaIndex)}>
+                <Copy size={12} />
+                <span>{t("area.copy")}</span>
+              </Btn>
+              <Btn
+                style={canPaste ? undefined : { opacity: 0.45, cursor: "default" }}
+                onClick={() => { if (canPaste) pasteConfirm.arm(); }}
+              >
+                <Paste size={12} />
+                <span>{t("area.paste")}</span>
+              </Btn>
+            </ConfirmRow>
+          </Tooltip>
+        ) : (
+          <ConfirmRow>
+            <Btn onClick={pasteConfirm.disarm}>
+              <span>{t("line.delete.cancel")}</span>
+            </Btn>
+            <PasteConfirmBtn onClick={() => pasteConfirm.confirm(() => cmdPasteArea(area.areaIndex))}>
+              <Check size={12} color="#ffffff" />
+              <span>{t("area.paste.confirm")}</span>
+            </PasteConfirmBtn>
+          </ConfirmRow>
+        )}
         {!deleteConfirm.armed ? (
           <Btn $danger $full onClick={deleteConfirm.arm}>
             <Trash size={12} color={T.colorDanger} />

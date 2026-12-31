@@ -633,41 +633,6 @@ export const PopoverMarker = styled.span<{ $hidden?: boolean }>`
   border: 1rem solid rgba(10, 14, 20, 0.85);
 `;
 
-// Padding lives on PopoverRoot, not the buttons, so the buttons sit close together.
-export const PopoverBtn = styled.button<{ $active?: boolean }>`
-  width: 30rem;
-  height: 30rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: ${(p) => (p.$active ? T.colorAccentDim : "transparent")};
-  color: ${(p) => (p.$active ? T.colorAccent : T.colorTextPrimary)};
-  border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : "transparent")};
-  border-radius: ${T.radiusSm};
-  cursor: pointer;
-  pointer-events: auto;
-  margin-right: 3rem;
-  padding: 0;
-  transition: background ${T.transitionFast}, border-color ${T.transitionFast}, color ${T.transitionFast};
-
-  &:last-child {
-    margin-right: 0;
-  }
-
-  &:hover {
-    background: ${T.colorRowBgHover};
-    border-color: ${T.colorBorderMid};
-    color: ${T.colorAccent};
-  }
-`;
-
-// Fixed-width slot for a Dropdown in the popover row. Dropdown is width: 100%, and in a flex
-// row it would otherwise collapse to its content or stretch the row.
-export const PopoverDropdownWrap = styled.div`
-  width: 170rem;
-  margin-right: 3rem;
-`;
-
 // Segment row in an expanded line. Hidden segments get a red left border and tint as well as
 // dimming, which alone is easy to miss in a long list. Only the left border, so hidden and
 // visible rows stay aligned.
@@ -793,5 +758,18 @@ export const Btn = styled.button<{ $danger?: boolean; $full?: boolean }>`
   &:hover {
     background: ${(p) => (p.$danger ? T.colorDangerSoft : T.colorBtnBgHover)};
     border-color: ${(p) => (p.$danger ? T.colorDanger : T.colorBorderMid)};
+  }
+`;
+
+// Confirm button of the two-click paste: the active tab's blue, not the delete red, since
+// a paste is undone with one Ctrl+Z.
+export const PasteConfirmBtn = styled(Btn)`
+  background: rgb(40, 74, 128);
+  color: #ffffff;
+  border-color: ${T.colorAccentSoft};
+
+  &:hover {
+    background: rgb(52, 92, 156);
+    border-color: ${T.colorAccentBorder};
   }
 `;

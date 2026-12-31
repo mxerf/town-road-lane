@@ -65,6 +65,11 @@ namespace TownRoadLane.Systems.UI
 
         // Area hovered in the panel (row or popover); the overlay outlines all of its pieces.
         private int _uiHoveredAreaIndex = -1;
+
+        // Copy and paste for areas: the fill and settings of one area, kept until the game
+        // closes, so it can be pasted on any junction. Only the style fields are used.
+        private bool _hasAreaClipboard;
+        private MarkingArea _areaClipboard;
         public int UIHoveredAreaIndex => _uiHoveredAreaIndex;
 
         protected override void OnCreate()
@@ -100,6 +105,8 @@ namespace TownRoadLane.Systems.UI
             CreateTrigger<int>("ResetAreaPattern", OnResetAreaPattern);
             CreateTrigger<int>("ToggleAreaVisible", OnToggleAreaVisible);
             CreateTrigger<int>("DeleteArea", OnDeleteArea);
+            CreateTrigger<int>("CopyArea", OnCopyArea);
+            CreateTrigger<int>("PasteArea", OnPasteArea);
             CreateTrigger("ResetNode", OnResetNode);
             CreateTrigger("Undo", OnUndo);
             CreateTrigger("Redo", OnRedo);
@@ -168,6 +175,7 @@ namespace TownRoadLane.Systems.UI
             h.Add(node != Entity.Null ? node.Index : -1);
             h.Add((int)_tool.CurrentStyle);
             h.Add(IsVanillaHidden(node));
+            h.Add(_hasAreaClipboard);
             h.Add(_tool.LastClickedLine);
             h.Add(_tool.LastClickedTick);
             h.Add(_tool.HoveredLineInGame);
@@ -241,6 +249,7 @@ namespace TownRoadLane.Systems.UI
                 selectedNodeIndex = node != Entity.Null ? node.Index : -1,
                 currentStyle = (int)_tool.CurrentStyle,
                 vanillaHidden = IsVanillaHidden(node),
+                hasAreaClipboard = _hasAreaClipboard,
                 // Line or area under the cursor in the world (-1 = none), so React can highlight
                 // the matching row.
                 lastClickedLine = _tool.LastClickedLine,
