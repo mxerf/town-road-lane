@@ -196,7 +196,7 @@ export const SideTabs = styled.div`
 `;
 
 // $apart starts a new group: the same extra gap that sets the reset square off.
-export const SideTab = styled.button<{ $active?: boolean; $apart?: boolean; $tone?: "danger" | "confirm" }>`
+export const SideTab = styled.button<{ $active?: boolean; $apart?: boolean; $blocked?: boolean; $tone?: "danger" | "confirm" }>`
   position: relative;
   display: flex;
   flex-direction: column;
@@ -215,7 +215,7 @@ export const SideTab = styled.button<{ $active?: boolean; $apart?: boolean; $ton
   font-size: ${T.fontSizeXs};
   font-weight: ${T.fontWeightMedium};
   line-height: 1.1;
-  cursor: pointer;
+  cursor: ${(p) => (p.$blocked ? "default" : "pointer")};
   pointer-events: auto;
   transition: background-color ${T.transitionFast}, border-color ${T.transitionFast}, color ${T.transitionFast};
 
@@ -228,6 +228,20 @@ export const SideTab = styled.button<{ $active?: boolean; $apart?: boolean; $ton
   &:hover {
     color: #ffffff;
   }
+`;
+
+// Red stripes over a tab that cannot be used here. Clips them to the tab itself, since the
+// tab's own count badge has to stick out.
+export const SideTabStripes = styled.span`
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: ${T.radiusMd} 0 0 ${T.radiusMd};
+  pointer-events: none;
 `;
 
 // "Reset all markings here?" beside the reset square while it waits for the second click.

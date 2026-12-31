@@ -89,6 +89,7 @@ import {
   PanelDock,
   SideTabs,
   SideTab,
+  SideTabStripes,
   SideTabCount,
   SideTabAsk,
   DraftBox,
@@ -508,21 +509,6 @@ const AutoMarkingBlock = ({ state }: { state: ToolStateVM }) => {
     </Tooltip>
   );
 
-  if (!state.autoSupported) {
-    // A marked junction can be turned into a roundabout later.
-    return (
-      <>
-        {current !== undefined && (
-          <ToggleRow>
-            <FieldLabel>{t("auto.title")}</FieldLabel>
-            {removeButton}
-          </ToggleRow>
-        )}
-        <PanelHint>{t("auto.unsupported")}</PanelHint>
-      </>
-    );
-  }
-
   const updates = state.autoUpdates && state.autoUpdatesAllowed;
   return (
     <>
@@ -664,6 +650,21 @@ const toolStatus = (t: ReturnType<typeof useT>, state: { toolState: number; area
 // The game's GameScreen value for the plain city view; menus and photo mode have others.
 const GAME_SCREEN_MAIN = 0;
 
+// Stripes at 45 degrees and 40 % over the 48 x 48 tab.
+const BlockedStripes = () => (
+  <SideTabStripes>
+    <svg width="100%" height="100%" viewBox="0 0 48 48">
+      <path
+        d="M-36 48 L12 0 M-24 48 L24 0 M-12 48 L36 0 M0 48 L48 0 M12 48 L60 0 M24 48 L72 0 M36 48 L84 0"
+        fill="none"
+        stroke="#e95f4a"
+        strokeWidth={4.5}
+        strokeOpacity={0.4}
+      />
+    </svg>
+  </SideTabStripes>
+);
+
 type PanelTab = "auto" | "lines" | "areas";
 
 const TownRoadLanePanelInner = () => {
@@ -717,6 +718,11 @@ const TownRoadLanePanelInner = () => {
     }
     if (state.areas.length !== seenAreaCount) setSeenAreaCount(state.areas.length);
   }
+
+  // Roundabouts cannot be marked automatically: their Auto tab is blocked, so another one has
+  // to show. With no junction selected there is no tab to leave.
+  const autoBlocked = state.selectedNodeIndex >= 0 && !state.autoSupported;
+  if (autoBlocked && tab === "auto") setTab("lines");
 
   // The junction button steps aside for marking by hand: starting a line or an area on a
   // junction without automatic marking puts it away there, and so does marking that is already
@@ -870,11 +876,16 @@ const TownRoadLanePanelInner = () => {
     <>
       <PanelDock>
         <SideTabs>
-          <Tooltip content={t("mode.auto.tooltip")}>
-            <SideTab $active={tab === "auto"} onClick={() => selectTab("auto")}>
+          <Tooltip content={t(autoBlocked ? "auto.unsupported" : "mode.auto.tooltip")}>
+            <SideTab
+              $active={tab === "auto"}
+              $blocked={autoBlocked}
+              onClick={() => { if (!autoBlocked) selectTab("auto"); }}
+            >
               <Wand size={18} color={tab === "auto" ? T.colorIcon : T.colorIconMuted} />
               <span>{t("auto.title.short")}</span>
-              {state.autoLevel !== 0 && <SideTabCount $active={tab === "auto"}>{state.autoLevel}</SideTabCount>}
+              {!autoBlocked && state.autoLevel !== 0 && <SideTabCount $active={tab === "auto"}>{state.autoLevel}</SideTabCount>}
+              {autoBlocked && <BlockedStripes />}
             </SideTab>
           </Tooltip>
           <Tooltip content={t("mode.lines.tooltip")}>
