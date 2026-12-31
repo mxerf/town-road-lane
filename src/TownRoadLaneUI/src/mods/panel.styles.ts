@@ -666,49 +666,88 @@ export const AutoLevelsWrap = styled.div`
 `;
 
 export const AutoLevelsBar = styled.div`
-  display: flex;
-  flex-direction: column;
-  padding: 5rem 0 4rem 4rem;
+  // Five tiles of 66 with 2 of margin around each, 6 of padding and the border.
+  width: 364rem;
+  padding: 6rem;
   background: rgb(16, 21, 30);
   border: 1rem solid ${T.colorBorderMid};
   border-radius: 6rem;
   box-shadow: ${T.shadowMd};
+  cursor: default;
+`;
+
+export const AutoLevelsTop = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2rem 6rem 4rem;
+  margin-bottom: 5rem;
+  border-bottom: 1rem solid rgba(255, 255, 255, 0.1);
 `;
 
 export const AutoLevelsTitle = styled.div`
-  padding: 0 4rem 4rem 0;
-  color: ${T.colorTextPrimary};
+  color: #ffffff;
   font-size: ${T.fontSizeSm};
   font-weight: ${T.fontWeightMedium};
-  text-align: center;
   white-space: nowrap;
 `;
 
-export const AutoLevelsButtons = styled.div`
+export const AutoLevelsActions = styled.div`
+  display: flex;
+  align-items: center;
+`;
+
+export const AutoLevelsTiles = styled.div`
   display: flex;
 `;
 
-export const AutoLevelBtn = styled.button<{ $active?: boolean; $danger?: boolean }>`
+export const AutoActionBtn = styled.button<{ $active?: boolean; $danger?: boolean; $dim?: boolean }>`
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
   width: 26rem;
   height: 26rem;
   padding: 0;
-  margin-right: 4rem;
+  margin-left: 4rem;
   background: ${(p) => (p.$active ? "rgb(40, 74, 128)" : p.$danger ? "rgba(233, 95, 74, 0.1)" : "rgba(255, 255, 255, 0.04)")};
-  color: #ffffff;
   border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : p.$danger ? "rgba(233, 95, 74, 0.45)" : "rgba(255, 255, 255, 0.14)")};
   border-radius: 4rem;
-  font-size: ${T.fontSizeSm};
-  font-weight: ${T.fontWeightMedium};
+  opacity: ${(p) => (p.$dim ? 0.4 : 1)};
+  cursor: ${(p) => (p.$dim ? "default" : "pointer")};
+  pointer-events: auto;
+
+  &:hover {
+    background: ${(p) => (p.$danger ? "rgba(233, 95, 74, 0.2)" : p.$active ? "rgb(52, 92, 156)" : T.colorRowBgHover)};
+  }
+`;
+
+export const AutoLevelTile = styled.button<{ $active?: boolean }>`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 66rem;
+  height: 42rem;
+  padding: 0;
+  margin: 2rem;
+  background: ${(p) => (p.$active ? "rgb(40, 74, 128)" : "rgba(255, 255, 255, 0.04)")};
+  color: #ffffff;
+  border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : "rgba(255, 255, 255, 0.14)")};
+  border-radius: 4rem;
+  font-size: ${T.fontSizeXs};
+  line-height: 1.1;
   cursor: pointer;
   pointer-events: auto;
 
   &:hover {
-    border-color: #ffffff;
+    background: ${(p) => (p.$active ? "rgb(52, 92, 156)" : T.colorRowBgHover)};
   }
+`;
+
+export const AutoLevelTileLabel = styled.span`
+  margin-top: 3rem;
+  white-space: nowrap;
 `;
 
 // One level in the Auto tab: its number and what it draws.
@@ -740,6 +779,7 @@ export const AutoLevelNumber = styled.span`
 
 export const AutoLevelText = styled.span`
   flex: 1;
+  margin-left: 8rem;
   line-height: 1.3;
 `;
 

@@ -51,6 +51,7 @@ import { registerSegmentAnchor, setAnchorExpanded, segKey, areaKey, NODE_KEY } f
 import { useConfirm, useKeyedConfirm, Confirm } from "../hooks/useConfirm";
 import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark, AutoMark, Check, Wand } from "../components/icons";
 import { LineStylePreview, AreaStylePreview, isG87LineStyle } from "../components/stylePreviews";
+import { AutoLevelPreview } from "../components/AutoLevelPreview";
 import { Dropdown, DropdownOption } from "../components/Dropdown";
 import { TooltipProvider, Tooltip } from "../components/Tooltip";
 import { useT } from "../i18n";
@@ -69,9 +70,13 @@ import {
   AutoButton,
   AutoLevelsWrap,
   AutoLevelsBar,
+  AutoLevelsTop,
   AutoLevelsTitle,
-  AutoLevelsButtons,
-  AutoLevelBtn,
+  AutoLevelsActions,
+  AutoLevelsTiles,
+  AutoActionBtn,
+  AutoLevelTile,
+  AutoLevelTileLabel,
   AutoLevelRow,
   AutoLevelNumber,
   AutoLevelText,
@@ -481,6 +486,14 @@ const AUTO_LEVEL_TOOLTIPS: Record<AutoLevel, StringKey> = {
   5: "auto.level.5.tooltip",
 };
 
+const AUTO_LEVEL_LABELS: Record<AutoLevel, StringKey> = {
+  1: "auto.level.1.short",
+  2: "auto.level.2.short",
+  3: "auto.level.3.short",
+  4: "auto.level.4.short",
+  5: "auto.level.5.short",
+};
+
 // The Auto tab. Always the five levels; on a marked junction also whether it follows the
 // lanes, a way back after manual changes, and removal.
 const AutoMarkingBlock = ({ state }: { state: ToolStateVM }) => {
@@ -524,6 +537,7 @@ const AutoMarkingBlock = ({ state }: { state: ToolStateVM }) => {
       {AUTO_LEVELS.map((level) => (
         <AutoLevelRow key={level} $active={level === current} onClick={() => cmdSetAutoLevel(level)}>
           <AutoLevelNumber>{level}</AutoLevelNumber>
+          <AutoLevelPreview level={level} />
           <AutoLevelText>{t(AUTO_LEVEL_TOOLTIPS[level])}</AutoLevelText>
         </AutoLevelRow>
       ))}
@@ -567,35 +581,62 @@ const AutoMarkingBlock = ({ state }: { state: ToolStateVM }) => {
 const AutoMarkingButton = ({ state, onRemove }: { state: ToolStateVM; onRemove: () => void }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const removeConfirm = useConfirm();
   const isMarked = state.autoLevel !== 0;
+  // As in the Auto tab: marking changed by hand is not redrawn, so there is nothing to switch.
+  const canSwitchUpdates = isMarked && !state.autoEdited && state.autoUpdatesAllowed;
+  const updatesTooltip: StringKey = !state.autoUpdatesAllowed
+    ? "auto.updates.off"
+    : state.autoEdited ? "auto.edited" : "auto.updates.tooltip";
 
   // Portalled for the same reason as SegmentPopover.
   return createPortal(
     <AutoButtonRoot
       ref={(el: HTMLElement | null) => registerSegmentAnchor(NODE_KEY, el)}
       onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onMouseLeave={() => {
+        setOpen(false);
+        removeConfirm.disarm();
+      }}
     >
       {open && (
         <AutoLevelsWrap>
           <AutoLevelsBar>
-            <AutoLevelsTitle>{t("auto.levels.title")}</AutoLevelsTitle>
-            <AutoLevelsButtons>
+            <AutoLevelsTop>
+              <AutoLevelsTitle>{t("auto.levels.title")}</AutoLevelsTitle>
+              {/* Dimmed until the junction is marked, so the tiles do not shift. */}
+              <AutoLevelsActions>
+                <Tooltip content={t(updatesTooltip)}>
+                  <AutoActionBtn
+                    $active={canSwitchUpdates && state.autoUpdates}
+                    $dim={!canSwitchUpdates}
+                    onClick={() => { if (canSwitchUpdates) cmdToggleAutoUpdates(); }}
+                  >
+                    <Cycle size={14} color={T.colorIcon} />
+                  </AutoActionBtn>
+                </Tooltip>
+                <Tooltip content={t(removeConfirm.armed ? "line.delete.confirm.btn" : "auto.remove.tooltip")}>
+                  <AutoActionBtn
+                    $danger
+                    $dim={!isMarked}
+                    style={removeConfirm.armed ? ARMED_DELETE_STYLE : undefined}
+                    onClick={() => { if (isMarked) removeConfirm.press(onRemove); }}
+                  >
+                    <Trash size={14} color={T.colorDanger} />
+                  </AutoActionBtn>
+                </Tooltip>
+              </AutoLevelsActions>
+            </AutoLevelsTop>
+            <AutoLevelsTiles>
               {AUTO_LEVELS.map((level) => (
                 <Tooltip key={level} content={t(AUTO_LEVEL_TOOLTIPS[level])}>
-                  <AutoLevelBtn $active={level === state.autoLevel} onClick={() => cmdSetAutoLevel(level)}>
-                    <span>{level}</span>
-                  </AutoLevelBtn>
+                  <AutoLevelTile $active={level === state.autoLevel} onClick={() => cmdSetAutoLevel(level)}>
+                    <AutoLevelPreview level={level} />
+                    <AutoLevelTileLabel>{t(AUTO_LEVEL_LABELS[level])}</AutoLevelTileLabel>
+                  </AutoLevelTile>
                 </Tooltip>
               ))}
-              {isMarked && (
-                <Tooltip content={t("auto.remove.tooltip")}>
-                  <AutoLevelBtn $danger onClick={onRemove}>
-                    <Trash size={13} color={T.colorDanger} />
-                  </AutoLevelBtn>
-                </Tooltip>
-              )}
-            </AutoLevelsButtons>
+            </AutoLevelsTiles>
           </AutoLevelsBar>
         </AutoLevelsWrap>
       )}
