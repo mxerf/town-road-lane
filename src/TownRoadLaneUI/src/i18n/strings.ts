@@ -30,7 +30,7 @@ const enUS = {
   "section.node":             "Intersection",
 
   // Automatic marking
-  "auto.unsupported":        "Automatic marking does not work on roundabouts yet.",
+  "auto.unsupported":        "Automatic marking is not compatible with roundabout junctions.",
   "auto.mark":                "Mark junction",
   "auto.mark.tooltip":        "Automatic marking by the lanes of the junction. The level comes from the mod settings; your own lines and areas are kept.",
   "auto.title":               "Auto",
@@ -226,7 +226,7 @@ const ruRU: LocaleDict = {
   "section.node":             "Перекрёсток",
 
   // Automatic marking
-  "auto.unsupported":        "Авторазметка пока не работает на кольцах.",
+  "auto.unsupported":        "Авторазметка несовместима с кольцевыми перекрёстками.",
   "auto.mark":                "Разметить перекрёсток",
   "auto.mark.tooltip":        "Авторазметка по полосам перекрёстка. Уровень берётся из настроек мода, твои линии и области остаются.",
   "auto.title":               "Авторазметка",
@@ -420,7 +420,7 @@ const ptBR: LocaleDict = {
   "section.node":             "Cruzamento",
 
   // Automatic marking
-  "auto.unsupported":        "A marcação automática ainda não funciona em rotatórias.",
+  "auto.unsupported":        "A marcação automática não é compatível com rotatórias.",
   "auto.mark":                "Marcar cruzamento",
   "auto.mark.tooltip":        "Marcação automática pelas faixas do cruzamento. O nível vem das configurações do mod; suas linhas e áreas são mantidas.",
   "auto.title":               "Automática",
@@ -614,7 +614,7 @@ const zhHANS: LocaleDict = {
   "section.node":             "路口",
 
   // Automatic marking
-  "auto.unsupported":        "自动标线暂不支持环岛。",
+  "auto.unsupported":        "自动标线不兼容环形路口。",
   "auto.mark":                "标注路口",
   "auto.mark.tooltip":        "根据路口车道自动标线。级别取自模组设置；你自己的线和区域会保留。",
   "auto.title":               "自动标线",
