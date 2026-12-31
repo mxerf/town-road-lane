@@ -770,6 +770,6 @@ export const PasteConfirmBtn = styled(Btn)`
 
   &:hover {
     background: rgb(52, 92, 156);
-    border-color: ${T.colorAccent};
+    border-color: ${T.colorAccentBorder};
   }
 `;
