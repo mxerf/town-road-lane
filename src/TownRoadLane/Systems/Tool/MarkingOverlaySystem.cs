@@ -104,6 +104,9 @@ namespace TownRoadLane.Systems.Tool
             if (_tool.ToolState == MarkingToolState.AreaSelecting)
             {
                 DrawAreaModeOverlay(buf);
+                // Before the first point an existing area can be clicked to open it.
+                if (_tool.HoveredAreaInGame >= 0 && _tool.SelectedNode != Entity.Null)
+                    DrawHoveredAreaOutline(buf, _tool.SelectedNode, _tool.HoveredAreaInGame);
                 return;
             }
 
@@ -120,6 +123,8 @@ namespace TownRoadLane.Systems.Tool
                 DrawHoveredAreaOutline(buf, node, hoveredArea);
 
             DrawCommittedLines(buf, node, endpoints);
+            // Areas tab outside area mode: nothing but areas can be clicked, so no dots.
+            if (_tool.AreasOnly) return;
             DrawDragPreview(buf, endpoints);
             DrawEndpointDots(buf, node, endpoints);
 

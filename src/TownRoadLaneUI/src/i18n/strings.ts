@@ -24,6 +24,7 @@ const enUS = {
   "status.line.first":        "Click the first point of a line",
   "status.line.second":       "Click the second point to finish the line",
   "status.area":              "Area mode — points placed: {n}",
+  "status.area.idle":         "Click an area to edit it, or draw a new one",
 
   // Section headers
   "section.drawing":          "Drawing",
@@ -44,6 +45,7 @@ const enUS = {
   "area.draft.hint.close":    "Click the first point again to close (needs 3+)",
   "area.draft.cancel":        "Cancel area",
   "area.draft.start":         "Draw a new area",
+  "area.mode.notice":         "You're in area filling mode. Click here to exit.",
 
   // Next-object style pickers
   "next.lineStyle":           "New line style",
@@ -186,6 +188,7 @@ const ruRU: LocaleDict = {
   "status.line.first":        "Кликните первую точку линии",
   "status.line.second":       "Кликните вторую точку — линия завершится",
   "status.area":              "Режим области — точек: {n}",
+  "status.area.idle":         "Кликните область, чтобы изменить её, или нарисуйте новую",
 
   // Section headers
   "section.drawing":          "Рисование",
@@ -206,6 +209,7 @@ const ruRU: LocaleDict = {
   "area.draft.hint.close":    "Клик по первой точке — замкнуть (нужно 3+)",
   "area.draft.cancel":        "Отменить область",
   "area.draft.start":         "Нарисовать новую область",
+  "area.mode.notice":         "Режим заливки областей. Нажмите здесь, чтобы выйти.",
 
   // Next-object style pickers
   "next.lineStyle":           "Стиль новой линии",
@@ -346,6 +350,7 @@ const ptBR: LocaleDict = {
   "status.line.first":        "Clique no primeiro ponto da linha",
   "status.line.second":       "Clique no segundo ponto para concluir a linha",
   "status.area":              "Modo de área — pontos colocados: {n}",
+  "status.area.idle":         "Clique em uma área para editá-la ou desenhe uma nova",
 
   // Section headers
   "section.drawing":          "Desenho",
@@ -366,6 +371,7 @@ const ptBR: LocaleDict = {
   "area.draft.hint.close":    "Clique de novo no primeiro ponto para fechar (precisa de 3 ou mais)",
   "area.draft.cancel":        "Cancelar área",
   "area.draft.start":         "Desenhar uma nova área",
+  "area.mode.notice":         "Você está no modo de preenchimento de áreas. Clique aqui para sair.",
 
   // Next-object style pickers
   "next.lineStyle":           "Estilo da nova linha",
@@ -506,6 +512,7 @@ const zhHANS: LocaleDict = {
   "status.line.first":        "点击线条的第一个点",
   "status.line.second":       "点击第二个点完成线条",
   "status.area":              "区域模式——已放置点数：{n}",
+  "status.area.idle":         "点击区域进行编辑，或绘制新区域",
 
   // Section headers
   "section.drawing":          "绘制",
@@ -526,6 +533,7 @@ const zhHANS: LocaleDict = {
   "area.draft.hint.close":    "再次点击第一个点闭合（至少 3 个点）",
   "area.draft.cancel":        "取消区域",
   "area.draft.start":         "绘制新区域",
+  "area.mode.notice":         "当前为区域填充模式。点击此处退出。",
 
   // Next-object style pickers
   "next.lineStyle":           "新线条样式",

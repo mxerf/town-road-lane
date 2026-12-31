@@ -18,6 +18,8 @@ import {
   cmdSetCurrentStyle,
   cmdSetCurrentAreaStyle,
   cmdToggleAreaMode,
+  cmdExitAreaMode,
+  cmdSetAreasTab,
   cmdSetAreaStyle,
   cmdSetAreaPattern,
   cmdResetAreaPattern,
@@ -52,6 +54,8 @@ import {
   PanelStickyChrome,
   PanelScroll,
   PanelTitle,
+  ModeNoticeStrip,
+  ModeNoticeBox,
   PanelHeaderRow,
   CloseBtn,
   StatusRow,
@@ -452,9 +456,27 @@ const PanelHeader = ({ canUndo, canRedo }: { canUndo: boolean; canRedo: boolean 
 };
 
 // The next step for the user in the current tool state.
-const toolStatus = (t: ReturnType<typeof useT>, state: { toolState: number; areaVertexCount: number }): string => {
+// Shown at the top middle of the screen while the tool is in area mode, which now lasts
+// until the player leaves it. Clicking it leaves the mode.
+const AreaModeNotice = () => {
+  const t = useT();
+  return createPortal(
+    <ModeNoticeStrip>
+      <ModeNoticeBox onClick={cmdExitAreaMode}>
+        <AreaMark size={14} color={T.colorIcon} />
+        <span>{t("area.mode.notice")}</span>
+      </ModeNoticeBox>
+    </ModeNoticeStrip>,
+    document.body,
+  );
+};
+
+const toolStatus = (t: ReturnType<typeof useT>, state: { toolState: number; areaVertexCount: number }, tab: PanelTab): string => {
   if (state.toolState === TOOL_STATE.AreaSelecting) {
     return t("status.area", { n: state.areaVertexCount });
+  }
+  if (tab === "areas") {
+    return t("status.area.idle");
   }
   if (state.toolState === TOOL_STATE.SourceSelected) {
     return t("status.line.second");
@@ -496,19 +518,18 @@ const TownRoadLanePanelInner = () => {
   const [seenAreaListKey, setSeenAreaListKey] = useState<string | null>(null);
   const [seenClickTick, setSeenClickTick] = useState<number | null>(null);
 
-  // The tab follows the tool mode whichever way it changed (tab click, A hotkey, Esc, RMB):
-  // entering area mode shows Areas, leaving it shows Lines. The exception is leaving because
-  // an area was just closed (the list grew in the same push): the tab stays on Areas so the
-  // new area is in view. Adjusted while rendering, like the expanded rows below.
+  // Entering area mode, however it happened (tab click, A hotkey, the draw button), shows
+  // the Areas tab. Leaving it does not change the tab. Adjusted while rendering, like the
+  // expanded rows below.
   const inAreaMode = state.toolState === TOOL_STATE.AreaSelecting;
   const [seenAreaMode, setSeenAreaMode] = useState(inAreaMode);
   const [seenAreaCount, setSeenAreaCount] = useState(state.areas.length);
   if (inAreaMode !== seenAreaMode || state.areas.length !== seenAreaCount) {
     if (inAreaMode !== seenAreaMode) {
       setSeenAreaMode(inAreaMode);
-      const areaAdded = state.areas.length > seenAreaCount;
-      const nextTab: PanelTab = inAreaMode || areaAdded ? "areas" : "lines";
-      if (nextTab !== tab) setTab(nextTab);
+      // Entering area mode shows Areas. Leaving it (Esc, RMB, the notice, a panel click, a
+      // click on an area) keeps the tab: only the Lines tab itself goes back to lines.
+      if (inAreaMode && tab !== "areas") setTab("areas");
     }
     if (state.areas.length !== seenAreaCount) setSeenAreaCount(state.areas.length);
   }
@@ -533,6 +554,11 @@ const TownRoadLanePanelInner = () => {
         if (seenClickTick !== null && !inAreaMode && tab !== "lines") setTab("lines");
       } else if (state.lastClickedTick > 0 && state.lastClickedLine === -1) {
         next = -1;
+      }
+      // A click inside an area (and on no line) opens that area's row on the Areas tab.
+      if (state.lastClickedArea >= 0 && state.lastClickedArea < state.areas.length) {
+        if (expandedArea !== state.lastClickedArea) setExpandedArea(state.lastClickedArea);
+        if (seenClickTick !== null && tab !== "areas") setTab("areas");
       }
     }
     if (next !== expandedLine) setExpandedLine(next);
@@ -605,6 +631,10 @@ const TownRoadLanePanelInner = () => {
     return () => document.removeEventListener("keydown", handler);
   }, [state.isActive, state.selectedNodeIndex, state.lines.length, expandedLine, keyDelete, tab]);
 
+  // The tool follows the tab: on Areas it works on areas only, also outside area mode. Above
+  // the early returns below, as every hook must be.
+  useEffect(() => { cmdSetAreasTab(tab === "areas"); }, [tab]);
+
   if (!state.isActive) return null;
 
   // Optional in the view model until the C# undo stack ships.
@@ -661,12 +691,15 @@ const TownRoadLanePanelInner = () => {
           </Tooltip>
           {(state.lines.length > 0 || state.areas.length > 0 || state.vanillaHidden) && <ResetNodeSquare />}
         </SideTabs>
-      <Panel $fixedHeader $docked>
+      {inAreaMode && <AreaModeNotice />}
+      {/* Any click in the panel ends area mode: the player has turned to editing. Sent after
+          the clicked control's own command, so "Cancel area" (a toggle) does not re-enter. */}
+      <Panel $fixedHeader $docked onClickCapture={() => { if (inAreaMode) setTimeout(cmdExitAreaMode, 0); }}>
         <PanelStickyChrome>
           <PanelHeader canUndo={canUndo} canRedo={canRedo} />
           <StatusRow>
             <StatusDot />
-            <span>{toolStatus(t, state)}</span>
+            <span>{toolStatus(t, state, tab)}</span>
           </StatusRow>
 
           {tab === "areas" ? (
@@ -692,8 +725,8 @@ const TownRoadLanePanelInner = () => {
                   </Btn>
                 </DraftBox>
               ) : (
-                // Areas shown as a list while the tool draws lines (an area was just closed,
-                // or area mode was left with Esc / RMB): one click goes back to drawing.
+                // Areas shown as a list while the tool draws lines (area mode was left with
+                // Esc, RMB, the notice or a click in the panel): one click goes back to drawing.
                 <Tooltip content={t("mode.area.tooltip")}>
                   <Btn $full onClick={() => cmdToggleAreaMode()}>
                     <AreaMark size={12} />

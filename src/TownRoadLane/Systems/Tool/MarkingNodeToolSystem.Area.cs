@@ -315,7 +315,9 @@ namespace TownRoadLane.Systems.Tool
             EntityManager.MarkUpdated(_selectedNode);
 
             log.Debug($"area: closed with {_areaPolygon.Count} vertices on node #{_selectedNode.Index} — buffer now has {areas.Length} area(s)");
-            LeaveAreaSelecting();
+            // Stay in area mode with an empty contour, so several areas can be drawn in a row.
+            // Esc, RMB on an empty contour, the A hotkey or the panel leave it.
+            EnterAreaSelecting();
         }
 
         /// <summary>The saved form of a placed vertex.</summary>

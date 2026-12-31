@@ -70,6 +70,8 @@ export interface ToolStateVM {
   // when it changes.
   lastClickedLine: number;
   lastClickedTick: number;
+  // Area that click landed in when it hit no line, -1 for none.
+  lastClickedArea: number;
   // Line under the cursor in the world, -1 for none. The panel highlights its row, the
   // counterpart of cmdSetHoveredLine.
   hoveredLineInGame: number;
@@ -95,6 +97,7 @@ const EMPTY: ToolStateVM = {
   currentStyle: 0,
   lastClickedLine: -1,
   lastClickedTick: 0,
+  lastClickedArea: -1,
   hoveredLineInGame: -1,
   hoveredAreaInGame: -1,
   vanillaHidden: false,
@@ -173,6 +176,17 @@ export const cmdSetCurrentAreaStyle = (styleId: number) => {
 // A hotkey. Leaving area mode drops an unfinished contour.
 export const cmdToggleAreaMode = () => {
   trigger(BINDING_GROUP, "ToggleAreaMode");
+};
+
+// Tells the tool which tab the panel shows. On Areas, outside area mode, dots and lines are
+// not targets, so a click cannot start a line.
+export const cmdSetAreasTab = (areasTab: boolean) => {
+  trigger(BINDING_GROUP, "SetAreasTab", areasTab);
+};
+
+// Leaves area mode; a no-op when the tool is not in it.
+export const cmdExitAreaMode = () => {
+  trigger(BINDING_GROUP, "ExitAreaMode");
 };
 
 export const cmdSetAreaPattern = (areaIndex: number, field: "thicknessCm" | "spacingCm" | "angleDeg", value: number) => {

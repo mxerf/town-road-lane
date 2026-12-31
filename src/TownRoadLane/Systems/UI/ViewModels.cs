@@ -25,6 +25,7 @@ namespace TownRoadLane.Systems.UI
         public bool vanillaHidden;
         public int lastClickedLine = -1;
         public int lastClickedTick;
+        public int lastClickedArea = -1;
         public int hoveredLineInGame = -1;
         public int hoveredAreaInGame = -1;
         // Whether the Undo / Redo triggers would do anything right now.
