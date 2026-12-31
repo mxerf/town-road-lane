@@ -23,6 +23,8 @@ namespace TownRoadLane.Systems.UI
         public int selectedNodeIndex = -1;
         public int currentStyle;
         public bool vanillaHidden;
+        // An area's fill and settings have been copied and can be pasted onto another area.
+        public bool hasAreaClipboard;
         public int lastClickedLine = -1;
         public int lastClickedTick;
         public int hoveredLineInGame = -1;

@@ -356,6 +356,37 @@ namespace TownRoadLane.Systems.UI
             areas[areaIndex] = area;
         }
 
+        /// <summary>Keeps the area's fill and settings for <see cref="OnPasteArea"/>.</summary>
+        private void OnCopyArea(int areaIndex)
+        {
+            if (!TryGetSelectedBuffer<MarkingArea>("CopyArea", out var node, out var areas)
+                || !IsInRange(areas, areaIndex)) return;
+
+            _areaClipboard = areas[areaIndex];
+            _hasAreaClipboard = true;
+            log.Debug($"UI: copied area#{areaIndex} (style {_areaClipboard.styleId}) on node#{node.Index}");
+        }
+
+        /// <summary>Gives the area the copied fill and settings, as one undo step. Its outline
+        /// and its visibility are its own and stay.</summary>
+        private void OnPasteArea(int areaIndex)
+        {
+            if (!_hasAreaClipboard) return;
+            if (!TryGetSelectedBuffer<MarkingArea>("PasteArea", out var node, out var areas)
+                || !IsInRange(areas, areaIndex)) return;
+
+            MarkingHistory.Record(EntityManager, node, MarkingEditKind.PasteArea);
+            var area = areas[areaIndex];
+            area.styleId = _areaClipboard.styleId;
+            area.thickness = _areaClipboard.thickness;
+            area.spacing = _areaClipboard.spacing;
+            area.angle = _areaClipboard.angle;
+            area.opacity = _areaClipboard.opacity;
+            area.rotation = _areaClipboard.rotation;
+            areas[areaIndex] = area;
+            log.Debug($"UI: pasted style {area.styleId} onto area#{areaIndex} on node#{node.Index}");
+        }
+
         /// <summary>Pieces keep their own visibility flags, so hiding and showing an area again
         /// restores its previous piece pattern.</summary>
         private void OnToggleAreaVisible(int areaIndex)

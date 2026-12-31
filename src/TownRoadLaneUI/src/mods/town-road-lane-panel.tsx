@@ -25,6 +25,8 @@ import {
   cmdSetAreaRotation,
   cmdToggleAreaVisible,
   cmdDeleteArea,
+  cmdCopyArea,
+  cmdPasteArea,
   cmdResetNode,
   cmdUndo,
   cmdRedo,
@@ -40,7 +42,7 @@ import {
 } from "../hooks/usePinnedStyles";
 import { registerSegmentAnchor, setAnchorExpanded, segKey, areaKey } from "../hooks/positionRegistry";
 import { useConfirm, useKeyedConfirm, Confirm } from "../hooks/useConfirm";
-import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark } from "../components/icons";
+import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark, Copy, Paste, Check } from "../components/icons";
 import { LineStylePreview, AreaStylePreview, isG87LineStyle } from "../components/stylePreviews";
 import { Dropdown, DropdownOption } from "../components/Dropdown";
 import { TooltipProvider, Tooltip } from "../components/Tooltip";
@@ -52,6 +54,7 @@ import {
   PanelStickyChrome,
   PanelScroll,
   PanelTitle,
+  PasteConfirmBtn,
   PanelHeaderRow,
   CloseBtn,
   StatusRow,
@@ -781,6 +784,7 @@ const TownRoadLanePanelInner = () => {
                     area={area}
                     isExpanded={expandedArea === area.areaIndex}
                     isGameHovered={state.hoveredAreaInGame === area.areaIndex}
+                    canPaste={!!state.hasAreaClipboard}
                     areaStyleOptions={areaStyleOptions}
                     onToggleExpand={() =>
                       setExpandedArea(expandedArea === area.areaIndex ? -1 : area.areaIndex)
@@ -888,9 +892,11 @@ const AreaRow = ({
   isExpanded,
   isGameHovered,
   areaStyleOptions,
+  canPaste,
   onToggleExpand,
 }: {
   area: AreaVM;
+  canPaste: boolean;
   isExpanded: boolean;
   isGameHovered: boolean;
   areaStyleOptions: DropdownOption<number>[];
@@ -898,6 +904,7 @@ const AreaRow = ({
 }) => {
   const t = useT();
   const deleteConfirm = useConfirm();
+  const pasteConfirm = useConfirm();
 
   return (
     <LineRowOuter
@@ -940,6 +947,38 @@ const AreaRow = ({
             <span>{area.visible ? t("area.hide.tooltip") : t("area.show.tooltip")}</span>
           </Btn>
         </Tooltip>
+        {/* Copy keeps this area's fill and settings; Paste gives the copied ones to this area.
+            Paste overwrites, so it takes a second click, like Delete below. */}
+        {!pasteConfirm.armed ? (
+          <Tooltip content={t("area.paste.tooltip")}>
+            {/* Full width, like the Cancel / Paste row that replaces it, so the two buttons
+                keep their size and place when Paste is clicked. The Tooltip's wrapper would
+                otherwise shrink the row to its content. */}
+            <ConfirmRow style={{ width: "100%" }}>
+              <Btn onClick={() => cmdCopyArea(area.areaIndex)}>
+                <Copy size={12} />
+                <span>{t("area.copy")}</span>
+              </Btn>
+              <Btn
+                style={canPaste ? undefined : { opacity: 0.45, cursor: "default" }}
+                onClick={() => { if (canPaste) pasteConfirm.arm(); }}
+              >
+                <Paste size={12} />
+                <span>{t("area.paste")}</span>
+              </Btn>
+            </ConfirmRow>
+          </Tooltip>
+        ) : (
+          <ConfirmRow>
+            <Btn onClick={pasteConfirm.disarm}>
+              <span>{t("line.delete.cancel")}</span>
+            </Btn>
+            <PasteConfirmBtn onClick={() => pasteConfirm.confirm(() => cmdPasteArea(area.areaIndex))}>
+              <Check size={12} color="#ffffff" />
+              <span>{t("area.paste.confirm")}</span>
+            </PasteConfirmBtn>
+          </ConfirmRow>
+        )}
         {!deleteConfirm.armed ? (
           <Btn $danger $full onClick={deleteConfirm.arm}>
             <Trash size={12} color={T.colorDanger} />
