@@ -216,7 +216,7 @@ export const ModeNoticeBox = styled.button`
   }
 
   &:hover {
-    border-color: ${T.colorAccent};
+    border-color: ${T.colorAccentBorder};
   }
 `;
 
