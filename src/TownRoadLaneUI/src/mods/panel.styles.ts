@@ -195,7 +195,8 @@ export const SideTabs = styled.div`
   }
 `;
 
-export const SideTab = styled.button<{ $active?: boolean; $tone?: "danger" | "confirm" }>`
+// $apart starts a new group: the same extra gap that sets the reset square off.
+export const SideTab = styled.button<{ $active?: boolean; $apart?: boolean; $tone?: "danger" | "confirm" }>`
   position: relative;
   display: flex;
   flex-direction: column;
@@ -209,7 +210,7 @@ export const SideTab = styled.button<{ $active?: boolean; $tone?: "danger" | "co
   color: ${(p) => (p.$tone === "danger" ? "#ff6a55" : p.$tone === "confirm" || p.$active ? "#ffffff" : "rgba(240, 251, 255, 0.8)")};
   border: 1rem solid ${(p) => (p.$tone === "danger" ? "rgba(233, 95, 74, 0.45)" : p.$tone === "confirm" ? "#ff9a8a" : p.$active ? T.colorAccentSoft : "rgba(158, 226, 252, 0.25)")};
   border-right-width: 0;
-  ${(p) => (p.$tone ? "margin-top: 8rem;" : "")}
+  ${(p) => (p.$tone || p.$apart ? "margin-top: 8rem;" : "")}
   border-radius: ${T.radiusMd} 0 0 ${T.radiusMd};
   font-size: ${T.fontSizeXs};
   font-weight: ${T.fontWeightMedium};

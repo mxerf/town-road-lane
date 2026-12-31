@@ -837,7 +837,7 @@ const TownRoadLanePanelInner = () => {
             </SideTab>
           </Tooltip>
           <Tooltip content={t("mode.lines.tooltip")}>
-            <SideTab $active={tab === "lines"} onClick={() => selectTab("lines")}>
+            <SideTab $apart $active={tab === "lines"} onClick={() => selectTab("lines")}>
               <LineMark size={18} color={tab === "lines" ? T.colorIcon : T.colorIconMuted} />
               <span>{t("section.lines")}</span>
               <SideTabCount $active={tab === "lines"}>{state.lines.length}</SideTabCount>
