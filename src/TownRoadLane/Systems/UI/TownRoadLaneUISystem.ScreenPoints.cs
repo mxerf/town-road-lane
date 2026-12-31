@@ -167,7 +167,7 @@ namespace TownRoadLane.Systems.UI
         /// <see cref="PopoverScale"/>, larger as the camera pulls away, so that it stays easy to
         /// hit when the junction itself is small on the screen.</summary>
         private static float NodeButtonScale(float screenZ)
-            => math.clamp(math.sqrt(screenZ / 120f), 1f, 1.8f);
+            => math.clamp(math.sqrt(screenZ / 120f), 1f, 1.25f);
 
         /// <summary>Popover anchor for one area: the average of its resolved vertices, which for
         /// the small, roughly convex contours drawn at a junction is as good as the true

@@ -20,7 +20,7 @@ export interface SegmentPointVM {
   y: number;
   // Popover scale by camera distance, about [0.65, 1]: full size near the intersection,
   // smaller as the camera pulls away so a zoomed-out view isn't covered in popovers. The
-  // junction button goes the other way: about [1, 1.8], larger with distance.
+  // junction button goes the other way: about [1, 1.25], larger with distance.
   scale: number;
 }
 

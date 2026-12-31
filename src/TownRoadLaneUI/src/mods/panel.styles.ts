@@ -627,8 +627,8 @@ export const PopoverRoot = styled.div`
 export const AutoButtonRoot = styled.div`
   position: fixed;
   transform: translate(-50%, -50%);
-  width: 34rem;
-  height: 34rem;
+  width: 24rem;
+  height: 24rem;
   pointer-events: auto;
   z-index: 999997;
 `;
@@ -638,12 +638,12 @@ export const AutoButton = styled.button<{ $active?: boolean }>`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34rem;
-  height: 34rem;
+  width: 24rem;
+  height: 24rem;
   padding: 0;
   background-color: ${(p) => (p.$active ? "rgb(40, 74, 128)" : "rgb(30, 38, 52)")};
   border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : "rgba(158, 226, 252, 0.35)")};
-  border-radius: 8rem;
+  border-radius: 6rem;
   box-shadow: ${T.shadowMd};
   cursor: pointer;
   pointer-events: auto;

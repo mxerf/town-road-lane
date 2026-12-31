@@ -2,6 +2,8 @@
 // document-level hotkey handler below uses.
 import { ChangeEvent, Component, ErrorInfo, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode, WheelEvent as ReactWheelEvent, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useValue } from "cs2/api";
+import { game } from "cs2/bindings";
 import {
   useToolState,
   cmdToggleSegment,
@@ -600,7 +602,7 @@ const AutoMarkingButton = ({ state, onRemove }: { state: ToolStateVM; onRemove: 
       {/* On a marked junction the click does nothing: going back to level 1 would throw away
           the level picked and any changes made by hand. */}
       <AutoButton $active={isMarked} onClick={() => { if (!isMarked) cmdSetAutoLevel(1); }}>
-        <Wand size={22} color="#ffffff" />
+        <Wand size={16} color="#ffffff" />
       </AutoButton>
     </AutoButtonRoot>,
     document.body,
@@ -618,10 +620,16 @@ const toolStatus = (t: ReturnType<typeof useT>, state: { toolState: number; area
   return t("status.line.first");
 };
 
+// The game's GameScreen value for the plain city view; menus and photo mode have others.
+const GAME_SCREEN_MAIN = 0;
+
 type PanelTab = "auto" | "lines" | "areas";
 
 const TownRoadLanePanelInner = () => {
   const state = useToolState();
+  // The in-world popovers live in document.body, above everything the game draws, so they
+  // have to go by themselves when the pause menu or another screen opens.
+  const inCityView = useValue(game.activeGameScreen$) === GAME_SCREEN_MAIN;
   const t = useT();
   const pinned = usePinnedStyles();
   // Auto / Lines / Areas tab. It follows the tool mode (see below) but is its own state, so the
@@ -999,7 +1007,7 @@ const TownRoadLanePanelInner = () => {
       </Panel>
       </PanelDock>
       {/* Out of the way while a line or an area is being drawn across the junction. */}
-      {showAutoButton && (
+      {inCityView && showAutoButton && (
         <AutoMarkingButton
           key={`auto-${state.selectedNodeIndex}`}
           state={state}
@@ -1010,13 +1018,13 @@ const TownRoadLanePanelInner = () => {
           }}
         />
       )}
-      {!inAreaMode && popoverLine?.segments.map((seg) => (
+      {inCityView && !inAreaMode && popoverLine?.segments.map((seg) => (
         <SegmentPopover
           key={`pop-${seg.lineIndex}-${seg.segmentIndex}`}
           seg={seg}
         />
       ))}
-      {!inAreaMode && popoverArea && (
+      {inCityView && !inAreaMode && popoverArea && (
         <AreaPopover key={`pop-area-${popoverArea.areaIndex}`} area={popoverArea} />
       )}
     </>
