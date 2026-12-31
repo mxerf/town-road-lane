@@ -89,9 +89,12 @@ namespace TownRoadLane.Systems.UI
         public int lineIndex;
         public int segmentIndex;
         public int areaIndex = -1;
+        // The junction itself: the anchor of the automatic marking button. All indices are -1.
+        public bool isNode;
         public float x;
         public float y;
-        // Camera-distance popover scale in [0.65, 1], see PopoverScale.
+        // Camera-distance popover scale in [0.65, 1], see PopoverScale; for the junction it grows
+        // with distance instead, see NodeButtonScale.
         public float scale = 1f;
     }
 }

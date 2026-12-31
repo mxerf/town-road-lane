@@ -195,7 +195,8 @@ export const SideTabs = styled.div`
   }
 `;
 
-export const SideTab = styled.button<{ $active?: boolean; $tone?: "danger" | "confirm" }>`
+// $apart starts a new group: the same extra gap that sets the reset square off.
+export const SideTab = styled.button<{ $active?: boolean; $apart?: boolean; $blocked?: boolean; $tone?: "danger" | "confirm" }>`
   position: relative;
   display: flex;
   flex-direction: column;
@@ -209,12 +210,12 @@ export const SideTab = styled.button<{ $active?: boolean; $tone?: "danger" | "co
   color: ${(p) => (p.$tone === "danger" ? "#ff6a55" : p.$tone === "confirm" || p.$active ? "#ffffff" : "rgba(240, 251, 255, 0.8)")};
   border: 1rem solid ${(p) => (p.$tone === "danger" ? "rgba(233, 95, 74, 0.45)" : p.$tone === "confirm" ? "#ff9a8a" : p.$active ? T.colorAccentSoft : "rgba(158, 226, 252, 0.25)")};
   border-right-width: 0;
-  ${(p) => (p.$tone ? "margin-top: 8rem;" : "")}
+  ${(p) => (p.$tone || p.$apart ? "margin-top: 8rem;" : "")}
   border-radius: ${T.radiusMd} 0 0 ${T.radiusMd};
   font-size: ${T.fontSizeXs};
   font-weight: ${T.fontWeightMedium};
   line-height: 1.1;
-  cursor: pointer;
+  cursor: ${(p) => (p.$blocked ? "default" : "pointer")};
   pointer-events: auto;
   transition: background-color ${T.transitionFast}, border-color ${T.transitionFast}, color ${T.transitionFast};
 
@@ -227,6 +228,20 @@ export const SideTab = styled.button<{ $active?: boolean; $tone?: "danger" | "co
   &:hover {
     color: #ffffff;
   }
+`;
+
+// Red stripes over a tab that cannot be used here. Clips them to the tab itself, since the
+// tab's own count badge has to stick out.
+export const SideTabStripes = styled.span`
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: ${T.radiusMd} 0 0 ${T.radiusMd};
+  pointer-events: none;
 `;
 
 // "Reset all markings here?" beside the reset square while it waits for the second click.
@@ -620,6 +635,166 @@ export const PopoverRoot = styled.div`
   cursor: pointer;
   box-shadow: ${T.shadowMd};
   z-index: 999998;
+`;
+
+// Automatic marking button in the middle of the junction. Below the segment and area
+// popovers, which are smaller and have to stay reachable where they overlap it.
+export const AutoButtonRoot = styled.div`
+  position: fixed;
+  transform: translate(-50%, -50%);
+  width: 24rem;
+  height: 24rem;
+  pointer-events: auto;
+  z-index: 999997;
+`;
+
+// Opaque on purpose, like the side tabs: it lies on the road.
+export const AutoButton = styled.button<{ $active?: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24rem;
+  height: 24rem;
+  padding: 0;
+  background-color: ${(p) => (p.$active ? "rgb(40, 74, 128)" : "rgb(30, 38, 52)")};
+  border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : "rgba(158, 226, 252, 0.35)")};
+  border-radius: 6rem;
+  box-shadow: ${T.shadowMd};
+  cursor: pointer;
+  pointer-events: auto;
+
+  &:hover {
+    border-color: #ffffff;
+  }
+`;
+
+// Holds the level buttons above the button. The gap is padding, not margin, so the pointer
+// does not leave the root on its way up.
+export const AutoLevelsWrap = styled.div`
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: 5rem;
+  pointer-events: auto;
+`;
+
+export const AutoLevelsBar = styled.div`
+  // Five tiles of 66 with 2 of margin around each, 6 of padding and the border.
+  width: 364rem;
+  padding: 6rem;
+  background: rgb(16, 21, 30);
+  border: 1rem solid ${T.colorBorderMid};
+  border-radius: 6rem;
+  box-shadow: ${T.shadowMd};
+  cursor: default;
+`;
+
+export const AutoLevelsTop = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2rem 6rem 4rem;
+  margin-bottom: 5rem;
+  border-bottom: 1rem solid rgba(255, 255, 255, 0.1);
+`;
+
+export const AutoLevelsTitle = styled.div`
+  color: #ffffff;
+  font-size: ${T.fontSizeSm};
+  font-weight: ${T.fontWeightMedium};
+  white-space: nowrap;
+`;
+
+export const AutoLevelsActions = styled.div`
+  display: flex;
+  align-items: center;
+`;
+
+export const AutoLevelsTiles = styled.div`
+  display: flex;
+`;
+
+export const AutoActionBtn = styled.button<{ $active?: boolean; $danger?: boolean; $dim?: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26rem;
+  height: 26rem;
+  padding: 0;
+  margin-left: 4rem;
+  background: ${(p) => (p.$active ? "rgb(40, 74, 128)" : p.$danger ? "rgba(233, 95, 74, 0.1)" : "rgba(255, 255, 255, 0.04)")};
+  border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : p.$danger ? "rgba(233, 95, 74, 0.45)" : "rgba(255, 255, 255, 0.14)")};
+  border-radius: 4rem;
+  opacity: ${(p) => (p.$dim ? 0.4 : 1)};
+  cursor: ${(p) => (p.$dim ? "default" : "pointer")};
+  pointer-events: auto;
+
+  &:hover {
+    background: ${(p) => (p.$danger ? "rgba(233, 95, 74, 0.2)" : p.$active ? "rgb(52, 92, 156)" : T.colorRowBgHover)};
+  }
+`;
+
+export const AutoLevelTile = styled.button<{ $active?: boolean }>`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 66rem;
+  height: 42rem;
+  padding: 0;
+  margin: 2rem;
+  background: ${(p) => (p.$active ? "rgb(40, 74, 128)" : "rgba(255, 255, 255, 0.04)")};
+  color: #ffffff;
+  border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : "rgba(255, 255, 255, 0.14)")};
+  border-radius: 4rem;
+  font-size: ${T.fontSizeXs};
+  line-height: 1.1;
+  cursor: pointer;
+  pointer-events: auto;
+
+  &:hover {
+    background: ${(p) => (p.$active ? "rgb(52, 92, 156)" : T.colorRowBgHover)};
+  }
+`;
+
+export const AutoLevelTileLabel = styled.span`
+  margin-top: 3rem;
+  white-space: nowrap;
+`;
+
+// One level in the Auto tab: its number and what it draws.
+export const AutoLevelRow = styled.button<{ $active?: boolean }>`
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 6rem 8rem;
+  margin-top: 4rem;
+  background: ${(p) => (p.$active ? "rgb(40, 74, 128)" : "rgba(255, 255, 255, 0.04)")};
+  color: ${T.colorTextPrimary};
+  border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : "rgba(255, 255, 255, 0.14)")};
+  border-radius: 4rem;
+  font-size: ${T.fontSizeSm};
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+
+  &:hover {
+    border-color: ${T.colorBorderStrong};
+  }
+`;
+
+export const AutoLevelNumber = styled.span`
+  flex-shrink: 0;
+  width: 18rem;
+  font-weight: ${T.fontWeightMedium};
+`;
+
+export const AutoLevelText = styled.span`
+  flex: 1;
+  margin-left: 8rem;
+  line-height: 1.3;
 `;
 
 // Collapsed popover: a dot, white when visible and red when hidden (like the red ghost the

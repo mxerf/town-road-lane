@@ -6,6 +6,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using TownRoadLane.Components;
 using TownRoadLane.Geometry;
+using TownRoadLane.Systems.Auto;
 using TownRoadLane.Utilities;
 
 namespace TownRoadLane.Systems.UI
@@ -30,17 +31,37 @@ namespace TownRoadLane.Systems.UI
             bool hasAreas = EntityManager.HasBuffer<MarkingArea>(node)
                             && EntityManager.HasBuffer<MarkingAreaVertex>(node)
                             && EntityManager.GetBuffer<MarkingArea>(node, isReadOnly: true).Length > 0;
-            if (!hasLines && !hasAreas)
+            bool hasAutoButton = AutoMarker.Supports(EntityManager, node)
+                                 && EntityManager.HasComponent<Game.Net.Node>(node);
+            if (!hasLines && !hasAreas && !hasAutoButton)
             {
                 ClearScreenPoints();
                 return;
             }
 
-            var endpoints = MarkingEndpointExtractor.Extract(EntityManager, node);
             int screenH = Screen.height; // Unity screen Y is bottom-up, CSS is top-down
 
             var hash = Fnv1a.Create();
             var points = new List<SegmentPointVM>();
+
+            if (hasAutoButton)
+            {
+                var screen = cam.WorldToScreenPoint(EntityManager.GetComponentData<Game.Net.Node>(node).m_Position);
+                if (screen.z > 0f)
+                {
+                    float x = screen.x;
+                    float y = screenH - screen.y;
+                    float scale = NodeButtonScale(screen.z);
+                    points.Add(new SegmentPointVM { lineIndex = -1, segmentIndex = -1, isNode = true, x = x, y = y, scale = scale });
+                    hash.Add(0x4E4F4445u); // 'NODE'
+                    hash.Add((int)math.round(x * 10f));
+                    hash.Add((int)math.round(y * 10f));
+                    hash.Add((int)math.round(scale * 100f));
+                }
+            }
+
+            // Only markings need the dots; an unmarked junction has just the button.
+            var endpoints = hasLines || hasAreas ? MarkingEndpointExtractor.Extract(EntityManager, node) : null;
 
             if (hasLines)
             {
@@ -141,6 +162,12 @@ namespace TownRoadLane.Systems.UI
         /// covered in popovers. The JS side restores 1 while a popover is hover-expanded.</summary>
         private static float PopoverScale(float screenZ)
             => math.clamp(math.sqrt(120f / math.max(screenZ, 1f)), 0.65f, 1f);
+
+        /// <summary>Scale of the automatic marking button: the other way round from
+        /// <see cref="PopoverScale"/>, larger as the camera pulls away, so that it stays easy to
+        /// hit when the junction itself is small on the screen.</summary>
+        private static float NodeButtonScale(float screenZ)
+            => math.clamp(math.sqrt(screenZ / 120f), 1f, 1.25f);
 
         /// <summary>Popover anchor for one area: the average of its resolved vertices, which for
         /// the small, roughly convex contours drawn at a junction is as good as the true
