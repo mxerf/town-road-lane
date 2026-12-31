@@ -8,6 +8,7 @@ using Game.Tools;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
+using UnityEngine.InputSystem;
 using TownRoadLane.Components;
 using TownRoadLane.Geometry;
 using TownRoadLane.Systems.Emission;
@@ -28,6 +29,10 @@ namespace TownRoadLane.Systems.Topology
     /// <see cref="MarkingAreaEmissionSystem"/>, which spawns fills from the pieces. Like the line
     /// topology, the per-node scan only runs when an input buffer or a state changed, a node has
     /// no state yet, or a node is waiting for its roads.
+    ///
+    /// Moving a road (Move It and similar) changes none of those buffers, so moved nodes are
+    /// tracked separately and rebuilt once, after the move has ended: see
+    /// <see cref="RebuildMovedNodes"/>.
     /// </summary>
     [UpdateAfter(typeof(MarkingTopologySystem))]
     [UpdateBefore(typeof(MarkingAreaEmissionSystem))]
@@ -41,6 +46,17 @@ namespace TownRoadLane.Systems.Topology
         // One query per watched type: a change filter on several types is not needed and each
         // query stays trivially cheap when nothing changed.
         private EntityQuery[] _changeWatchers;
+
+        // Nodes with areas that the game updated this frame, which it does on every frame of a move.
+        private EntityQuery _updatedNodes;
+        // Nodes to check once the move is over, and the frames since the last update of any.
+        private readonly HashSet<Entity> _movedNodes = new HashSet<Entity>();
+        private int _quietFrames;
+        private const int kMoveSettleFrames = 10;
+        // Spreads a large selection over several frames.
+        private const int kMovedNodesPerFrame = 4;
+        // Outlines closer than this (1 cm, squared) count as unmoved.
+        private const float kSameOutlineSq = 0.01f * 0.01f;
 
         // Ticks each node has been waiting for its edges to become ready (see RecomputeIfChanged).
         private readonly Dictionary<Entity, int> _deferredTicks = new Dictionary<Entity, int>();
@@ -80,6 +96,12 @@ namespace TownRoadLane.Systems.Topology
                 ChangedQuery(ComponentType.ReadOnly<MarkingLine>()),
                 ChangedQuery(ComponentType.ReadOnly<MarkingAreaTopologyState>()),
             };
+            _updatedNodes = GetEntityQuery(
+                ComponentType.ReadOnly<MarkingArea>(),
+                ComponentType.ReadOnly<Node>(),
+                ComponentType.ReadOnly<Updated>(),
+                ComponentType.Exclude<Temp>(),
+                ComponentType.Exclude<Deleted>());
             RequireForUpdate(_nodesWithAreas);
         }
 
@@ -113,10 +135,44 @@ namespace TownRoadLane.Systems.Topology
             // would belong to unrelated nodes.
             _deferredTicks.Clear();
             _areaWarned.Clear();
+            _movedNodes.Clear();
+        }
+
+        /// <summary>Notes the nodes being moved and rebuilds their areas once the move is over:
+        /// no update for <see cref="kMoveSettleFrames"/> frames and the mouse button released, so
+        /// holding a road still in mid-drag does not count as the end. During the move this only
+        /// collects entities. The Updated tag this system adds itself is gone before its next
+        /// update, so a rebuild does not queue the node again.</summary>
+        private void RebuildMovedNodes()
+        {
+            if (!_updatedNodes.IsEmptyIgnoreFilter)
+            {
+                using var updated = _updatedNodes.ToEntityArray(Allocator.Temp);
+                for (int i = 0; i < updated.Length; i++) _movedNodes.Add(updated[i]);
+                _quietFrames = 0;
+                return;
+            }
+            if (_movedNodes.Count == 0 || ++_quietFrames < kMoveSettleFrames) return;
+            if (Mouse.current != null && Mouse.current.leftButton.isPressed) return;
+
+            var batch = new List<Entity>(kMovedNodesPerFrame);
+            foreach (var node in _movedNodes)
+            {
+                batch.Add(node);
+                if (batch.Count == kMovedNodesPerFrame) break;
+            }
+            for (int i = 0; i < batch.Count; i++)
+            {
+                var node = batch[i];
+                if (_nodesWithAreas.Matches(node)) RecomputeIfChanged(node, moved: true);
+                // Still waiting for its roads: stays queued and is tried again.
+                if (!_deferredTicks.ContainsKey(node)) _movedNodes.Remove(node);
+            }
         }
 
         protected override void OnUpdate()
         {
+            RebuildMovedNodes();
             if (!AnythingToRebuild()) return;
 
             using var nodes = _nodesWithAreas.ToEntityArray(Allocator.Temp);
@@ -132,13 +188,20 @@ namespace TownRoadLane.Systems.Topology
                 var gone = new List<Entity>();
                 foreach (var node in _deferredTicks.Keys)
                     if (!alive.Contains(node)) gone.Add(node);
-                for (int i = 0; i < gone.Count; i++) _deferredTicks.Remove(gone[i]);
+                for (int i = 0; i < gone.Count; i++)
+                {
+                    _deferredTicks.Remove(gone[i]);
+                    _movedNodes.Remove(gone[i]);
+                }
             }
             if (rewritten > 0 && log.isDebugEnabled)
                 log.Debug($"MarkingAreaTopologySystem: recomputed pieces on {rewritten} node(s)");
         }
 
-        private bool RecomputeIfChanged(Entity node)
+        /// <summary>Rebuilds the node's pieces when its areas or lines changed. With
+        /// <paramref name="moved"/> the outlines are resolved again even if they did not, and
+        /// the pieces are replaced only if an outline really is somewhere else.</summary>
+        private bool RecomputeIfChanged(Entity node, bool moved = false)
         {
             if (!EntityManager.HasBuffer<MarkingArea>(node)) return false;
             var areas = EntityManager.GetBuffer<MarkingArea>(node, isReadOnly: true);
@@ -155,7 +218,8 @@ namespace TownRoadLane.Systems.Topology
             int oldHash = EntityManager.HasComponent<MarkingAreaTopologyState>(node)
                 ? EntityManager.GetComponentData<MarkingAreaTopologyState>(node).combinedHash
                 : 0;
-            if (newHash == oldHash && EntityManager.HasBuffer<MarkingAreaPiece>(node))
+            bool inputsUnchanged = newHash == oldHash && EntityManager.HasBuffer<MarkingAreaPiece>(node);
+            if (inputsUnchanged && !moved)
                 return false;
 
             // Right after a load, Composition and EdgeGeometry of the connected edges are still
@@ -381,7 +445,11 @@ namespace TownRoadLane.Systems.Topology
                 _areaWarned.Remove((node, a, kWarnRingTiny));
 
                 float3 c = PolygonUtils.CentroidXZ(outerRing);
-                bool visible = LookupInheritedVisibility(oldPiecesByArea[a], c, defaultVisible: true);
+                // A moved outline can lie clear of its old one, so the position says nothing about
+                // which piece it was; there is one piece per area.
+                bool visible = moved && inputsUnchanged && oldPiecesByArea[a].Count > 0
+                    ? oldPiecesByArea[a][0].header.visible
+                    : LookupInheritedVisibility(oldPiecesByArea[a], c, defaultVisible: true);
                 int firstVertexIdx = newVerts.Count;
                 for (int v = 0; v < outerRing.Count; v++)
                     newVerts.Add(new MarkingAreaPieceVertex { position = outerRing[v] });
@@ -394,6 +462,14 @@ namespace TownRoadLane.Systems.Topology
                     vertexCount = outerRing.Count,
                     centroid = c,
                 });
+            }
+
+            // The node was updated for another reason, or moved and put back: keep the fills.
+            if (inputsUnchanged && HasSameOutlines(node, newVerts))
+            {
+                areasSnap.Dispose();
+                areaVertsSnap.Dispose();
+                return false;
             }
 
             var pieceBuf = EntityManager.HasBuffer<MarkingAreaPiece>(node)
@@ -433,6 +509,18 @@ namespace TownRoadLane.Systems.Topology
 
             if (log.isDebugEnabled)
                 log.Debug($"area-topology node#{node.Index}: {areaCount} area(s) → {newPieces.Count} piece(s)");
+            return true;
+        }
+
+        /// <summary>Whether the node's saved piece outlines are where <paramref name="verts"/>
+        /// puts them, height included.</summary>
+        private bool HasSameOutlines(Entity node, List<MarkingAreaPieceVertex> verts)
+        {
+            if (!EntityManager.HasBuffer<MarkingAreaPieceVertex>(node)) return false;
+            var saved = EntityManager.GetBuffer<MarkingAreaPieceVertex>(node, isReadOnly: true);
+            if (saved.Length != verts.Count) return false;
+            for (int i = 0; i < verts.Count; i++)
+                if (math.distancesq(saved[i].position, verts[i].position) > kSameOutlineSq) return false;
             return true;
         }
 
