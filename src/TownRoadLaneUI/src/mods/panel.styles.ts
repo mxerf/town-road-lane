@@ -622,6 +622,126 @@ export const PopoverRoot = styled.div`
   z-index: 999998;
 `;
 
+// Automatic marking button in the middle of the junction. Below the segment and area
+// popovers, which are smaller and have to stay reachable where they overlap it.
+export const AutoButtonRoot = styled.div`
+  position: fixed;
+  transform: translate(-50%, -50%);
+  width: 34rem;
+  height: 34rem;
+  pointer-events: auto;
+  z-index: 999997;
+`;
+
+// Opaque on purpose, like the side tabs: it lies on the road.
+export const AutoButton = styled.button<{ $active?: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34rem;
+  height: 34rem;
+  padding: 0;
+  background-color: ${(p) => (p.$active ? "rgb(40, 74, 128)" : "rgb(30, 38, 52)")};
+  border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : "rgba(158, 226, 252, 0.35)")};
+  border-radius: 8rem;
+  box-shadow: ${T.shadowMd};
+  cursor: pointer;
+  pointer-events: auto;
+
+  &:hover {
+    border-color: #ffffff;
+  }
+`;
+
+// Holds the level buttons above the button. The gap is padding, not margin, so the pointer
+// does not leave the root on its way up.
+export const AutoLevelsWrap = styled.div`
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: 5rem;
+  pointer-events: auto;
+`;
+
+export const AutoLevelsBar = styled.div`
+  display: flex;
+  flex-direction: column;
+  padding: 5rem 0 4rem 4rem;
+  background: rgb(16, 21, 30);
+  border: 1rem solid ${T.colorBorderMid};
+  border-radius: 6rem;
+  box-shadow: ${T.shadowMd};
+`;
+
+export const AutoLevelsTitle = styled.div`
+  padding: 0 4rem 4rem 0;
+  color: ${T.colorTextPrimary};
+  font-size: ${T.fontSizeSm};
+  font-weight: ${T.fontWeightMedium};
+  text-align: center;
+  white-space: nowrap;
+`;
+
+export const AutoLevelsButtons = styled.div`
+  display: flex;
+`;
+
+export const AutoLevelBtn = styled.button<{ $active?: boolean; $danger?: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26rem;
+  height: 26rem;
+  padding: 0;
+  margin-right: 4rem;
+  background: ${(p) => (p.$active ? "rgb(40, 74, 128)" : p.$danger ? "rgba(233, 95, 74, 0.1)" : "rgba(255, 255, 255, 0.04)")};
+  color: #ffffff;
+  border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : p.$danger ? "rgba(233, 95, 74, 0.45)" : "rgba(255, 255, 255, 0.14)")};
+  border-radius: 4rem;
+  font-size: ${T.fontSizeSm};
+  font-weight: ${T.fontWeightMedium};
+  cursor: pointer;
+  pointer-events: auto;
+
+  &:hover {
+    border-color: #ffffff;
+  }
+`;
+
+// One level in the Auto tab: its number and what it draws.
+export const AutoLevelRow = styled.button<{ $active?: boolean }>`
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 6rem 8rem;
+  margin-top: 4rem;
+  background: ${(p) => (p.$active ? "rgb(40, 74, 128)" : "rgba(255, 255, 255, 0.04)")};
+  color: ${T.colorTextPrimary};
+  border: 1rem solid ${(p) => (p.$active ? T.colorAccentSoft : "rgba(255, 255, 255, 0.14)")};
+  border-radius: 4rem;
+  font-size: ${T.fontSizeSm};
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+
+  &:hover {
+    border-color: ${T.colorBorderStrong};
+  }
+`;
+
+export const AutoLevelNumber = styled.span`
+  flex-shrink: 0;
+  width: 18rem;
+  font-weight: ${T.fontWeightMedium};
+`;
+
+export const AutoLevelText = styled.span`
+  flex: 1;
+  line-height: 1.3;
+`;
+
 // Collapsed popover: a dot, white when visible and red when hidden (like the red ghost the
 // overlay draws for hidden segments). Hovering the popover swaps it for the button row.
 export const PopoverMarker = styled.span<{ $hidden?: boolean }>`

@@ -14,10 +14,13 @@ export interface SegmentPointVM {
   // >= 0 when the point is an area centroid (lineIndex/segmentIndex are -1 then). Segments
   // and areas share one binding so a camera push stays a single serialized array.
   areaIndex: number;
+  // The junction itself, for the automatic marking button (all indices are -1 then).
+  isNode: boolean;
   x: number; // CSS px, origin top-left (Y already flipped on the C# side)
   y: number;
   // Popover scale by camera distance, about [0.65, 1]: full size near the intersection,
-  // smaller as the camera pulls away so a zoomed-out view isn't covered in popovers.
+  // smaller as the camera pulls away so a zoomed-out view isn't covered in popovers. The
+  // junction button goes the other way: about [1, 1.8], larger with distance.
   scale: number;
 }
 
@@ -26,8 +29,10 @@ export const segKey = (lineIndex: number, segmentIndex: number): string =>
 
 export const areaKey = (areaIndex: number): string => `area:${areaIndex}`;
 
+export const NODE_KEY = "node";
+
 const pointKey = (p: SegmentPointVM): string =>
-  p.areaIndex >= 0 ? areaKey(p.areaIndex) : segKey(p.lineIndex, p.segmentIndex);
+  p.isNode ? NODE_KEY : p.areaIndex >= 0 ? areaKey(p.areaIndex) : segKey(p.lineIndex, p.segmentIndex);
 
 const POINTS_BINDING = bindValue<SegmentPointVM[]>(BINDING_GROUP, "GetScreenPoints", []);
 
@@ -55,7 +60,8 @@ const position = (key: string, el: HTMLElement, point: SegmentPointVM | undefine
   el.style.top = `${point.y}px`;
   // The inline transform replaces the stylesheet's, so it has to repeat the anchoring
   // translate.
-  el.style.transform = `translate(-50%, -120%) scale(${scale})`;
+  // Popovers sit above their anchor, the junction button is centred on it.
+  el.style.transform = `translate(-50%, ${key === NODE_KEY ? "-50%" : "-120%"}) scale(${scale})`;
 };
 
 POINTS_BINDING.subscribe((points) => {

@@ -45,9 +45,9 @@ import {
   cmdTogglePinLineStyle,
   cmdTogglePinAreaStyle,
 } from "../hooks/usePinnedStyles";
-import { registerSegmentAnchor, setAnchorExpanded, segKey, areaKey } from "../hooks/positionRegistry";
+import { registerSegmentAnchor, setAnchorExpanded, segKey, areaKey, NODE_KEY } from "../hooks/positionRegistry";
 import { useConfirm, useKeyedConfirm, Confirm } from "../hooks/useConfirm";
-import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark, AutoMark, Check } from "../components/icons";
+import { ChevronRight, Cross, Eye, EyeOff, Trash, Cycle, Undo, Redo, LineMark, AreaMark, AutoMark, Check, Wand } from "../components/icons";
 import { LineStylePreview, AreaStylePreview, isG87LineStyle } from "../components/stylePreviews";
 import { Dropdown, DropdownOption } from "../components/Dropdown";
 import { TooltipProvider, Tooltip } from "../components/Tooltip";
@@ -63,8 +63,16 @@ import {
   CloseBtn,
   StatusRow,
   StatusDot,
-  TabTrack,
-  TabBtn,
+  AutoButtonRoot,
+  AutoButton,
+  AutoLevelsWrap,
+  AutoLevelsBar,
+  AutoLevelsTitle,
+  AutoLevelsButtons,
+  AutoLevelBtn,
+  AutoLevelRow,
+  AutoLevelNumber,
+  AutoLevelText,
   ToggleRow,
   IconToggleBtn,
   FoldoutHeader,
@@ -463,16 +471,16 @@ const PanelHeader = ({ canUndo, canRedo }: { canUndo: boolean; canRedo: boolean 
   );
 };
 
-const AUTO_LEVEL_KEYS: Record<AutoLevel, { name: StringKey; tooltip: StringKey }> = {
-  1: { name: "auto.level.1", tooltip: "auto.level.1.tooltip" },
-  2: { name: "auto.level.2", tooltip: "auto.level.2.tooltip" },
-  3: { name: "auto.level.3", tooltip: "auto.level.3.tooltip" },
-  4: { name: "auto.level.4", tooltip: "auto.level.4.tooltip" },
-  5: { name: "auto.level.5", tooltip: "auto.level.5.tooltip" },
+const AUTO_LEVEL_TOOLTIPS: Record<AutoLevel, StringKey> = {
+  1: "auto.level.1.tooltip",
+  2: "auto.level.2.tooltip",
+  3: "auto.level.3.tooltip",
+  4: "auto.level.4.tooltip",
+  5: "auto.level.5.tooltip",
 };
 
-// Automatic marking of the selected junction: one button until it has any, then the level,
-// whether it follows the lanes, and a way back after manual changes.
+// The Auto tab. Always the five levels; on a marked junction also whether it follows the
+// lanes, a way back after manual changes, and removal.
 const AutoMarkingBlock = ({ state }: { state: ToolStateVM }) => {
   const t = useT();
   const current = AUTO_LEVELS.find((level) => level === state.autoLevel);
@@ -500,34 +508,24 @@ const AutoMarkingBlock = ({ state }: { state: ToolStateVM }) => {
     );
   }
 
-  if (current === undefined) {
-    return (
-      <Tooltip content={t("auto.mark.tooltip")}>
-        <Btn $full onClick={cmdAutoMark}>
-          <AutoMark size={12} />
-          <span>{t("auto.mark")}</span>
-        </Btn>
-      </Tooltip>
-    );
-  }
-
   const updates = state.autoUpdates && state.autoUpdatesAllowed;
   return (
     <>
-      <ToggleRow>
-        <FieldLabel>{`${t("auto.title")}: ${t(AUTO_LEVEL_KEYS[current].name)}`}</FieldLabel>
-        {removeButton}
-      </ToggleRow>
-      <TabTrack>
-        {AUTO_LEVELS.map((level) => (
-          <Tooltip key={level} content={t(AUTO_LEVEL_KEYS[level].tooltip)}>
-            <TabBtn $active={level === current} onClick={() => cmdSetAutoLevel(level)}>
-              <span>{level}</span>
-            </TabBtn>
-          </Tooltip>
-        ))}
-      </TabTrack>
-      {state.autoEdited ? (
+      {current === undefined && (
+        <Tooltip content={t("auto.mark.tooltip")}>
+          <Btn $full onClick={cmdAutoMark}>
+            <AutoMark size={12} />
+            <span>{t("auto.mark")}</span>
+          </Btn>
+        </Tooltip>
+      )}
+      {AUTO_LEVELS.map((level) => (
+        <AutoLevelRow key={level} $active={level === current} onClick={() => cmdSetAutoLevel(level)}>
+          <AutoLevelNumber>{level}</AutoLevelNumber>
+          <AutoLevelText>{t(AUTO_LEVEL_TOOLTIPS[level])}</AutoLevelText>
+        </AutoLevelRow>
+      ))}
+      {current !== undefined && (state.autoEdited ? (
         <>
           <PanelHint>{t("auto.edited")}</PanelHint>
           <Tooltip content={t("auto.restore.tooltip")}>
@@ -549,8 +547,63 @@ const AutoMarkingBlock = ({ state }: { state: ToolStateVM }) => {
             </IconToggleBtn>
           </Tooltip>
         </ToggleRow>
+      ))}
+      {current !== undefined && (
+        <Tooltip content={t("auto.remove.tooltip")}>
+          <Btn $danger $full onClick={cmdRemoveAutoMarking}>
+            <Trash size={12} color={T.colorDanger} />
+            <span>{t("auto.remove")}</span>
+          </Btn>
+        </Tooltip>
       )}
     </>
+  );
+};
+
+// Automatic marking button in the middle of the selected junction. Hovering it opens the five
+// levels above it; a click on an unmarked junction marks it at level 1.
+const AutoMarkingButton = ({ state, onRemove }: { state: ToolStateVM; onRemove: () => void }) => {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const isMarked = state.autoLevel !== 0;
+
+  // Portalled for the same reason as SegmentPopover.
+  return createPortal(
+    <AutoButtonRoot
+      ref={(el: HTMLElement | null) => registerSegmentAnchor(NODE_KEY, el)}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      {open && (
+        <AutoLevelsWrap>
+          <AutoLevelsBar>
+            <AutoLevelsTitle>{t("auto.levels.title")}</AutoLevelsTitle>
+            <AutoLevelsButtons>
+              {AUTO_LEVELS.map((level) => (
+                <Tooltip key={level} content={t(AUTO_LEVEL_TOOLTIPS[level])}>
+                  <AutoLevelBtn $active={level === state.autoLevel} onClick={() => cmdSetAutoLevel(level)}>
+                    <span>{level}</span>
+                  </AutoLevelBtn>
+                </Tooltip>
+              ))}
+              {isMarked && (
+                <Tooltip content={t("auto.remove.tooltip")}>
+                  <AutoLevelBtn $danger onClick={onRemove}>
+                    <Trash size={13} color={T.colorDanger} />
+                  </AutoLevelBtn>
+                </Tooltip>
+              )}
+            </AutoLevelsButtons>
+          </AutoLevelsBar>
+        </AutoLevelsWrap>
+      )}
+      {/* On a marked junction the click does nothing: going back to level 1 would throw away
+          the level picked and any changes made by hand. */}
+      <AutoButton $active={isMarked} onClick={() => { if (!isMarked) cmdSetAutoLevel(1); }}>
+        <Wand size={22} color="#ffffff" />
+      </AutoButton>
+    </AutoButtonRoot>,
+    document.body,
   );
 };
 
@@ -565,13 +618,13 @@ const toolStatus = (t: ReturnType<typeof useT>, state: { toolState: number; area
   return t("status.line.first");
 };
 
-type PanelTab = "lines" | "areas";
+type PanelTab = "auto" | "lines" | "areas";
 
 const TownRoadLanePanelInner = () => {
   const state = useToolState();
   const t = useT();
   const pinned = usePinnedStyles();
-  // Lines / Areas tab. It follows the tool mode (see below) but is its own state, so the
+  // Auto / Lines / Areas tab. It follows the tool mode (see below) but is its own state, so the
   // Areas list stays readable while the tool is drawing lines.
   const [tab, setTab] = useState<PanelTab>(
     state.toolState === TOOL_STATE.AreaSelecting ? "areas" : "lines",
@@ -600,9 +653,9 @@ const TownRoadLanePanelInner = () => {
   const [seenClickTick, setSeenClickTick] = useState<number | null>(null);
 
   // The tab follows the tool mode whichever way it changed (tab click, A hotkey, Esc, RMB):
-  // entering area mode shows Areas, leaving it shows Lines. The exception is leaving because
-  // an area was just closed (the list grew in the same push): the tab stays on Areas so the
-  // new area is in view. Adjusted while rendering, like the expanded rows below.
+  // entering area mode shows Areas, leaving it shows Lines. The exceptions are leaving because
+  // an area was just closed (the list grew in the same push), where the tab stays on Areas so
+  // the new area is in view, and leaving by a click on the Auto tab, which stays there. Adjusted while rendering, like the expanded rows below.
   const inAreaMode = state.toolState === TOOL_STATE.AreaSelecting;
   const [seenAreaMode, setSeenAreaMode] = useState(inAreaMode);
   const [seenAreaCount, setSeenAreaCount] = useState(state.areas.length);
@@ -610,11 +663,30 @@ const TownRoadLanePanelInner = () => {
     if (inAreaMode !== seenAreaMode) {
       setSeenAreaMode(inAreaMode);
       const areaAdded = state.areas.length > seenAreaCount;
-      const nextTab: PanelTab = inAreaMode || areaAdded ? "areas" : "lines";
+      const nextTab: PanelTab = inAreaMode ? "areas" : tab === "auto" ? "auto" : areaAdded ? "areas" : "lines";
       if (nextTab !== tab) setTab(nextTab);
     }
     if (state.areas.length !== seenAreaCount) setSeenAreaCount(state.areas.length);
   }
+
+  // The junction button steps aside for marking by hand: starting a line or an area on a
+  // junction without automatic marking puts it away there, and so does marking that is already
+  // on it. Only the Auto tab brings it back. The choice is kept per junction.
+  const isDrawing = inAreaMode || state.toolState === TOOL_STATE.SourceSelected;
+  const [seenDrawing, setSeenDrawing] = useState(false);
+  const [autoButtonChoice, setAutoButtonChoice] = useState<Record<number, boolean>>({});
+  const chooseAutoButton = (shown: boolean) =>
+    setAutoButtonChoice((prev) => ({ ...prev, [state.selectedNodeIndex]: shown }));
+  if (isDrawing !== seenDrawing) {
+    setSeenDrawing(isDrawing);
+    if (isDrawing && state.autoLevel === 0) chooseAutoButton(false);
+  }
+  const showAutoButton =
+    state.autoSupported &&
+    !isDrawing &&
+    (state.autoLevel !== 0 ||
+      (autoButtonChoice[state.selectedNodeIndex] ??
+        (state.lines.length === 0 && state.areas.length === 0)));
 
   if (lineListKey !== seenLineListKey || state.lastClickedTick !== seenClickTick) {
     let next = expandedLine;
@@ -741,6 +813,7 @@ const TownRoadLanePanelInner = () => {
   // Areas still opens as a plain list with a "draw" button.
   const selectTab = (next: PanelTab) => {
     setTab(next);
+    if (next === "auto") chooseAutoButton(true);
     if ((next === "areas") !== inAreaMode) cmdToggleAreaMode();
   };
 
@@ -748,6 +821,13 @@ const TownRoadLanePanelInner = () => {
     <>
       <PanelDock>
         <SideTabs>
+          <Tooltip content={t("mode.auto.tooltip")}>
+            <SideTab $active={tab === "auto"} onClick={() => selectTab("auto")}>
+              <Wand size={18} color={tab === "auto" ? T.colorIcon : T.colorIconMuted} />
+              <span>{t("auto.title.short")}</span>
+              {state.autoLevel !== 0 && <SideTabCount $active={tab === "auto"}>{state.autoLevel}</SideTabCount>}
+            </SideTab>
+          </Tooltip>
           <Tooltip content={t("mode.lines.tooltip")}>
             <SideTab $active={tab === "lines"} onClick={() => selectTab("lines")}>
               <LineMark size={18} color={tab === "lines" ? T.colorIcon : T.colorIconMuted} />
@@ -772,9 +852,9 @@ const TownRoadLanePanelInner = () => {
             <span>{toolStatus(t, state)}</span>
           </StatusRow>
 
-          <AutoMarkingBlock state={state} />
+          {tab === "auto" && <AutoMarkingBlock state={state} />}
 
-          {tab === "areas" ? (
+          {tab === "areas" && (
             <>
               <FieldRow>
                 <Tooltip content={t("next.areaStyle.tooltip")}>
@@ -807,7 +887,8 @@ const TownRoadLanePanelInner = () => {
                 </Tooltip>
               )}
             </>
-          ) : (
+          )}
+          {tab === "lines" && (
             <FieldRow>
               <Tooltip content={t("next.lineStyle.tooltip")}>
                 <FieldLabel>{t("next.lineStyle")}</FieldLabel>
@@ -917,6 +998,18 @@ const TownRoadLanePanelInner = () => {
         </PanelScroll>
       </Panel>
       </PanelDock>
+      {/* Out of the way while a line or an area is being drawn across the junction. */}
+      {showAutoButton && (
+        <AutoMarkingButton
+          key={`auto-${state.selectedNodeIndex}`}
+          state={state}
+          onRemove={() => {
+            // Still under the pointer, so it stays even if there is marking made by hand.
+            chooseAutoButton(true);
+            cmdRemoveAutoMarking();
+          }}
+        />
+      )}
       {!inAreaMode && popoverLine?.segments.map((seg) => (
         <SegmentPopover
           key={`pop-${seg.lineIndex}-${seg.segmentIndex}`}

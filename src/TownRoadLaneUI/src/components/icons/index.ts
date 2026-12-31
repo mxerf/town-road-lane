@@ -11,3 +11,4 @@ export { Road } from "./Road";
 export { Undo, Redo } from "./UndoRedo";
 export { LineMark, AreaMark } from "./Marks";
 export { AutoMark } from "./AutoMark";
+export { Wand } from "./Wand";
