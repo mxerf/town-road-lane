@@ -61,7 +61,12 @@ export const tokens = {
   // value of the game's --accentColorLightHighlight (#9ee2fc80). Status colors are
   // literals because they feed Icon stroke attributes.
   colorAccent:         "var(--accentColorNormal)",
+  // One rejected rule also breaks other components: the game skips it without an error,
+  // styled-components counts it anyway, and styles added later at the end of the sheet are
+  // then lost (seen as black, unstyled buttons).
   colorAccentSoft:     "rgba(158, 226, 252, 0.5)",
+  // Border of an accent button under the cursor.
+  colorAccentBorder:   "rgba(158, 226, 252, 0.85)",
   colorAccentDim:      "rgba(90, 170, 255, 0.18)",
   colorDanger:         "#e95f4a",
   colorDangerSoft:     "rgba(233, 95, 74, 0.22)",

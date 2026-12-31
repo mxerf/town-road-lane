@@ -787,7 +787,7 @@ export const DrawAreaBtn = styled.button`
 
   &:hover {
     background-color: rgb(52, 92, 156);
-    border-color: ${T.colorAccent};
+    border-color: ${T.colorAccentBorder};
   }
 `;
 
